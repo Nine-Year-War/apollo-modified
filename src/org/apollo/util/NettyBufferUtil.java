@@ -1,0 +1,35 @@
+package org.apollo.util;
+
+import org.apollo.net.NetworkConstants;
+
+import io.netty.buffer.ByteBuf;
+
+/**
+ * A utility class which provides extra {@link ByteBuf}-related methods
+ * which deal with data types used in the protocol.
+ * @author Graham
+ */
+public final class NettyBufferUtil {
+
+	/**
+	 * Reads a string from the specified buffer.
+	 * @param buffer The buffer.
+	 * @return The string.
+	 */
+	public static String readString(ByteBuf buffer) {
+		StringBuilder builder = new StringBuilder();
+		int character;
+		while (buffer.isReadable() && ((character = buffer.readUnsignedByte()) != NetworkConstants.STRING_TERMINATOR)) {
+			builder.append((char) character);
+		}
+		return builder.toString();
+	}
+
+	/**
+	 * Default private constructor to prevent instantiation by other classes.
+	 */
+	private NettyBufferUtil() {
+
+	}
+
+}

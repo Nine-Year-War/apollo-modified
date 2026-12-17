@@ -1,0 +1,118 @@
+package org.apollo.net.codec.login;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyPairGenerator;
+import java.security.interfaces.RSAPrivateKey;
+import java.security.interfaces.RSAPublicKey;
+
+import org.apollo.security.RsaKey;
+import org.junit.jupiter.api.Test;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import io.netty.channel.embedded.EmbeddedChannel;
+import io.netty.handler.codec.DecoderException;
+
+/**
+ * Tests the {@link LoginDecoder} with unencrypted and RSA-encrypted logins, as
+ * a 317 client sends them.
+ */
+public class TestLoginDecoder {
+
+	/**
+	 * The client's seed.
+	 */
+	private static final long CLIENT_SEED = 0x1122334455667788L;
+
+	/**
+	 * Builds the client's secure block.
+	 * @param serverSeed The server seed.
+	 * @return The block.
+	 */
+	private static byte[] secureBlock(long serverSeed) {
+		ByteBuf block = Unpooled.buffer();
+		block.writeByte(10);
+		block.writeLong(CLIENT_SEED);
+		block.writeLong(serverSeed);
+		block.writeInt(99);
+		block.writeBytes("tester\npassword\n".getBytes(StandardCharsets.US_ASCII));
+		byte[] bytes = new byte[block.readableBytes()];
+		block.readBytes(bytes);
+		return bytes;
+	}
+
+	/**
+	 * Performs a login through the decoder.
+	 * @param serverKey The server's key, or {@code null}.
+	 * @param clientModulus The client's modulus, or {@code null} to send the
+	 * block unencrypted.
+	 * @param clientExponent The client's public exponent.
+	 * @return The decoded request.
+	 */
+	private static LoginRequest login(RsaKey serverKey, BigInteger clientModulus, BigInteger clientExponent) {
+		EmbeddedChannel channel = new EmbeddedChannel(new LoginDecoder(serverKey));
+		channel.writeInbound(Unpooled.wrappedBuffer(new byte[] { 3 })); // username hash
+		ByteBuf exchange = channel.readOutbound();
+		exchange.skipBytes(9);
+		long serverSeed = exchange.readLong();
+		exchange.release();
+
+		byte[] secure = secureBlock(serverSeed);
+		if (clientModulus != null) {
+			// what the 317 client's Stream.doKeys() does
+			secure = new BigInteger(secure).modPow(clientExponent, clientModulus).toByteArray();
+		}
+
+		ByteBuf login = Unpooled.buffer();
+		login.writeByte(LoginConstants.TYPE_STANDARD);
+		login.writeByte(41 + secure.length);
+		login.writeByte(0xFF);
+		login.writeShort(317);
+		login.writeByte(0);
+		login.writeZero(9 * 4);
+		login.writeByte(secure.length);
+		login.writeBytes(secure);
+		channel.writeInbound(login);
+
+		LoginRequest request = channel.readInbound();
+		channel.finishAndReleaseAll();
+		return request;
+	}
+
+	/**
+	 * Tests an unencrypted login with encryption disabled.
+	 */
+	@Test
+	public void testPlaintextLogin() {
+		LoginRequest request = login(null, null, null);
+		assertEquals("tester", request.getCredentials().getUsername());
+		assertEquals("password", request.getCredentials().getPassword());
+		assertEquals(317, request.getReleaseNumber());
+	}
+
+	/**
+	 * Tests an RSA-encrypted login with the matching server key, and the clear
+	 * error given when encryption is not configured.
+	 * @throws Exception if the key pair cannot be generated.
+	 */
+	@Test
+	public void testRsaLogin() throws Exception {
+		KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+		generator.initialize(1024);
+		var pair = generator.generateKeyPair();
+		RSAPublicKey publicKey = (RSAPublicKey) pair.getPublic();
+		RSAPrivateKey privateKey = (RSAPrivateKey) pair.getPrivate();
+		RsaKey serverKey = new RsaKey(privateKey.getModulus(), privateKey.getPrivateExponent());
+
+		LoginRequest request = login(serverKey, publicKey.getModulus(), publicKey.getPublicExponent());
+		assertEquals("tester", request.getCredentials().getUsername());
+		assertEquals("password", request.getCredentials().getPassword());
+
+		DecoderException e = assertThrows(DecoderException.class, () -> login(null, publicKey.getModulus(), publicKey.getPublicExponent()));
+		assertTrue(e.getMessage().contains("rsa.modulus"), e.getMessage());
+	}
+
+}

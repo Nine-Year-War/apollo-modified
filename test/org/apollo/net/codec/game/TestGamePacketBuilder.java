@@ -1,0 +1,64 @@
+package org.apollo.net.codec.game;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
+
+import io.netty.buffer.ByteBuf;
+
+/**
+ * A test for the bit access mode of the {@link GamePacketBuilder}.
+ */
+public class TestGamePacketBuilder {
+
+	/**
+	 * Tests that bits are packed most-significant first across byte
+	 * boundaries, and that byte access resumes on the next whole byte.
+	 */
+	@Test
+	public void testBitAccess() {
+		GamePacketBuilder builder = new GamePacketBuilder(1);
+		builder.put(DataType.BYTE, 0x7F);
+
+		builder.switchToBitAccess();
+		builder.putBits(1, 1);
+		builder.putBits(2, 0);
+		builder.putBits(5, 0b10101); // first bit byte: 1 00 10101 = 0x95
+		builder.putBits(4, 0xF); // second bit byte: 1111 0000 = 0xF0
+		builder.switchToByteAccess();
+
+		builder.put(DataType.BYTE, 0x01);
+
+		GamePacket packet = builder.toGamePacket();
+		ByteBuf payload = packet.getPayload();
+		assertEquals(4, packet.getLength());
+		assertEquals(0x7F, payload.getUnsignedByte(0));
+		assertEquals(0x95, payload.getUnsignedByte(1));
+		assertEquals(0xF0, payload.getUnsignedByte(2));
+		assertEquals(0x01, payload.getUnsignedByte(3));
+		packet.release();
+	}
+
+	/**
+	 * Tests a long run of bits which grows the buffer several times: every
+	 * bit not explicitly written must read as zero.
+	 */
+	@Test
+	public void testBitAccessGrowsZeroed() {
+		GamePacketBuilder builder = new GamePacketBuilder(1);
+		builder.switchToBitAccess();
+		for (int i = 0; i < 2000; i++) {
+			builder.putBits(1, 1);
+			builder.putBits(7, 0);
+		}
+		builder.switchToByteAccess();
+
+		GamePacket packet = builder.toGamePacket();
+		assertEquals(2000, packet.getLength());
+		for (int i = 0; i < 2000; i++) {
+			assertEquals(0x80, packet.getPayload().getUnsignedByte(i), "byte " + i);
+		}
+		packet.release();
+	}
+
+}

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The deployable server: unpack it anywhere with Java 25 and run ./run.sh -->
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.2.0 https://maven.apache.org/xsd/assembly-2.2.0.xsd">
+  <id>dist</id>
+  <formats>
+    <format>tar.gz</format>
+  </formats>
+  <baseDirectory>apollo</baseDirectory>
+
+  <files>
+    <file>
+      <source>${project.build.directory}/${project.build.finalName}.jar</source>
+      <outputDirectory>.</outputDirectory>
+    </file>
+    <file>
+      <source>run.sh</source>
+      <outputDirectory>.</outputDirectory>
+      <fileMode>0755</fileMode>
+    </file>
+    <file>
+      <source>LICENSE</source>
+      <outputDirectory>.</outputDirectory>
+    </file>
+  </files>
+
+  <fileSets>
+    <fileSet>
+      <directory>${project.build.directory}/lib</directory>
+      <outputDirectory>lib</outputDirectory>
+    </fileSet>
+    <fileSet>
+      <directory>data</directory>
+      <outputDirectory>data</outputDirectory>
+      <excludes>
+        <!-- player saves belong to the machine they were made on -->
+        <exclude>savedGames/**</exclude>
+        <exclude>**/.DS_Store</exclude>
+      </excludes>
+    </fileSet>
+  </fileSets>
+</assembly>
