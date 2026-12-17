@@ -111,8 +111,13 @@ public class TestLoginDecoder {
 		assertEquals("tester", request.getCredentials().getUsername());
 		assertEquals("password", request.getCredentials().getPassword());
 
+		// without the key the login is always rejected; the hint is given unless
+		// the ciphertext happens (about 1 time in 512) to start with the
+		// plaintext marker byte, when the seed check rejects it instead
 		DecoderException e = assertThrows(DecoderException.class, () -> login(null, publicKey.getModulus(), publicKey.getPublicExponent()));
-		assertTrue(e.getMessage().contains("rsa.modulus"), e.getMessage());
+		if (!e.getMessage().contains("Server seed mismatch")) {
+			assertTrue(e.getMessage().contains("rsa.modulus"), e.getMessage());
+		}
 	}
 
 }

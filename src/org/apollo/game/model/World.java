@@ -4,6 +4,11 @@ import java.io.BufferedInputStream;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import org.apollo.Service;
@@ -89,6 +94,22 @@ public final class World {
 	private final CharacterRepository<Player> playerRepository = new CharacterRepository<Player>(WorldConstants.MAXIMUM_PLAYERS);
 
 	/**
+	 * Players registered since the last pulse, whose login listeners have not
+	 * yet been notified. Players are registered from network threads.
+	 */
+	private final Queue<Player> newPlayers = new ConcurrentLinkedQueue<>();
+
+	/**
+	 * The login listeners.
+	 */
+	private final List<LoginListener> loginListeners = new CopyOnWriteArrayList<>();
+
+	/**
+	 * The number of pulses since the server started.
+	 */
+	private long tick;
+
+	/**
 	 * Creates the world.
 	 */
 	private World() {
@@ -157,6 +178,7 @@ public final class World {
 		boolean success = playerRepository.add(player);
 		if (success) {
 			logger.info("Registered player: " + player + " [online=" + playerRepository.size() + "]");
+			newPlayers.add(player);
 			return RegistrationStatus.OK;
 		} else {
 			logger.warning("Failed to register player (server full): " + player + " [online=" + playerRepository.size() + "]");
@@ -203,7 +225,49 @@ public final class World {
 	 * Calls the {@link Scheduler#pulse()} method.
 	 */
 	public void pulse() {
+		tick++;
+
+		Player player;
+		while ((player = newPlayers.poll()) != null) {
+			if (player.isActive()) {
+				player.sendInitialEventsIfPending();
+				notifyLoginListeners(player);
+			}
+		}
+
 		scheduler.pulse();
+	}
+
+	/**
+	 * Notifies the login listeners that a player has logged in.
+	 * @param player The player.
+	 */
+	private void notifyLoginListeners(Player player) {
+		for (LoginListener listener : loginListeners) {
+			try {
+				listener.playerLoggedIn(player);
+			} catch (Exception e) {
+				logger.log(Level.SEVERE, "Error in login listener " + listener + " for " + player + ".", e);
+			}
+		}
+	}
+
+	/**
+	 * Adds a listener which is notified, on the game thread, when a player has
+	 * logged in.
+	 * @param listener The listener.
+	 */
+	public void addLoginListener(LoginListener listener) {
+		loginListeners.add(listener);
+	}
+
+	/**
+	 * Gets the number of pulses since the server started. Content uses it to
+	 * time events (e.g. weapon attack speeds) in game ticks.
+	 * @return The current tick.
+	 */
+	public long getTick() {
+		return tick;
 	}
 
 	/**

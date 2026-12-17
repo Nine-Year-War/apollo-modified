@@ -15,6 +15,9 @@ import org.apollo.game.sync.block.AnimationBlock;
 import org.apollo.game.sync.block.AppearanceBlock;
 import org.apollo.game.sync.block.ChatBlock;
 import org.apollo.game.sync.block.GraphicBlock;
+import org.apollo.game.sync.block.HitUpdateBlock;
+import org.apollo.game.sync.block.InteractingCharacterBlock;
+import org.apollo.game.sync.block.SecondaryHitUpdateBlock;
 import org.apollo.game.sync.block.SynchronizationBlockSet;
 import org.apollo.game.sync.block.TurnToPositionBlock;
 import org.apollo.game.sync.seg.AddCharacterSegment;
@@ -160,12 +163,24 @@ public final class PlayerSynchronizationEventEncoder extends EventEncoder<Player
 				mask |= 0x80;
 			}
 
+			if (blockSet.contains(InteractingCharacterBlock.class)) {
+				mask |= 0x1;
+			}
+
 			if (blockSet.contains(AppearanceBlock.class)) {
 				mask |= 0x10;
 			}
 
 			if (blockSet.contains(TurnToPositionBlock.class)) {
 				mask |= 0x2;
+			}
+
+			if (blockSet.contains(HitUpdateBlock.class)) {
+				mask |= 0x20;
+			}
+
+			if (blockSet.contains(SecondaryHitUpdateBlock.class)) {
+				mask |= 0x200;
 			}
 
 			if (mask >= 0x100) {
@@ -187,6 +202,10 @@ public final class PlayerSynchronizationEventEncoder extends EventEncoder<Player
 				putChatBlock(blockSet.get(ChatBlock.class), blockBuilder);
 			}
 
+			if (blockSet.contains(InteractingCharacterBlock.class)) {
+				putInteractingCharacterBlock(blockSet.get(InteractingCharacterBlock.class), blockBuilder);
+			}
+
 			if (blockSet.contains(AppearanceBlock.class)) {
 				putAppearanceBlock(blockSet.get(AppearanceBlock.class), blockBuilder);
 			}
@@ -194,7 +213,48 @@ public final class PlayerSynchronizationEventEncoder extends EventEncoder<Player
 			if (blockSet.contains(TurnToPositionBlock.class)) {
 				putTurnToPositionBlock(blockSet.get(TurnToPositionBlock.class), blockBuilder);
 			}
+
+			if (blockSet.contains(HitUpdateBlock.class)) {
+				putHitUpdateBlock(blockSet.get(HitUpdateBlock.class), blockBuilder);
+			}
+
+			if (blockSet.contains(SecondaryHitUpdateBlock.class)) {
+				putSecondaryHitUpdateBlock(blockSet.get(SecondaryHitUpdateBlock.class), blockBuilder);
+			}
 		}
+	}
+
+	/**
+	 * Puts an interacting character block into the specified builder.
+	 * @param block The block.
+	 * @param blockBuilder The builder.
+	 */
+	private void putInteractingCharacterBlock(InteractingCharacterBlock block, GamePacketBuilder blockBuilder) {
+		blockBuilder.put(DataType.SHORT, DataOrder.LITTLE, block.getInteractionIndex());
+	}
+
+	/**
+	 * Puts a (first) hit update block into the specified builder.
+	 * @param block The block.
+	 * @param blockBuilder The builder.
+	 */
+	private void putHitUpdateBlock(HitUpdateBlock block, GamePacketBuilder blockBuilder) {
+		blockBuilder.put(DataType.BYTE, block.getDamage());
+		blockBuilder.put(DataType.BYTE, DataTransformation.ADD, block.getType());
+		blockBuilder.put(DataType.BYTE, DataTransformation.NEGATE, block.getCurrentHealth());
+		blockBuilder.put(DataType.BYTE, block.getMaximumHealth());
+	}
+
+	/**
+	 * Puts a secondary hit update block into the specified builder.
+	 * @param block The block.
+	 * @param blockBuilder The builder.
+	 */
+	private void putSecondaryHitUpdateBlock(SecondaryHitUpdateBlock block, GamePacketBuilder blockBuilder) {
+		blockBuilder.put(DataType.BYTE, block.getDamage());
+		blockBuilder.put(DataType.BYTE, DataTransformation.SUBTRACT, block.getType());
+		blockBuilder.put(DataType.BYTE, block.getCurrentHealth());
+		blockBuilder.put(DataType.BYTE, DataTransformation.NEGATE, block.getMaximumHealth());
 	}
 
 	/**
@@ -216,7 +276,8 @@ public final class PlayerSynchronizationEventEncoder extends EventEncoder<Player
 	private void putGraphicBlock(GraphicBlock block, GamePacketBuilder blockBuilder) {
 		Graphic graphic = block.getGraphic();
 		blockBuilder.put(DataType.SHORT, DataOrder.LITTLE, graphic.getId());
-		blockBuilder.put(DataType.INT, ((graphic.getHeight() >> 16) & 0x0000FFFF) | (graphic.getDelay() & 0xFFFF));
+		// the client reads the height from the high 16 bits and the delay from the low 16
+		blockBuilder.put(DataType.INT, ((graphic.getHeight() & 0xFFFF) << 16) | (graphic.getDelay() & 0xFFFF));
 	}
 
 	/**

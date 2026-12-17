@@ -1,5 +1,6 @@
 package org.apollo.game.event.handler.chain;
 
+import java.util.List;
 import java.util.Map;
 
 import org.apollo.game.event.Event;
@@ -33,6 +34,19 @@ public final class EventHandlerChainGroup {
 	@SuppressWarnings("unchecked")
 	public <E extends Event> EventHandlerChain<E> getChain(Class<E> clazz) {
 		return (EventHandlerChain<E>) chains.get(clazz);
+	}
+
+	/**
+	 * Gets the chain for the specified class of event, creating an empty chain
+	 * if there is none. This lets plugins handle events which have no chain in
+	 * {@code events.xml}.
+	 * @param <E> The type of event.
+	 * @param clazz The event class.
+	 * @return The chain.
+	 */
+	@SuppressWarnings("unchecked")
+	public <E extends Event> EventHandlerChain<E> getOrCreateChain(Class<E> clazz) {
+		return (EventHandlerChain<E>) chains.computeIfAbsent(clazz, c -> new EventHandlerChain<E>(List.of()));
 	}
 
 }

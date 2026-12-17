@@ -7,6 +7,7 @@ import org.apollo.game.event.Event;
 import org.apollo.game.event.handler.EventHandler;
 import org.apollo.game.event.handler.chain.EventHandlerChain;
 import org.apollo.game.event.handler.chain.EventHandlerChainGroup;
+import org.apollo.game.model.LoginListener;
 import org.apollo.game.model.World;
 import org.apollo.net.release.EventDecoder;
 import org.apollo.net.release.EventEncoder;
@@ -82,8 +83,17 @@ public final class PluginContext {
 	 */
 	public <T extends Event> void addLastEventHandler(Class<T> event, EventHandler<T> handler) {
 		EventHandlerChainGroup chains = context.getService(GameService.class).getEventHandlerChains();
-		EventHandlerChain<T> chain = chains.getChain(event);
+		EventHandlerChain<T> chain = chains.getOrCreateChain(event);
 		chain.addLast(handler);
+	}
+
+	/**
+	 * Adds a listener which is notified, on the game thread, when a player has
+	 * logged in.
+	 * @param listener The listener.
+	 */
+	public void addLoginListener(LoginListener listener) {
+		World.getWorld().addLoginListener(listener);
 	}
 
 }

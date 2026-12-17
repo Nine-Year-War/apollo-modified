@@ -120,6 +120,10 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <version>3.7.0</version>
+        <configuration>
+          <!-- plugin tests run JRuby, which loads native helpers -->
+          <argLine>--enable-native-access=ALL-UNNAMED</argLine>
+        </configuration>
       </plugin>
 
       <!-- Copy runtime dependencies next to the jar so it can be run with java -jar. -->

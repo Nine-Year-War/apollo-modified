@@ -90,6 +90,11 @@ public final class Player extends Character {
 	private final Queue<Event> queuedEvents = new ArrayDeque<Event>();
 
 	/**
+	 * Whether the initial events have still to be sent to the client.
+	 */
+	private boolean initialEventsPending;
+
+	/**
 	 * The player's credentials.
 	 */
 	private PlayerCredentials credentials;
@@ -288,10 +293,22 @@ public final class Player extends Character {
 	 */
 	public void setSession(GameSession session, boolean reconnecting) {
 		this.session = session;
-		if (!reconnecting) {
+		// sent by the world once the player is registered: the id assignment
+		// needs the index registration gives the player
+		this.initialEventsPending = !reconnecting;
+		getBlockSet().add(SynchronizationBlock.createAppearanceBlock(this));
+	}
+
+	/**
+	 * Sends the events which set up a newly logged in client, unless the
+	 * player is reconnecting. Called by the {@link World} on the game thread,
+	 * once the player is registered.
+	 */
+	void sendInitialEventsIfPending() {
+		if (initialEventsPending) {
+			initialEventsPending = false;
 			sendInitialEvents();
 		}
-		getBlockSet().add(SynchronizationBlock.createAppearanceBlock(this));
 	}
 
 	/**

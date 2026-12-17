@@ -211,7 +211,7 @@ public final class WalkingQueue {
 		Direction direction = Direction.fromDeltas(deltaX, deltaY);
 
 		if (direction != Direction.NONE) {
-			Point p = new Point(new Position(x, y), direction);
+			Point p = new Point(new Position(x, y, last.position.getHeight()), direction);
 			points.add(p);
 			oldPoints.add(p);
 		}

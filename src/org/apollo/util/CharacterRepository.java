@@ -93,6 +93,20 @@ public final class CharacterRepository<T extends Character> implements Iterable<
 	}
 
 	/**
+	 * Gets the character with the specified index, as sent to and by clients.
+	 * @param index The index (counted from 1).
+	 * @return The character, or {@code null} if the index is out of range or
+	 * unoccupied.
+	 */
+	@SuppressWarnings("unchecked")
+	public T get(int index) {
+		if (index < 1 || index > characters.length) {
+			return null;
+		}
+		return (T) characters[index - 1];
+	}
+
+	/**
 	 * Removes a character from the repository.
 	 * @param character The character to remove.
 	 * @return {@code true} if the character was removed, {@code false} if it

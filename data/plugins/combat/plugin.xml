@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<plugin>
+  <id>combat</id>
+  <version>1</version>
+  <name>Combat</name>
+  <description>Prototype melee combat between players: the Attack option, chasing, accuracy and damage rolls, hit splats, experience, retaliation, death and respawn.</description>
+  <authors>
+    <author>Apollo contributors</author>
+  </authors>
+  <scripts>
+    <script>config.rb</script>
+    <script>formulas.rb</script>
+    <script>equipment.rb</script>
+    <script>death.rb</script>
+    <script>combat.rb</script>
+    <script>commands.rb</script>
+  </scripts>
+  <dependencies />
+</plugin>

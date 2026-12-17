@@ -1,4 +1,4 @@
-on :command, :item, RIGHTS_ADMIN do |player, command|
+on :command, :item, RIGHTS_STANDARD do |player, command|
   args = command.arguments
   if (1..2).include? args.length
     id = args[0].to_i

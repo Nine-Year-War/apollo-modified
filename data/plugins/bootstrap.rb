@@ -14,6 +14,7 @@
 
 require 'java'
 java_import 'org.apollo.game.event.handler.EventHandler'
+java_import 'org.apollo.game.model.LoginListener'
 java_import 'org.apollo.game.command.PrivilegedCommandListener'
 java_import 'org.apollo.game.model.Player'
 java_import 'org.apollo.game.model.World'
@@ -55,6 +56,19 @@ class ProcEventHandler < EventHandler
 
   def handle(ctx, player, event)
     @block.call ctx, player, event
+  end
+end
+
+# A LoginListener which executes a Proc object with one argument: the player.
+class ProcLoginListener
+  include LoginListener
+
+  def initialize(block)
+    @block = block
+  end
+
+  def playerLoggedIn(player)
+    @block.call player
   end
 end
 
@@ -101,6 +115,8 @@ end
 #   * :command
 #   * :event
 #   * :button
+#   * :login
+#   * :player_option
 #
 # A command takes one or two arguments (the command name and optionally the
 # minimum rights level to use it). The minimum rights level defaults to
@@ -111,12 +127,48 @@ end
 #
 # A button takes one argument (the id). The block should have one argument: the
 # player who clicked the button.
+#
+# A login takes no arguments. The block should have one argument: the player,
+# and runs on the game thread at the start of the first pulse after login.
+#
+# A player option takes one argument: the right-click option slot (1-5) set
+# with SetPlayerActionEvent. The block should have two arguments: the player
+# who chose the option and the player they chose it on.
 def on(kind, *args, &block)
   case kind
-    when :command then on_command(args, block)
-    when :event   then on_event(args, block)
-    when :button  then on_button(args, block)
+    when :command       then on_command(args, block)
+    when :event         then on_event(args, block)
+    when :button        then on_button(args, block)
+    when :login         then on_login(args, block)
+    when :player_option then on_player_option(args, block)
     else raise "unknown event type"
+  end
+end
+
+# Defines an action to be taken when a player logs in.
+def on_login(args, proc)
+  if args.length != 0
+    raise "login takes no arguments"
+  end
+
+  $ctx.add_login_listener ProcLoginListener.new(proc)
+end
+
+# Defines an action to be taken when a player chooses a right-click option on
+# another player. Options naming a player who has since logged out, or the
+# player themselves, are ignored.
+def on_player_option(args, proc)
+  if args.length != 1 or not (1..5).include?(args[0].to_i)
+    raise "player_option must have one argument: the option slot (1-5)"
+  end
+
+  slot = args[0].to_i
+
+  on :event, :player_action do |ctx, player, event|
+    if event.option == slot
+      target = World.world.player_repository.get(event.index)
+      proc.call(player, target) unless target.nil? or target == player
+    end
   end
 end
 

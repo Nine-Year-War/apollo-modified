@@ -1,10 +1,12 @@
 package org.apollo.game.scheduling;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * A class which manages {@link ScheduledTask}s.
@@ -13,14 +15,21 @@ import java.util.Queue;
 public final class Scheduler {
 
 	/**
-	 * A queue of new tasks that should be added.
+	 * The logger for this class.
 	 */
-	private Queue<ScheduledTask> newTasks = new ArrayDeque<ScheduledTask>();
+	private static final Logger logger = Logger.getLogger(Scheduler.class.getName());
+
+	/**
+	 * A queue of new tasks that should be added. Tasks are scheduled from
+	 * other threads too (e.g. when a player is loaded at login), so the queue
+	 * is concurrent.
+	 */
+	private final Queue<ScheduledTask> newTasks = new ConcurrentLinkedQueue<>();
 
 	/**
 	 * A list of currently active tasks.
 	 */
-	private List<ScheduledTask> tasks = new ArrayList<ScheduledTask>();
+	private final List<ScheduledTask> tasks = new ArrayList<>();
 
 	/**
 	 * Schedules a new task.
@@ -42,7 +51,14 @@ public final class Scheduler {
 
 		for (Iterator<ScheduledTask> it = tasks.iterator(); it.hasNext(); ) {
 			task = it.next();
-			task.pulse();
+			try {
+				task.pulse();
+			} catch (Exception e) {
+				// a failing task (e.g. a plugin bug) must not stop the other
+				// tasks, or the rest of the pulse, from running
+				logger.log(Level.SEVERE, "Error executing task " + task + ", stopping it.", e);
+				task.stop();
+			}
 			if (!task.isRunning()) {
 				it.remove();
 			}

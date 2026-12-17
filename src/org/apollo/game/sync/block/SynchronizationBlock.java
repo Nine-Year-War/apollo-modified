@@ -55,6 +55,39 @@ public abstract class SynchronizationBlock {
 	}
 
 	/**
+	 * Creates a (first) hit update block.
+	 * @param damage The damage dealt.
+	 * @param type The hit type.
+	 * @param currentHealth The current hitpoints, after the hit.
+	 * @param maximumHealth The maximum hitpoints.
+	 * @return The hit update block.
+	 */
+	public static SynchronizationBlock createHitUpdateBlock(int damage, int type, int currentHealth, int maximumHealth) {
+		return new HitUpdateBlock(damage, type, currentHealth, maximumHealth);
+	}
+
+	/**
+	 * Creates a secondary hit update block.
+	 * @param damage The damage dealt.
+	 * @param type The hit type.
+	 * @param currentHealth The current hitpoints, after the hit.
+	 * @param maximumHealth The maximum hitpoints.
+	 * @return The secondary hit update block.
+	 */
+	public static SynchronizationBlock createSecondaryHitUpdateBlock(int damage, int type, int currentHealth, int maximumHealth) {
+		return new SecondaryHitUpdateBlock(damage, type, currentHealth, maximumHealth);
+	}
+
+	/**
+	 * Creates an interacting character block.
+	 * @param interactionIndex The interaction index, as the client expects it.
+	 * @return The interacting character block.
+	 */
+	public static SynchronizationBlock createInteractingCharacterBlock(int interactionIndex) {
+		return new InteractingCharacterBlock(interactionIndex);
+	}
+
+	/**
 	 * Creates a turn to position block with the specified position.
 	 * @param position The position.
 	 * @return The turn to position block.

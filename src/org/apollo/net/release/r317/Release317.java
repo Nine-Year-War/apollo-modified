@@ -9,10 +9,12 @@ import org.apollo.game.event.impl.OpenInterfaceSidebarEvent;
 import org.apollo.game.event.impl.PlayerSynchronizationEvent;
 import org.apollo.game.event.impl.RegionChangeEvent;
 import org.apollo.game.event.impl.ServerMessageEvent;
+import org.apollo.game.event.impl.SetPlayerActionEvent;
 import org.apollo.game.event.impl.SwitchTabInterfaceEvent;
 import org.apollo.game.event.impl.UpdateItemsEvent;
 import org.apollo.game.event.impl.UpdateSkillEvent;
 import org.apollo.game.event.impl.UpdateSlottedItemsEvent;
+import org.apollo.net.codec.game.DataOrder;
 import org.apollo.net.meta.PacketMetaDataGroup;
 import org.apollo.net.release.Release;
 
@@ -75,6 +77,13 @@ public final class Release317 extends Release {
 		register(98, walkEventDecoder);
 		register(4, new ChatEventDecoder());
 		register(185, new ButtonEventDecoder());
+
+		// the five right-click options on other players
+		register(128, new PlayerActionEventDecoder(1, DataOrder.BIG));
+		register(153, new PlayerActionEventDecoder(2, DataOrder.LITTLE));
+		register(73, new PlayerActionEventDecoder(3, DataOrder.LITTLE));
+		register(139, new PlayerActionEventDecoder(4, DataOrder.LITTLE));
+		register(39, new PlayerActionEventDecoder(5, DataOrder.LITTLE));
 		register(103, new CommandEventDecoder());
 		register(214, new SwitchItemEventDecoder());
 		register(132, new FirstObjectActionEventDecoder());
@@ -103,6 +112,7 @@ public final class Release317 extends Release {
 		register(UpdateSkillEvent.class, new UpdateSkillEventEncoder());
 		register(OpenInterfaceSidebarEvent.class, new OpenInterfaceSidebarEventEncoder());
 		register(EnterAmountEvent.class, new EnterAmountEventEncoder());
+		register(SetPlayerActionEvent.class, new SetPlayerActionEventEncoder());
 	}
 
 }

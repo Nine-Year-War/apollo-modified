@@ -1,13 +1,19 @@
 package org.apollo.game.model;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.apollo.game.action.Action;
 import org.apollo.game.event.Event;
 import org.apollo.game.event.impl.ServerMessageEvent;
 import org.apollo.game.model.Inventory.StackMode;
 import org.apollo.game.scheduling.impl.SkillNormalizationTask;
+import org.apollo.game.sync.block.HitBlock;
+import org.apollo.game.sync.block.HitUpdateBlock;
+import org.apollo.game.sync.block.InteractingCharacterBlock;
+import org.apollo.game.sync.block.SecondaryHitUpdateBlock;
 import org.apollo.game.sync.block.SynchronizationBlock;
 import org.apollo.game.sync.block.SynchronizationBlockSet;
 import org.apollo.util.CharacterRepository;
@@ -84,6 +90,13 @@ public abstract class Character {
 	 * The character's skill set.
 	 */
 	private final SkillSet skillSet = new SkillSet();
+
+	/**
+	 * Transient attributes, which plugins use to keep per-character state
+	 * (e.g. combat timers). They are not saved, and are only accessed from the
+	 * game thread.
+	 */
+	private final Map<String, Object> attributes = new HashMap<>();
 
 	/**
 	 * Creates a new character with the specified initial position.
@@ -342,6 +355,14 @@ public abstract class Character {
 	}
 
 	/**
+	 * Gets the character's current action.
+	 * @return The action, or {@code null} if the character is idle.
+	 */
+	public Action<?> getAction() {
+		return action;
+	}
+
+	/**
 	 * Stops the current action.
 	 */
 	public void stopAction() {
@@ -357,6 +378,96 @@ public abstract class Character {
 	 */
 	public void turnTo(Position position) {
 		blockSet.add(SynchronizationBlock.createTurnToPositionBlock(position));
+	}
+
+	/**
+	 * Gets an attribute.
+	 * @param name The attribute's name.
+	 * @return The value, or {@code null} if it is not set.
+	 */
+	public Object getAttribute(String name) {
+		return attributes.get(name);
+	}
+
+	/**
+	 * Sets an attribute.
+	 * @param name The attribute's name.
+	 * @param value The value, or {@code null} to remove the attribute.
+	 */
+	public void setAttribute(String name, Object value) {
+		if (value == null) {
+			attributes.remove(name);
+		} else {
+			attributes.put(name, value);
+		}
+	}
+
+	/**
+	 * Removes an attribute.
+	 * @param name The attribute's name.
+	 */
+	public void removeAttribute(String name) {
+		attributes.remove(name);
+	}
+
+	/**
+	 * Deals damage to this character: lowers its hitpoints (never below zero)
+	 * and shows a hit splat and health bar to every client that can see it.
+	 * Clients show at most two hits per character per pulse; further hits in
+	 * the same pulse still deal damage but are not shown.
+	 * @param damage The damage to deal.
+	 * @param type The hit type: see {@link HitBlock}.
+	 * @return The damage actually dealt, which is limited to the remaining
+	 * hitpoints.
+	 */
+	public int damage(int damage, int type) {
+		Skill hitpoints = skillSet.getSkill(Skill.HITPOINTS);
+		int dealt = Math.clamp(damage, 0, hitpoints.getCurrentLevel());
+		int remaining = hitpoints.getCurrentLevel() - dealt;
+		int maximum = hitpoints.getMaximumLevel();
+		skillSet.setSkill(Skill.HITPOINTS, new Skill(hitpoints.getExperience(), remaining, maximum));
+
+		if (!blockSet.contains(HitUpdateBlock.class)) {
+			blockSet.add(SynchronizationBlock.createHitUpdateBlock(dealt, type, remaining, maximum));
+		} else if (!blockSet.contains(SecondaryHitUpdateBlock.class)) {
+			blockSet.add(SynchronizationBlock.createSecondaryHitUpdateBlock(dealt, type, remaining, maximum));
+		}
+		return dealt;
+	}
+
+	/**
+	 * Deals damage to this character, showing a blocked (blue) splat for zero
+	 * damage and a normal (red) one otherwise.
+	 * @param damage The damage to deal.
+	 * @return The damage actually dealt.
+	 */
+	public int damage(int damage) {
+		return damage(damage, damage > 0 ? HitBlock.TYPE_NORMAL : HitBlock.TYPE_BLOCKED);
+	}
+
+	/**
+	 * Checks if this character has no hitpoints left.
+	 * @return {@code true} if so, {@code false} if not.
+	 */
+	public boolean isDead() {
+		return skillSet.getSkill(Skill.HITPOINTS).getCurrentLevel() == 0;
+	}
+
+	/**
+	 * Makes clients keep this character turned towards another character
+	 * until {@link #resetInteraction()} is called.
+	 * @param other The character to face.
+	 */
+	public void interactWith(Character other) {
+		int index = other instanceof Player ? other.getIndex() + InteractingCharacterBlock.PLAYER_INDEX_OFFSET : other.getIndex();
+		blockSet.add(SynchronizationBlock.createInteractingCharacterBlock(index));
+	}
+
+	/**
+	 * Stops clients turning this character towards another character.
+	 */
+	public void resetInteraction() {
+		blockSet.add(SynchronizationBlock.createInteractingCharacterBlock(InteractingCharacterBlock.RESET_INDEX));
 	}
 
 	/**
