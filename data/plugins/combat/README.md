@@ -1,7 +1,9 @@
 # Combat plugin
 
 Player-versus-player melee combat, written as Ruby content on top of a small
-set of engine hooks. Version: apollo-mod 1.0.3F.
+set of engine hooks: the combat tab and its attack styles, special attacks,
+equipment bonuses, auto retaliate, recovery, death and respawn. Current as of
+apollo-mod 1.0.4S.
 
 ## Words used
 
@@ -10,10 +12,16 @@ The plugin uses RuneScape's own terms, which are easy to mix up:
 | Term | Meaning | Examples | Where |
 |---|---|---|---|
 | Combat style | How a character fights | melee (ranged, magic in 1.0.5) | `melee.rb` |
-| Attack style | The option chosen on the combat tab | accurate, aggressive, defensive, controlled | `styles.rb` |
-| Attack type | What a hit is checked against | `:stab`, `:slash`, `:crush`, `:magic`, `:ranged` | `equipment.rb` |
+| Weapon class | A kind of weapon, with its own combat tab | scimitar, whip, 2h sword | `weapons.rb` |
+| Stance | One button on a combat tab | Scimitar "Lunge" | `weapons.rb` |
+| Attack style | The kind of a stance: its boosts and trained skills | accurate, aggressive, defensive, controlled | `styles.rb` |
+| Attack type | What a hit is checked against | `:stab`, `:slash`, `:crush`, `:magic`, `:ranged` | `weapons.rb` |
 | Boost | Invisible levels an attack style adds | accurate: +3 Attack | `styles.rb` |
-| Bonus | A number on an item's equipment stats | Rune scimitar: +45 slash | `equipment.rb` |
+| Bonus | A number on the equipment tab | Rune scimitar: +45 slash | `equipment.rb` |
+| Special | A weapon's special attack, paid for with energy | Dragon dagger "Puncture" | `specials.rb` |
+
+A scimitar's "Lunge (Controlled)" button is a stance whose attack type is
+stab and whose attack style is controlled.
 
 ## Files
 
@@ -21,15 +29,19 @@ Scripts load in this order (see `plugin.xml`); each only uses the ones above it.
 
 | File | Contents |
 |---|---|
-| `config.rb` | Tunable numbers and ids: areas, timings, experience rates, the PvP switch |
-| `state.rb` | Per-character fight state, kept in character attributes (never saved) |
+| `config.rb` | Tunable numbers and client ids: areas, timings, energy, experience rates, configs |
+| `state.rb` | Per-character state in character attributes; registers what is saved |
 | `styles.rb` | Attack styles: boosts and the skills each trains |
 | `formulas.rb` | Accuracy and max hit maths. Pure Ruby, unit tested |
-| `equipment.rb` | Item bonuses and weapon profiles, from a swappable source |
+| `equipment.rb` | Item bonuses, read from `data/item-bonuses.txt` |
+| `weapons.rb` | Weapon classes, their tabs and stances, and which items belong to which |
 | `rules.rb` | Who may attack whom: Wilderness, single-way combat, logout lock |
+| `specials.rb` | Special attack energy and every special attack |
 | `melee.rb` | The melee combat style: reach, approach and the damage roll |
 | `death.rb` | The death animation and respawn |
-| `combat.rb` | The per-tick `CombatAction`, hit resolution, and the hooks into the game |
+| `combat.rb` | The per-tick `CombatAction`, attacks, specials in a fight, stuns, hit resolution |
+| `tabs.rb` | The combat tab, auto retaliate and equipment bonuses, and their buttons |
+| `recovery.rb` | Special energy coming back, Hitpoints healing, boosts wearing off |
 | `commands.rb` | `::style`, `::retaliate`, `::combat`, and admin `::pvp` and `::heal` |
 
 ## How a fight runs
@@ -39,52 +51,83 @@ tasks, then sends every client its updates:
 
 1. Choosing **Attack** on a player sends a `PlayerActionEvent`; the
    `on :player_option` hook calls `Combat.start`, which checks `Rules` and
-   starts a `CombatAction`.
+   starts a `CombatAction`. Combat tab buttons arrive here too.
 2. Each tick the `CombatAction` checks the fight can go on, then asks the
    combat style (`Melee`) whether the target is in reach. If not, it
    approaches; if so, it attacks when the weapon's timer allows.
-3. `Combat.attack` rolls the damage with the combat style and plays the attack
-   animation. `Combat.resolve_hit` then applies the damage (hit splat and
-   health bar), the victim's block animation and the experience, and either
-   kills the victim or makes it retaliate.
+3. `Combat.attack` takes the weapon's profile and the player's stance, and
+   the special if one is switched on with enough energy. It plays the
+   animation (and the special's graphics), then rolls each hit with the combat
+   style. `Combat.resolve_hit` applies the damage (hit splat and health bar),
+   the victim's block animation and the experience, and either kills the
+   victim or makes it retaliate.
 
 Everything an attack changes is sent to clients in the same tick.
 
+## The combat interfaces
+
+`tabs.rb` keeps the client's interfaces in step with the player:
+
+- **On login** and **whenever the equipment changes** (an inventory listener
+  on the equipment), it switches sidebar tab 0 to the weapon's tab, writes the
+  weapon's name and model, sets config 43 to the stance, shows or hides the
+  special bar, and writes the twelve bonuses on the equipment tab.
+- **Style buttons** set config 43 in the client by themselves; the server
+  records the index as the player's stance.
+- **The special bar** reads configs 300 (energy, in tenths of a percent) and
+  301 (switched on). Clicking it calls `Specials.clicked`.
+- **Auto retaliate** is config 172 (0 on, 1 off), set by buttons 150 and 151
+  on the player controls tab.
+
+The ids come from the 377 cache. `org.apollo.tools.InterfaceDumper` lists
+them (`java -cp target/apollo.jar:target/lib/* org.apollo.tools.InterfaceDumper 377 2423`),
+and `TestCombatPlugin` checks every id the plugin uses against the cache.
+
 ## Adding and removing content
 
-**A weapon or armour piece.** For now, bonuses are estimated from item names
-(`Equipment::NameEstimates`): add a name pattern to `WEAPON_TYPES` or
-`ARMOUR_TYPES`, or an exact name to `SPECIAL_WEAPONS`.
+**An item's bonuses.** Edit its line in `data/item-bonuses.txt` (id, then
+twelve numbers). Items not listed have none. To read bonuses from somewhere
+else, set `Combat::Equipment.source` to any object with `bonuses(item_id)`
+returning a `Combat::Bonuses`.
 
-**Real bonus data (1.0.4).** Write an object with `bonuses(item_id, name, slot)`
-returning a `Combat::Bonuses` and `weapon(item_id, name)` returning a
-`Combat::WeaponProfile` (or nil), then set `Combat::Equipment.source` to it.
-Nothing else changes: every caller goes through `Equipment.bonuses_for` and
-`Equipment.weapon_for`.
+**A weapon.** If its name matches a rule in `Weapons::RULES` it already has a
+class. Otherwise add a rule: a name pattern, the class, and any overrides
+(`speed:`, `attack_animation:`, `block_animation:`). Rules are checked in
+order, so put specific names first.
 
-**An attack style.** Add an `AttackStyle` to `Styles::ALL`. The combat-tab
-buttons (1.0.4) should call `Styles.choose`.
+**A weapon class.** Add it to `Weapons::CLASSES` with its tab's ids (dump the
+tab with `InterfaceDumper`) and its stances, in button order (config 43's
+value is the index). The test checks the ids.
+
+**A special attack.** Add a `Special` to `Specials::BY_ITEM`: its energy,
+kind (`:attack`, `:instant`, `:shove` or `:self`), animation and graphics,
+accuracy and damage multipliers, number of hits, and optionally a shout and an
+effect (a Proc called with the attacker and the target). The weapon's tab
+must have a special bar.
+
+**An attack style.** Add an `AttackStyle` to `Styles::ALL` and name it in
+the stances that use it.
 
 **A combat style (ranged and magic, 1.0.5).** Write a module answering
 `in_reach?(from, to)`, `approach(attacker, target_position)` and
-`roll(attacker, victim, weapon, style)`, as `Melee` does, and return it from
-`Combat.combat_style_for`. Hits it deals go through `Combat.resolve_hit`, so
-experience, retaliation and death come for free. Projectile delays belong in
-the combat style, which can schedule `resolve_hit` for a later tick.
-
-**A special attack (1.0.4).** Specials are a different `roll` (and animation
-or graphic) for one attack. Hang them off the weapon profile and branch in
-`Combat.attack` before the roll; leave `resolve_hit` unchanged.
+`roll(attacker, victim, stance, special)`, as `Melee` does, and return it
+from `Combat.combat_style_for` for weapon classes whose `combat_style` names
+it. Hits it deals go through `Combat.resolve_hit`, so experience, retaliation
+and death come for free. Projectile delays belong in the combat style, which
+can schedule `resolve_hit` for a later tick.
 
 **A rule.** Add a check to `Rules.refusal`, which returns the message to show
 or nil. It runs when a fight starts and on every tick of it.
 
-**Fight state.** Add a key to `State` (and to `State::FIGHT` if it should be
-cleared on respawn). Read and write it with `State.get` and `State.set`.
+**State.** Add a key to `State` (and to `State::FIGHT` if it should be
+cleared on respawn, or `State::SAVED` if it should be saved with the player).
+Read and write it with `State.get` and `State.set`. Saved values must be
+integers, booleans or strings.
 
 **Removing the plugin.** Delete or move this folder. Nothing else depends on
 it: the logout button checks `defined?(Combat)` before asking about the
-combat lock.
+combat lock. Players' saved combat settings stay in their save files,
+unused.
 
 ## Public API
 
@@ -93,29 +136,42 @@ Other plugins may call:
 - `Combat.start(attacker, victim)`: start a fight, if the rules allow it.
 - `Combat.logout_locked?(player)`: whether the player fought too recently to
   log out (used by `logout/logout.rb`).
-- `Combat.dying?(character)`, `Combat.restore_stats(character)`,
+- `Combat.dying?(character)`, `Combat.stunned?(character)`,
+  `Combat.stun(character, ticks)`, `Combat.restore_stats(character)`,
   `Combat.respawn(character)`.
+- `Combat::Equipment.bonuses_for(character)`,
+  `Combat::Weapons.profile_for(character)`,
+  `Combat::Specials.energy(player)` and `set_energy(player, percent)`.
 
 Everything else is internal and may change between versions.
 
 ## Engine hooks it relies on
 
 Java: `Character#damage`, `#dead?`, `#interact_with`, `#reset_interaction`,
-`#get_attribute`/`#set_attribute`, `#action`; `World#tick`;
-`SetPlayerActionEvent`. Ruby (`bootstrap.rb`): `on :login`,
-`on :player_option`, `schedule`.
+`#force_chat`, `#play_graphic`, `#get_attribute`/`#set_attribute`, `#action`;
+`World#tick`; `SavedAttributes`; `InventoryAdapter`; the events
+`SetPlayerActionEvent`, `SwitchTabInterfaceEvent`, `SetInterfaceTextEvent`,
+`SetInterfaceItemModelEvent`, `SetInterfaceHiddenEvent` and `ConfigEvent`.
+Ruby (`bootstrap.rb`): `on :login`, `on :player_option`, `on :event`,
+`schedule`.
 
 ## Testing
 
 `test/org/apollo/plugins/TestCombatPlugin.java` loads the game-independent
-scripts (`config.rb` to `rules.rb`) into JRuby and checks the formulas, styles,
-estimates and Wilderness levels. Run it with `./mvnw test`.
+scripts (`config.rb` to `melee.rb`) into JRuby and checks the formulas,
+styles, bonus table, weapon classes and rules, stance buttons, specials and
+Wilderness levels. When `data/fs/377` is present it also checks every
+interface, button and config id against the cache. Run it with `./mvnw test`.
 
 ## Limits
 
-- Bonuses are estimates from item names, not real item stats.
-- There are no NPCs, ground items (so no drops on death) or collision (chasing
-  walks in a straight line).
-- The attack style is set with `::style`, not the combat-tab buttons.
-- Combat update blocks are only encoded for 317-protocol clients.
+- No NPCs, ground items (so no drops on death) or collision (chasing walks in
+  a straight line, and Shove can push into walls).
+- No prayers or run energy, so the parts of Sever and Energy Drain that act
+  on them are missing; both keep their accuracy bonus.
+- Ranged weapons show their tab but cannot attack until 1.0.5. Staffs fight
+  in melee; autocasting comes with magic.
+- Weapons do not change the stand and walk animations yet.
+- The combat interfaces and update blocks are only encoded for 317-protocol
+  clients.
 - PvP is on everywhere by default (`Combat.pvp_everywhere`), for testing.

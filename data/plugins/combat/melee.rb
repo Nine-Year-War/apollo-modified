@@ -2,9 +2,9 @@
 #
 # A combat style answers three questions for the CombatAction (combat.rb):
 #
-#   in_reach?(from, to)                       -> can an attack land from here?
-#   approach(attacker, target_position)       -> move closer for a tick
-#   roll(attacker, victim, weapon, style)     -> the damage of one attack
+#   in_reach?(from, to)                        -> can an attack land from here?
+#   approach(attacker, target_position)        -> move closer for a tick
+#   roll(attacker, victim, stance, special)    -> the damage of one hit
 #
 # Ranged and magic (1.0.5) are further modules answering the same.
 
@@ -34,23 +34,26 @@ module Combat
       queue.add_step Position.new(dx, dy, height)
     end
 
-    def roll(attacker, victim, weapon, style)
-      attacker_bonuses = Equipment.bonuses_for(attacker)
-      victim_bonuses = Equipment.bonuses_for(victim)
-      type = weapon.attack_type
+    # Rolls one hit with a stance, and a special attack's multipliers if one
+    # is given.
+    def roll(attacker, victim, stance, special = nil)
+      accuracy = special ? special.accuracy : 1.0
+      power = special ? special.damage : 1.0
+      type = stance.attack_type
 
-      attack_roll = Formulas.attack_roll(level(attacker, Skill::ATTACK), style.attack_boost,
-                                         attacker_bonuses.attack(type))
-      defence_roll = Formulas.defence_roll(level(victim, Skill::DEFENCE), Styles.of(victim).defence_boost,
-                                           victim_bonuses.defence(type))
-      max_hit = Formulas.max_hit(level(attacker, Skill::STRENGTH), style.strength_boost, attacker_bonuses.strength)
+      attack_roll = (Formulas.attack_roll(level(attacker, Skill::ATTACK), stance.style.attack_boost,
+                                          Equipment.bonuses_for(attacker).attack(type)) * accuracy).floor
+      defence_roll = Formulas.defence_roll(level(victim, Skill::DEFENCE), Weapons.stance_for(victim).style.defence_boost,
+                                           Equipment.bonuses_for(victim).defence(type))
+      highest = (max_hit(attacker, stance) * power).floor
 
-      Formulas.roll_damage(Formulas.hit_chance(attack_roll, defence_roll), max_hit)
+      Formulas.roll_damage(Formulas.hit_chance(attack_roll, defence_roll), highest)
     end
 
-    # The highest damage a character's melee attacks can deal right now.
-    def max_hit(character)
-      Formulas.max_hit(level(character, Skill::STRENGTH), Styles.of(character).strength_boost,
+    # The highest damage a character's normal melee hits can deal with a
+    # stance (by default, its current one).
+    def max_hit(character, stance = Weapons.stance_for(character))
+      Formulas.max_hit(level(character, Skill::STRENGTH), stance.style.strength_boost,
                        Equipment.bonuses_for(character).strength)
     end
 

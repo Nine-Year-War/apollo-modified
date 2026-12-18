@@ -14,6 +14,7 @@ import org.apollo.game.model.def.EquipmentDefinition;
 import org.apollo.game.sync.block.AnimationBlock;
 import org.apollo.game.sync.block.AppearanceBlock;
 import org.apollo.game.sync.block.ChatBlock;
+import org.apollo.game.sync.block.ForceChatBlock;
 import org.apollo.game.sync.block.GraphicBlock;
 import org.apollo.game.sync.block.HitUpdateBlock;
 import org.apollo.game.sync.block.InteractingCharacterBlock;
@@ -159,6 +160,10 @@ public final class PlayerSynchronizationEventEncoder extends EventEncoder<Player
 				mask |= 0x8;
 			}
 
+			if (blockSet.contains(ForceChatBlock.class)) {
+				mask |= 0x4;
+			}
+
 			if (blockSet.contains(ChatBlock.class)) {
 				mask |= 0x80;
 			}
@@ -196,6 +201,10 @@ public final class PlayerSynchronizationEventEncoder extends EventEncoder<Player
 
 			if (blockSet.contains(AnimationBlock.class)) {
 				putAnimationBlock(blockSet.get(AnimationBlock.class), blockBuilder);
+			}
+
+			if (blockSet.contains(ForceChatBlock.class)) {
+				blockBuilder.putString(blockSet.get(ForceChatBlock.class).getText());
 			}
 
 			if (blockSet.contains(ChatBlock.class)) {

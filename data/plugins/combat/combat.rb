@@ -2,18 +2,24 @@
 #
 # How a fight fits the engine's pulse (every 600 ms, in this order):
 #
-#   1. incoming packets  - the "Attack" option starts a CombatAction
+#   1. incoming packets  - the "Attack" option starts a CombatAction; combat
+#                          tab buttons change the stance or the special bar
 #   2. scheduled tasks   - each CombatAction runs: it approaches or attacks;
-#                          attacks add animation, hit splat and facing blocks
+#                          attacks add animation, graphic, hit splat and
+#                          facing blocks
 #   3. synchronization   - movement is applied and every client is sent the
-#                          blocks added in step 2, then the blocks are reset
+#                          blocks added in steps 1 and 2, then they are reset
 #
-# so a hit dealt in step 2 is on screen in the same tick.
+# so a hit dealt in step 1 or 2 is on screen in the same tick.
 
 require 'java'
 java_import 'org.apollo.game.action.Action'
 java_import 'org.apollo.game.event.impl.SetPlayerActionEvent'
 java_import 'org.apollo.game.model.Animation'
+java_import 'org.apollo.game.model.EquipmentConstants'
+java_import 'org.apollo.game.model.Position'
+java_import 'org.apollo.game.model.Skill'
+java_import 'org.apollo.game.model.def.ItemDefinition'
 
 module Combat
   # Fights a target until either stops, dies, logs out or gets away. Runs
@@ -31,6 +37,7 @@ module Combat
     def execute
       attacker = character
       return stop unless Combat.can_continue?(attacker, @target)
+      return if Combat.stunned?(attacker)
 
       unless @engaged
         attacker.interact_with @target
@@ -38,6 +45,11 @@ module Combat
       end
 
       combat_style = Combat.combat_style_for(attacker)
+      if combat_style.nil?
+        attacker.send_message UNSUPPORTED_WEAPON
+        return stop
+      end
+
       if combat_style.in_reach?(attacker.position, @target.position)
         attacker.walking_queue.clear
         Combat.attack(attacker, @target, combat_style) if Combat.ready_to_attack?(attacker)
@@ -64,6 +76,11 @@ module Combat
     end
   end
 
+  UNSUPPORTED_WEAPON = "You can't fight with that weapon yet."
+
+  # The block animation when holding a shield.
+  SHIELD_BLOCK_ANIMATION = 1156
+
   module_function
 
   # --- the public API, for other plugins ------------------------------------
@@ -71,6 +88,7 @@ module Combat
   # Starts a fight, if the rules allow it.
   def start(attacker, victim)
     refusal = Rules.refusal(attacker, victim) || Rules.single_combat_refusal(attacker, victim)
+    refusal ||= UNSUPPORTED_WEAPON if combat_style_for(attacker).nil?
     if refusal
       attacker.send_message refusal
     else
@@ -85,10 +103,12 @@ module Combat
 
   # --- the fight -------------------------------------------------------------
 
-  # The combat style a character fights with: melee, for now. Ranged and
-  # magic (1.0.5) are chosen here, e.g. by the weapon or the autocast spell.
+  # The combat style a character fights with, from its weapon, or nil if that
+  # style is not written yet (ranged and magic come in 1.0.5).
   def combat_style_for(character)
-    Melee
+    case Weapons.profile_for(character).weapon_class.combat_style
+    when :melee then Melee
+    end
   end
 
   def ready_to_attack?(attacker)
@@ -109,34 +129,94 @@ module Combat
     refusal.nil?
   end
 
-  # Performs one attack with a combat style.
+  # Performs one attack with a combat style: a special attack if one is
+  # switched on and there is the energy for it, otherwise a normal one.
   def attack(attacker, victim, combat_style)
     now = Combat.tick
-    weapon = Equipment.weapon_for(attacker)
-    style = Styles.of(attacker)
+    profile = Weapons.profile_for(attacker)
+    stance = Weapons.stance_for(attacker)
+    special = Specials.armed(attacker)
 
-    damage = combat_style.roll(attacker, victim, weapon, style)
-
-    attacker.play_animation Animation.new(weapon.attack_animation)
     State.set(attacker, State::ATTACK_ANIM_TICK, now)
-    State.set(attacker, State::NEXT_ATTACK_TICK, now + weapon.speed)
+    State.set(attacker, State::NEXT_ATTACK_TICK, now + profile.speed)
     State.set(attacker, State::LAST_COMBAT_TICK, now)
 
-    resolve_hit(attacker, victim, damage, style)
+    if special
+      Specials.spend(attacker, special)
+      Specials.show(attacker, special, victim)
+    else
+      attacker.play_animation Animation.new(profile.attack_animation || stance.animation)
+    end
+
+    if special&.kind == :shove
+      mark_hit(attacker, victim)
+      shove(attacker, victim)
+    else
+      (special ? special.hits : 1).times do
+        break if dying?(victim)
+
+        resolve_hit(attacker, victim, combat_style.roll(attacker, victim, stance, special), stance.style)
+      end
+    end
+    special&.effect&.call(attacker, victim)
+  end
+
+  # Performs an :instant special (the granite maul) at once, if the player is
+  # fighting a target in reach; otherwise it waits for the next attack.
+  def instant_special(attacker)
+    action = attacker.action
+    return unless action.is_a?(CombatAction)
+
+    victim = action.target
+    combat_style = combat_style_for(attacker)
+    return unless combat_style and can_continue?(attacker, victim)
+    return unless combat_style.in_reach?(attacker.position, victim.position)
+
+    attack(attacker, victim, combat_style)
+  end
+
+  # Pushes a victim one tile directly away from the attacker and stuns it.
+  # There is no collision data yet, so it can be pushed into walls.
+  def shove(attacker, victim)
+    from, to = attacker.position, victim.position
+    queue = victim.walking_queue
+    queue.clear
+    queue.add_step Position.new(to.x + (to.x <=> from.x), to.y + (to.y <=> from.y), to.height)
+    stun(victim, STUN_TICKS)
+  end
+
+  # Stops a character moving or attacking for a number of ticks, starting
+  # with the next one (so a push this tick still happens).
+  def stun(victim, ticks)
+    State.set(victim, State::STUNNED_UNTIL, Combat.tick + ticks + 1)
+    victim.send_message "You've been stunned!"
+    schedule 1 do |task|
+      if victim.active? and stunned?(victim)
+        victim.walking_queue.clear
+      else
+        task.stop
+      end
+    end
+  end
+
+  # Records that one character hit another: for single-way combat, the
+  # logout lock and who gets the kill.
+  def mark_hit(attacker, victim)
+    now = Combat.tick
+    State.set(victim, State::LAST_ATTACKER, attacker)
+    State.set(victim, State::LAST_HIT_TICK, now)
+    State.set(victim, State::LAST_COMBAT_TICK, now)
   end
 
   # Lands a hit, whatever combat style dealt it: the damage, the victim's
   # block animation, experience, and then death or retaliation.
   def resolve_hit(attacker, victim, damage, style)
-    now = Combat.tick
     dealt = victim.damage(damage)
-    State.set(victim, State::LAST_ATTACKER, attacker)
-    State.set(victim, State::LAST_HIT_TICK, now)
-    State.set(victim, State::LAST_COMBAT_TICK, now)
+    mark_hit(attacker, victim)
 
     # an attack animation this tick takes priority over blocking
-    unless State.get(victim, State::ATTACK_ANIM_TICK) == now
-      victim.play_animation Animation.new(Equipment.weapon_for(victim).block_animation)
+    unless State.get(victim, State::ATTACK_ANIM_TICK) == Combat.tick
+      victim.play_animation Animation.new(block_animation(victim))
     end
 
     award_experience(attacker, style, dealt)
@@ -146,6 +226,17 @@ module Combat
       kill(victim, attacker)
     else
       retaliate(victim, attacker)
+    end
+  end
+
+  # The animation a character blocks with: a shield's if it holds one,
+  # otherwise its weapon's.
+  def block_animation(character)
+    shield = character.equipment.get(EquipmentConstants::SHIELD)
+    if shield and ItemDefinition.for_id(shield.id).name.to_s.downcase.include?('shield')
+      SHIELD_BLOCK_ANIMATION
+    else
+      Weapons.profile_for(character).block_animation
     end
   end
 

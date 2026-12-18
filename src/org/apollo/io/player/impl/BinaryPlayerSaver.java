@@ -4,12 +4,15 @@ import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.Map;
+import java.util.TreeMap;
 
 import org.apollo.game.model.Appearance;
 import org.apollo.game.model.Inventory;
 import org.apollo.game.model.Item;
 import org.apollo.game.model.Player;
 import org.apollo.game.model.Position;
+import org.apollo.game.model.SavedAttributes;
 import org.apollo.game.model.Skill;
 import org.apollo.game.model.SkillSet;
 import org.apollo.io.player.PlayerSaver;
@@ -64,6 +67,42 @@ public final class BinaryPlayerSaver implements PlayerSaver {
 				Skill skill = skills.getSkill(i);
 				out.writeByte(skill.getCurrentLevel());
 				out.writeDouble(skill.getExperience());
+			}
+
+			writeAttributes(out, player);
+		}
+	}
+
+	/**
+	 * Writes the player's saved attributes (see {@link SavedAttributes}): a
+	 * count, then each name, type and value. Files written before this section
+	 * existed simply end before it.
+	 * @param out The output stream.
+	 * @param player The player.
+	 * @throws IOException if an I/O error occurs.
+	 */
+	private void writeAttributes(DataOutputStream out, Player player) throws IOException {
+		Map<String, Object> saved = new TreeMap<>();
+		for (String name : SavedAttributes.names()) {
+			Object value = player.getAttribute(name);
+			if (value instanceof Number || value instanceof Boolean || value instanceof String) {
+				saved.put(name, value);
+			}
+		}
+
+		out.writeShort(saved.size());
+		for (Map.Entry<String, Object> entry : saved.entrySet()) {
+			StreamUtil.writeString(out, entry.getKey());
+			Object value = entry.getValue();
+			if (value instanceof Number number) {
+				out.writeByte(BinaryPlayerUtil.ATTRIBUTE_INTEGER);
+				out.writeLong(number.longValue());
+			} else if (value instanceof Boolean bool) {
+				out.writeByte(BinaryPlayerUtil.ATTRIBUTE_BOOLEAN);
+				out.writeBoolean(bool);
+			} else {
+				out.writeByte(BinaryPlayerUtil.ATTRIBUTE_STRING);
+				StreamUtil.writeString(out, (String) value);
 			}
 		}
 	}

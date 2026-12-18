@@ -63,7 +63,12 @@ public final class EquipmentConstants {
 	public static final String[] WEAPONS = {"scimitar","longsword","sword","longbow","shortbow","dagger","mace","halberd","spear",
 	"Abyssal whip","axe","flail","crossbow","Torags hammers","dagger(p)","dagger(+)","dagger(s)","spear(p)","spear(+)",
 	"spear(s)","spear(kp)","maul","dart","dart(p)","javelin","javelin(p)","knife","knife(p)","Longbow","Shortbow",
-	"Crossbow","Toktz-xil","Toktz-mej","Tzhaar-ket","staff","Staff","godsword","c'bow","Crystal bow","Dark bow", "Magic butterfly net"};
+	"Crossbow","Toktz-xil","Toktz-mej","Tzhaar-ket","staff","Staff","godsword","c'bow","Crystal bow","Dark bow", "Magic butterfly net",
+	// apollo-mod 1.0.4: weapons the names above missed
+	"warhammer","claws","Excalibur","Silverlight","Darklight","Scythe","dart(+)","dart(s)","javelin(+)","javelin(s)",
+	"knife(+)","knife(s)","Ahrims staff","Dharoks axe","Guthans spear","Karils x-bow","Torags hammer","Veracs flail",
+	"mjolnir","Gadderhammer","Machete","Fremennik blade","Seercull","Comp ogre bow","crystal bow","wand","Silver sickle",
+	"Rod of ivandis","Rubber chicken"};
 
 	/**
 	 * Full bodies.

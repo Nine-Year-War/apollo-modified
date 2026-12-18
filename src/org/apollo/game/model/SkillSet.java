@@ -133,21 +133,17 @@ public final class SkillSet {
 		int ranged = skills[Skill.RANGED].getMaximumLevel();
 		int magic = skills[Skill.MAGIC].getMaximumLevel();
 
-		int combat = (int) (((defence + hitpoints + prayer / 2) * 0.235) + 1);
+		// base: a quarter of Defence, Hitpoints and half of Prayer (rounded down)
+		double base = 0.25 * (defence + hitpoints + prayer / 2);
 
-		double melee = (attack + strength) * 0.325;
-		double ranger = Math.floor(ranged * 1.5) * 0.325;
-		double mage = Math.floor(magic * 1.5) * 0.325;
+		// plus the best of melee, ranged and magic; ranged and magic count
+		// one and a half times their level, rounded down
+		double melee = 0.325 * (attack + strength);
+		double ranger = 0.325 * (ranged * 3 / 2);
+		double mage = 0.325 * (magic * 3 / 2);
 
-		if (melee >= ranger && melee >= mage) {
-			combat = (int) (combat + melee);
-		} else if (ranger >= melee && ranger >= mage) {
-			combat = (int) (combat + ranger);
-		} else if (mage >= melee && mage >= ranger) {
-			combat = (int) (combat + mage);
-		}
-
-		return combat < 126 ? combat : 126;
+		// rounded down only at the end
+		return (int) (base + Math.max(melee, Math.max(ranger, mage)));
 	}
 
 	/**

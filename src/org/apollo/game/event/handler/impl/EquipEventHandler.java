@@ -123,11 +123,13 @@ public final class EquipEventHandler extends EventHandler<EquipEvent> {
 				}
 			}
 
-			// remove the shield if this weapon is two handed
+			// remove the shield if this weapon is two handed (the check above
+			// made room for it, if one is worn)
 			if (equipDef.isTwoHanded()) {
 				Item tmp = equipment.reset(EquipmentConstants.SHIELD);
-				// we know tmp will not be null from the check above
-				inventory.add(tmp);
+				if (tmp != null) {
+					inventory.add(tmp);
+				}
 			}
 
 			if (removeWeapon) {

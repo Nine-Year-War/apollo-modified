@@ -1,0 +1,160 @@
+CLIENT TASK: OVERHEAD CHAT OVERLAPS THE HEALTH BAR
+==================================================
+
+Audience: the AI model working on the game client (RuneScape revision 317
+protocol, running the 377 cache). Read all of this before changing code.
+
+
+1. THE PROBLEM
+--------------
+When a player or NPC is in combat, the green/red health bar appears above its
+head. If that player says something at the same time, the overhead chat text
+is drawn at the same height and the two overlap, so the text is hard to read.
+
+Expected result: while the health bar is showing, the chat text sits just
+above the bar. When the bar goes away, the chat returns to its normal place.
+
+
+2. WHY THIS IS A CLIENT FIX
+---------------------------
+The server (apollo-mod) only sends the chat text and the hit data. It does not
+say where anything is drawn. The overlap comes from the client's own drawing
+code, so the fix belongs in the client. Do not change any packets, opcodes,
+update masks or the login/RSA code: the server is correct and must stay
+compatible.
+
+For context, these server messages trigger the two overlays:
+  - Player chat: player update mask 0x80. NPC/forced text: forced-chat masks.
+  - Health bar: hit update masks 0x20 and 0x200 (players), and the NPC hit
+    masks. On a hit, the client sets the entity's "health bar visible until"
+    cycle to roughly loopCycle + 300.
+
+
+3. WHERE THE CODE IS
+--------------------
+Field and method names differ between 317 deobfuscations, so find the code by
+what it does, not by name. Everything is in one method of the main client
+class that loops over the local player, every visible player and every
+visible NPC each frame, and sets up overhead graphics. In refactored clients
+it is often called updateEntities(); in obfuscated ones it may be method or
+field names like method61/anIntArray976.
+
+Inside that loop, look for these three pieces next to each other:
+
+  a) CHAT SETUP. It runs when the entity has spoken text (often textSpoken,
+     or a String field like aString1506). It projects the entity at its model
+     height:
+         npcScreenPos(entity, entity.height);     // also calcEntityScreenPos
+     and then, if spriteDrawX > -1, stores spriteDrawX / spriteDrawY in
+     per-message arrays (x, y, text width, text height, colour, effect,
+     cycle, text). Those arrays are drawn later in the same method.
+
+  b) HEALTH BAR. It runs when the entity's bar-visible cycle is greater than
+     loopCycle (often loopCycleStatus, or a field like anInt1532). It projects
+     the entity 15 units higher:
+         npcScreenPos(entity, entity.height + 15);
+     and draws two 5-pixel-high rectangles: green 0x00FF00 (65280) and red
+     0xFF0000. The green width is currentHealth * 30 / maxHealth. The bar
+     covers screen rows spriteDrawY - 3 to spriteDrawY + 1.
+
+  c) Hit splats, which project at entity.height / 2. Leave them alone.
+
+The stored chat y is the text BASELINE: the glyphs extend upward from it by
+about the font height, and descenders (g, j, p, q, y) drop 2 to 3 pixels below
+it. At normal zoom the bar is only a few pixels above the head, so the text
+and the bar overlap.
+
+Later in the same method, a loop draws the stored chat messages and nudges
+any messages that overlap EACH OTHER upward. That loop must still work, so
+change only the y value stored in step (a), not the drawing loop.
+
+
+4. THE FIX
+----------
+In the chat setup (a), after projecting for chat and before storing the y
+value, check whether the health bar is showing. If it is, project the bar's
+anchor too, and lower the stored chat y (move it up the screen) so the
+baseline sits a small gap above the top of the bar. Work in screen pixels so
+the result holds at every zoom level and camera angle.
+
+Reference implementation, using refactored names (map them to this client):
+
+    // --- chat setup, step (a) ---
+    npcScreenPos(entity, entity.height);
+    int chatX = spriteDrawX;
+    int chatY = spriteDrawY;
+
+    if (chatX > -1 && entity.loopCycleStatus > loopCycle) {
+        // The health bar is showing: put the chat above it.
+        npcScreenPos(entity, entity.height + 15);   // same anchor as the bar
+        if (spriteDrawX > -1) {
+            int barTop = spriteDrawY - 3;            // top row of the bar
+            chatY = Math.min(chatY, barTop - CHAT_BAR_GAP);
+        }
+        spriteDrawX = chatX;                         // restore the chat projection
+        spriteDrawY = chatY;
+    }
+
+    if (spriteDrawX > -1 && messageCount < MAX_MESSAGES) {
+        // ... existing code that stores spriteDrawX / spriteDrawY ...
+        // (store chatY as the y value)
+    }
+
+Add this constant to the class:
+
+    // Pixels between the chat text baseline and the top of the health bar.
+    // Accounts for descenders. Tune it if the spacing looks off.
+    private static final int CHAT_BAR_GAP = 4;
+
+Notes:
+  - npcScreenPos / calcEntityScreenPos writes its result into the shared
+    spriteDrawX / spriteDrawY fields. Code after the chat block reads them, so
+    restore the chat values exactly as shown, and keep the health bar code
+    (b) projecting for itself.
+  - If the existing code tweaks the y value for some chat effects (wave,
+    scroll and so on, often an "effect == 1..3" or "== 5" branch adding
+    a few pixels), keep those tweaks and apply them after the adjustment.
+  - The same loop handles players and NPCs, so this also fixes NPC overhead
+    text during combat. That is intended.
+  - Do not change the health bar's position: other clients and the players'
+    expectations rely on it.
+
+
+5. OPTIONAL: HEAD ICONS
+-----------------------
+Skull and prayer head icons are drawn above the head as well, from a nearby
+block that projects at entity.height + 15 and draws the sprite well above
+spriteDrawY. If chat now collides with those icons, use the same pattern:
+when an icon is showing, take the minimum of chatY and the icon's top y minus
+CHAT_BAR_GAP. Only do this if testing shows a collision. It is not required
+for this task.
+
+
+6. HOW TO TEST
+--------------
+Connect to the apollo-mod server with two accounts (A and B).
+
+  1. A says something while not in combat. The chat must be in the same
+     place as before the change.
+  2. A attacks B. While B's health bar is showing, B says something. The text
+     must be fully above the bar, not touching it, including letters with
+     descenders (type "jumpy grape").
+  3. Wait until the bar disappears (about 300 client cycles after the last
+     hit, roughly 6 seconds). Chat must drop back to its normal height.
+  4. While the bar is showing, send several messages quickly. The
+     message-overlap loop must still stack them without overlapping.
+  5. Repeat step 2 zoomed in and out, and at a few camera angles.
+  6. Attack an NPC that has overhead text (if any) and check that it behaves
+     the same way.
+  7. Check the client still compiles with no new warnings and that nothing
+     else in the overlay pass moved (hit splats, head icons, the hint arrow).
+
+
+7. WHAT TO REPORT BACK
+----------------------
+  - The file and method you changed, with the before and after of the chat
+    setup block.
+  - The real field names in this client for: entity height, the bar-visible
+    cycle, the projection method, and spriteDrawX / spriteDrawY.
+  - The CHAT_BAR_GAP value you settled on, and whether you did the optional
+    head-icon step.

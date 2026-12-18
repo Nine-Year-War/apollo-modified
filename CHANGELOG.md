@@ -2,6 +2,88 @@
 
 Versions are suffixed S (started), U (unfinished) or F (finished).
 
+## apollo-mod 1.0.4S — started
+
+Melee combat with its interfaces, special attacks and real equipment bonuses,
+and the fixes found on the way. Interface, button and config ids come from
+the 377 cache and are checked against it by the tests.
+
+### Melee combat
+
+- **The combat tab follows the weapon.** Each weapon class (unarmed, dagger,
+  sword, scimitar, longsword, mace, warhammer, axe, battleaxe, 2h sword,
+  spear, halberd, pickaxe, whip, claws, staff, scythe, and the bow, crossbow
+  and thrown tabs for 1.0.5) shows its own tab, with the weapon's name and
+  model. Wielding, removing or swapping a weapon switches it.
+- **The attack style buttons work.** Each button is a stance with its own
+  attack type, attack style and animation, so a scimitar's Lunge stabs and a
+  mace's Spike stabs. The chosen button carries to the next weapon, clamped to
+  the buttons it has, as in the game. `::style` still works and now takes the
+  button's name (`::style lunge`).
+- **Special attacks.** The bar shows for weapons with a special and fills from
+  the energy config; clicking it switches the special on. Specials: dragon
+  dagger (Puncture, two hits), dragon longsword (Cleave), dragon mace
+  (Shatter), dragon scimitar (Sever), dragon halberd (Sweep), abyssal whip
+  (Energy Drain), granite maul (Quick Smash, at once, without waiting for the
+  weapon), dragon spear (Shove: pushes the target a tile and stuns it), dragon
+  battleaxe (Rampage) and Excalibur (Sanctity). Energy comes back 10% every 30
+  seconds and refills on death. The effects that need prayers or run energy
+  (Sever, Energy Drain) only have their accuracy bonus for now.
+- **Real equipment bonuses.** `data/item-bonuses.txt` holds the 2006 stats of
+  914 items, replacing the estimates from item names, and the equipment tab
+  shows them in place of the "+120" placeholders.
+- **Auto retaliate** follows the button on the player controls tab.
+- **Recovery.** Every minute Hitpoints heal by one and boosted or drained
+  stats move one level back to normal, so Rampage's boost wears off.
+- **Saved with the player:** the chosen style, auto retaliate and special
+  energy, so relogging no longer refills the bar. This is a new optional
+  section at the end of the save file: older saves load as before, and
+  plugins choose what is saved with `SavedAttributes.register`.
+- Weapon speeds, attack and block animations follow the weapon (a shield
+  blocks with its own animation), including the Barrows and TzHaar weapons.
+- Ranged weapons show their tab but cannot attack until ranged combat in
+  1.0.5.
+
+### Engine
+
+- New client events for the 317 protocol: `ConfigEvent` (packets 36 and 87),
+  `SetInterfaceHiddenEvent` (171), `SetInterfaceItemModelEvent` (246), and a
+  317 encoder for `SetInterfaceTextEvent` (126). The 377 protocol does not
+  encode them yet.
+- `Character#forceChat`, the forced chat update block (mask 0x4), for shouts.
+- **Wielding a two-handed weapon without a shield** no longer throws in the
+  equip handler (an Apollo bug the granite maul exposed: the weapon was
+  wielded, but the error was logged and the handler cut short).
+- **Weapons that could not be wielded can be.** `equipment-377.dat` had no
+  slot for every warhammer, claws, Excalibur, Silverlight, the degraded
+  Barrows weapons, poisoned darts, javelins and knives, and a few more. The
+  equipment updater now knows their names, two-handedness and level
+  requirements; the regenerated file adds 154 items and changes no others.
+
+### Fixes
+
+- **Equipment no longer duplicates.** Adding a non-stackable item to an
+  inventory always reported a leftover, even when everything fitted. Removing
+  a worn item therefore put it in the inventory, decided it had not fitted,
+  showed "Not enough inventory space" and put it back on: one copy in each.
+  `Inventory.add` now returns null when everything fits, as documented, and no
+  longer switches events back on when a caller has paused them. Its other
+  callers (mining, the bank, `::item`) behave as before.
+- **Combat level is calculated correctly.** The formula used 0.235 and an
+  extra 1 instead of a quarter, and rounded part-way through: mid-level
+  players were a level low, and maxed players showed 123 instead of 126. The
+  skills tab's "Combat Lvl" line shows this value, so it is now right too.
+- **Cache archives compressed as a whole decode.** Their entries came back as
+  zeros; the interface archive is one of them.
+- **`org.apollo.tools.InterfaceDumper`** lists a cache's interface components
+  (text, options, scripts and the config values they react to, layout and
+  hidden layers), which is where the combat tab ids came from.
+- **Overhead chat over the health bar** is how the 317 client draws them: both
+  are anchored to the model's height, with the bar only slightly higher. The
+  server only sends the text, so the fix belongs in the client: lift the chat
+  while the health bar shows. `docs/client_ai_instructions.txt` describes the
+  change for the client.
+
 ## apollo-mod 1.0.3F — review and cleanup
 
 A review of everything changed since the original Apollo, for unintended

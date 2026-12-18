@@ -1,5 +1,8 @@
 # Combat settings: rules, timings, client ids and experience rates. All of it
 # is content, so tune freely. Timings are in game ticks of 600 ms.
+#
+# Client ids (interfaces, configs, buttons) come from the 377 cache; dump them
+# with org.apollo.tools.InterfaceDumper.
 
 require 'java'
 java_import 'org.apollo.game.model.Position'
@@ -41,6 +44,46 @@ module Combat
   # (split evenly when it trains several), and to Hitpoints.
   EXPERIENCE_PER_DAMAGE = 4.0
   HITPOINTS_EXPERIENCE_PER_DAMAGE = 4.0 / 3
+
+  # Special attack energy, in percent: the maximum, and how much comes back
+  # and how often.
+  SPECIAL_ENERGY_MAX = 100
+  SPECIAL_RESTORE_AMOUNT = 10
+  SPECIAL_RESTORE_TICKS = 50
+
+  # How often stats recover: Hitpoints heal by one, and other boosted or
+  # drained stats move one level back towards normal (Prayer excepted).
+  RECOVERY_TICKS = 100
+
+  # How long a stunned character cannot move or attack.
+  STUN_TICKS = 3
+
+  # The sidebar tab that shows the weapon's combat options.
+  COMBAT_TAB = 0
+
+  # How big the weapon looks on the combat tab: a percentage of the item's
+  # icon zoom, so higher is smaller.
+  WEAPON_MODEL_ZOOM = 200
+
+  # Client configs (varps) the combat interfaces read.
+  module Configs
+    ATTACK_STYLE   = 43  # the selected attack style button, 0 to 3, top to bottom
+    AUTO_RETALIATE = 172 # 0 on, 1 off
+    SPECIAL_ENERGY = 300 # special attack energy in tenths of a percent, 0 to 1000
+    SPECIAL_ACTIVE = 301 # 1 whilst the special attack is switched on
+  end
+
+  # The auto retaliate buttons on the player controls tab (interface 147).
+  AUTO_RETALIATE_ON_BUTTON = 150
+  AUTO_RETALIATE_OFF_BUTTON = 151
+
+  # The equipment tab's bonus text components, by bonus (see equipment.rb).
+  BONUS_TEXT = {
+    stab: [1675, 'Stab'], slash: [1676, 'Slash'], crush: [1677, 'Crush'], magic: [1678, 'Magic'],
+    ranged: [1679, 'Range'], defence_stab: [1680, 'Stab'], defence_slash: [1681, 'Slash'],
+    defence_crush: [1682, 'Crush'], defence_magic: [1683, 'Magic'], defence_ranged: [1684, 'Range'],
+    strength: [1686, 'Strength'], prayer: [1687, 'Prayer'],
+  }.freeze
 
   # Prototype default: players can fight anywhere, so combat can be tried in
   # Lumbridge. Admins toggle it with ::pvp; when off, only the Wilderness

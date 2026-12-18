@@ -17,6 +17,11 @@ public final class BinaryPlayerUtil {
 	private static final File SAVED_GAMES_DIRECTORY = new File("data/savedGames");
 
 	/**
+	 * The type codes of saved attribute values.
+	 */
+	static final int ATTRIBUTE_INTEGER = 0, ATTRIBUTE_BOOLEAN = 1, ATTRIBUTE_STRING = 2;
+
+	/**
 	 * Creates the saved games directory if it does not exist.
 	 */
 	static {

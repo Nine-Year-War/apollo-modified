@@ -1,0 +1,246 @@
+# Weapons: how each kind of weapon fights, and the combat tab it shows.
+#
+# A weapon class (dagger, scimitar, whip...) owns a combat tab interface. The
+# tab's buttons are its stances: each has an attack type (what the hit is
+# checked against), an attack style (accurate, aggressive...) and an
+# animation. Clicking the n-th button sets client config 43 to n; the server
+# keeps n as the player's stance and carries it to the next weapon, clamped to
+# the buttons that weapon has.
+#
+# Every item wielded gets a WeaponProfile: its class, plus anything the item
+# does differently (speed, animations, a special attack). Profiles come from
+# RULES, matched against the item's name in order; the first match wins.
+#
+# Interface, button and layer ids are from the 377 cache: see
+# org.apollo.tools.InterfaceDumper.
+
+require 'java'
+java_import 'org.apollo.game.model.EquipmentConstants'
+java_import 'org.apollo.game.model.def.ItemDefinition'
+
+module Combat
+  # One button on a combat tab.
+  Stance = Data.define(:name, :button, :attack_type, :style_name, :animation) do
+    def style
+      Styles.find(style_name)
+    end
+  end
+
+  # A kind of weapon. combat_style is :melee or :ranged; special_bar and
+  # special_button are nil for tabs without a special attack bar.
+  WeaponClass = Data.define(:name, :interface, :name_text, :model, :special_bar, :special_button,
+                            :speed, :block_animation, :combat_style, :stances)
+
+  # How a particular item fights: its class, and its own speed, animations
+  # (nil: the stance's) and special attack (nil: none, see specials.rb).
+  WeaponProfile = Data.define(:item_id, :name, :weapon_class, :speed, :attack_animation, :block_animation)
+
+  module Weapons
+    def self.stance(name, button, attack_type, style_name, animation)
+      Stance.new(name:, button:, attack_type:, style_name:, animation:)
+    end
+
+    def self.melee(name, interface:, name_text:, model:, special_bar:, special_button:, speed:, stances:,
+                   block_animation: 404)
+      WeaponClass.new(name:, interface:, name_text:, model:, special_bar:, special_button:, speed:,
+                      block_animation:, combat_style: :melee, stances: stances.freeze)
+    end
+
+    def self.ranged(name, interface:, name_text:, model:, special_bar:, special_button:, speed:, animation:, buttons:)
+      accurate, rapid, longrange = buttons
+      stances = [stance('Accurate', accurate, :ranged, 'accurate', animation),
+                 stance('Rapid', rapid, :ranged, 'rapid', animation),
+                 stance('Longrange', longrange, :ranged, 'longrange', animation)]
+      WeaponClass.new(name:, interface:, name_text:, model:, special_bar:, special_button:, speed:,
+                      block_animation: 404, combat_style: :ranged, stances: stances.freeze)
+    end
+
+    # Tabs shared by several classes are listed once and reused.
+    dagger_tab = { interface: 2276, name_text: 2279, model: 2277, special_bar: 7574, special_button: 7562 }
+    dagger_stances = [
+      stance('Stab', 2282, :stab, 'accurate', 412), stance('Lunge', 2285, :stab, 'aggressive', 412),
+      stance('Slash', 2284, :slash, 'aggressive', 451), stance('Block', 2283, :stab, 'defensive', 412),
+    ]
+    scimitar_tab = { interface: 2423, name_text: 2426, model: 2424, special_bar: 7599, special_button: 7587 }
+    scimitar_stances = [
+      stance('Chop', 2429, :slash, 'accurate', 451), stance('Slash', 2432, :slash, 'aggressive', 451),
+      stance('Lunge', 2431, :stab, 'controlled', 412), stance('Block', 2430, :slash, 'defensive', 451),
+    ]
+    axe_tab = { interface: 1698, name_text: 1701, model: 1699, special_bar: 7499, special_button: 7487 }
+    axe_stances = [
+      stance('Chop', 1704, :slash, 'accurate', 395), stance('Hack', 1707, :slash, 'aggressive', 395),
+      stance('Smash', 1706, :crush, 'aggressive', 401), stance('Block', 1705, :slash, 'defensive', 395),
+    ]
+
+    CLASSES = {
+      unarmed: melee('Unarmed', interface: 5855, name_text: 5857, model: nil, special_bar: 7749,
+                     special_button: 7737, speed: 4, block_animation: 424, stances: [
+                       stance('Punch', 5860, :crush, 'accurate', 422), stance('Kick', 5862, :crush, 'aggressive', 423),
+                       stance('Block', 5861, :crush, 'defensive', 422),
+                     ]),
+      dagger: melee('Dagger', **dagger_tab, speed: 4, stances: dagger_stances),
+      sword: melee('Sword', **dagger_tab, speed: 4, stances: dagger_stances),
+      scimitar: melee('Scimitar', **scimitar_tab, speed: 4, stances: scimitar_stances),
+      longsword: melee('Longsword', **scimitar_tab, speed: 5, stances: scimitar_stances),
+      claws: melee('Claws', interface: 7762, name_text: 7765, model: 7763, special_bar: 7800, special_button: 7788,
+                   speed: 4, stances: [
+                     stance('Chop', 7768, :slash, 'accurate', 451), stance('Slash', 7771, :slash, 'aggressive', 451),
+                     stance('Lunge', 7770, :stab, 'controlled', 412), stance('Block', 7769, :slash, 'defensive', 451),
+                   ]),
+      mace: melee('Mace', interface: 3796, name_text: 3799, model: 3797, special_bar: 7624, special_button: 7612,
+                  speed: 5, stances: [
+                    stance('Pound', 3802, :crush, 'accurate', 401), stance('Pummel', 3805, :crush, 'aggressive', 401),
+                    stance('Spike', 3804, :stab, 'controlled', 401), stance('Block', 3803, :crush, 'defensive', 401),
+                  ]),
+      warhammer: melee('Warhammer', interface: 425, name_text: 428, model: 426, special_bar: 7474, special_button: 7462,
+                       speed: 6, stances: [
+                         stance('Pound', 433, :crush, 'accurate', 401), stance('Pummel', 432, :crush, 'aggressive', 401),
+                         stance('Block', 431, :crush, 'defensive', 401),
+                       ]),
+      axe: melee('Axe', **axe_tab, speed: 5, stances: axe_stances),
+      battleaxe: melee('Battleaxe', **axe_tab, speed: 6, stances: axe_stances),
+      two_handed: melee('2h sword', interface: 4705, name_text: 4708, model: 4706, special_bar: 7699,
+                        special_button: 7687, speed: 7, stances: [
+                          stance('Chop', 4711, :slash, 'accurate', 407), stance('Slash', 4714, :slash, 'aggressive', 407),
+                          stance('Smash', 4713, :crush, 'aggressive', 406), stance('Block', 4712, :slash, 'defensive', 407),
+                        ]),
+      spear: melee('Spear', interface: 4679, name_text: 4682, model: 4680, special_bar: 7674, special_button: 7662,
+                   speed: 5, stances: [
+                     stance('Lunge', 4685, :stab, 'controlled', 412), stance('Swipe', 4688, :slash, 'controlled', 451),
+                     stance('Pound', 4687, :crush, 'controlled', 401), stance('Block', 4686, :stab, 'defensive', 412),
+                   ]),
+      halberd: melee('Halberd', interface: 8460, name_text: 8463, model: 8461, special_bar: 8493, special_button: 8481,
+                     speed: 7, stances: [
+                       stance('Jab', 8466, :stab, 'controlled', 412), stance('Swipe', 8468, :slash, 'aggressive', 440),
+                       stance('Fend', 8467, :stab, 'defensive', 412),
+                     ]),
+      pickaxe: melee('Pickaxe', interface: 5570, name_text: 5573, model: 5571, special_bar: 7724, special_button: 7712,
+                     speed: 5, stances: [
+                       stance('Spike', 5576, :stab, 'accurate', 401), stance('Impale', 5579, :stab, 'aggressive', 401),
+                       stance('Smash', 5578, :crush, 'aggressive', 400), stance('Block', 5577, :stab, 'defensive', 401),
+                     ]),
+      whip: melee('Whip', interface: 12290, name_text: 12293, model: 12291, special_bar: 12323, special_button: 12311,
+                  speed: 4, block_animation: 1659, stances: [
+                    stance('Flick', 12298, :slash, 'accurate', 1658), stance('Lash', 12297, :slash, 'controlled', 1658),
+                    stance('Deflect', 12296, :slash, 'defensive', 1658),
+                  ]),
+      # melee with a staff; autocasting (the tab's spell slot) comes with magic in 1.0.5
+      staff: melee('Staff', interface: 328, name_text: 331, model: 329, special_bar: 18566, special_button: 18560,
+                   speed: 5, block_animation: 420, stances: [
+                     stance('Bash', 336, :crush, 'accurate', 406), stance('Pound', 335, :crush, 'aggressive', 406),
+                     stance('Focus', 334, :crush, 'defensive', 406),
+                   ]),
+      scythe: melee('Scythe', interface: 776, name_text: 779, model: 777, special_bar: nil, special_button: nil,
+                    speed: 7, stances: [
+                      stance('Reap', 782, :slash, 'accurate', 440), stance('Chop', 785, :stab, 'aggressive', 440),
+                      stance('Jab', 784, :crush, 'aggressive', 440), stance('Block', 783, :slash, 'defensive', 440),
+                    ]),
+      bow: ranged('Bow', interface: 1764, name_text: 1767, model: 1765, special_bar: 7549, special_button: 7537,
+                  speed: 4, animation: 426, buttons: [1772, 1771, 1770]),
+      crossbow: ranged('Crossbow', interface: 1749, name_text: 1752, model: 1750, special_bar: 7524,
+                       special_button: 7512, speed: 6, animation: 426, buttons: [1757, 1756, 1755]),
+      thrown: ranged('Thrown', interface: 4446, name_text: 4449, model: 4447, special_bar: 7649, special_button: 7637,
+                     speed: 3, animation: 806, buttons: [4454, 4453, 4452]),
+    }.freeze
+
+    # Which class an item belongs to, by its lower case name, and anything it
+    # does differently. Checked in order: put specific names first.
+    Rule = Data.define(:pattern, :weapon_class, :overrides)
+
+    def self.rule(pattern, weapon_class, **overrides)
+      Rule.new(pattern:, weapon_class:, overrides:)
+    end
+
+    RULES = [
+      rule(/\Aabyssal whip\z/, :whip),
+      rule(/\Agranite maul\z/, :warhammer, speed: 7, attack_animation: 1665, block_animation: 1666),
+      rule(/\Atzhaar-ket-om\z/, :warhammer, speed: 7, attack_animation: 2661),
+      rule(/\Atzhaar-ket-em\z/, :mace),
+      rule(/\Atoktz-xil-ak\z/, :sword),
+      rule(/\Atoktz-xil-ek\z/, :dagger),
+      rule(/\Atoktz-mej-tal\z/, :staff, speed: 6),
+      rule(/\Atoktz-xil-ul\z/, :thrown),
+      rule(/\Adharoks (greataxe|axe)/, :battleaxe, speed: 7, attack_animation: 2067),
+      rule(/\Averacs flail/, :mace, attack_animation: 2062, block_animation: 2063),
+      rule(/\Atorags hammer/, :warhammer, speed: 5, attack_animation: 2068),
+      rule(/\Aguthans (warspear|spear)/, :spear, attack_animation: 2080),
+      rule(/\Aahrims staff/, :staff, speed: 6),
+      rule(/\Akarils (crossbow|x-bow)/, :crossbow, speed: 4, attack_animation: 2075),
+      rule(/2h sword\z/, :two_handed),
+      rule(/halberd\z/, :halberd),
+      rule(/\Ascythe\z/, :scythe),
+      rule(/claws\z/, :claws),
+      rule(/longsword\z/, :longsword),
+      rule(/scimitar\z/, :scimitar),
+      rule(/battleaxe\z/, :battleaxe),
+      rule(/pickaxe\z/, :pickaxe),
+      rule(/thrownaxe\z|dart(\(.+\))?\z|knife(\(.+\))?\z|javelin(\(.+\))?\z/, :thrown),
+      rule(/(\A| )axe\z|hatchet\z/, :axe),
+      rule(/warhammer\z|mjolnir\z|\Agadderhammer\z|maul\z/, :warhammer),
+      rule(/mace\z|flail\z/, :mace),
+      rule(/spear(\(.+\))?\z/, :spear),
+      rule(/dagger(\(.+\))?\z/, :dagger),
+      rule(/sword\z|\Aexcalibur\z|\Asilverlight\z|\Adarklight\z|blade\z|\Amachete\z/, :sword),
+      rule(/staff|wand\z/, :staff),
+      rule(/crossbow|c'bow|x-bow/, :crossbow),
+      rule(/longbow|shortbow|\Aseercull\z|bow\z|bow full\z/, :bow),
+    ].freeze
+
+    # Items in the weapon slot that match no rule, such as a rubber chicken.
+    DEFAULT_CLASS = :scimitar
+
+    UNARMED = WeaponProfile.new(item_id: nil, name: 'Unarmed', weapon_class: CLASSES.fetch(:unarmed), speed: 4,
+                                attack_animation: nil, block_animation: 424)
+
+    @profiles = {}
+
+    module_function
+
+    # The profile of an item, by its id and name. Profiles are cached by id.
+    def profile(item_id, name)
+      @profiles[item_id] ||= begin
+        lower = name.downcase
+        rule = RULES.find { |candidate| candidate.pattern.match?(lower) }
+        weapon_class = CLASSES.fetch(rule ? rule.weapon_class : DEFAULT_CLASS)
+        overrides = rule ? rule.overrides : {}
+        WeaponProfile.new(item_id: item_id, name: name, weapon_class: weapon_class,
+                          speed: overrides.fetch(:speed, weapon_class.speed),
+                          attack_animation: overrides[:attack_animation],
+                          block_animation: overrides.fetch(:block_animation, weapon_class.block_animation))
+      end
+    end
+
+    # The profile of the weapon a character wields.
+    def profile_for(character)
+      item = character.equipment.get(EquipmentConstants::WEAPON)
+      return UNARMED if item.nil?
+
+      profile(item.id, ItemDefinition.for_id(item.id).name.to_s)
+    end
+
+    # The index of a character's stance on its weapon's tab: the one chosen,
+    # or the last if the weapon has fewer buttons.
+    def stance_index(character)
+      stances = profile_for(character).weapon_class.stances
+      [State.get(character, State::STANCE, 0), stances.size - 1].min
+    end
+
+    # The stance a character fights with.
+    def stance_for(character)
+      profile_for(character).weapon_class.stances[stance_index(character)]
+    end
+
+    def choose_stance(character, index)
+      State.set(character, State::STANCE, index)
+    end
+
+    # The class and stance index of a combat tab button, or nil.
+    def button(id)
+      BUTTONS[id]
+    end
+
+    BUTTONS = CLASSES.values.uniq(&:interface).each_with_object({}) do |weapon_class, buttons|
+      weapon_class.stances.each_with_index { |stance, index| buttons[stance.button] = [weapon_class, index] }
+    end.freeze
+  end
+end

@@ -66,6 +66,11 @@ public final class EquipmentUpdater {
 		String name = def.getName();
 		if (name == null)
 			name = "null";
+		// apollo-mod 1.0.4: claws, the scythe, and degraded Barrows weapons
+		if (name.endsWith(" claws") || name.equals("Scythe") || name.endsWith("crystal bow") || name.equals("Comp ogre bow")
+				|| name.startsWith("Dharoks axe") || name.startsWith("Guthans spear") || name.startsWith("Karils x-bow")
+				|| name.startsWith("Torags hammer") || name.startsWith("Veracs flail"))
+			return true;
 		if (id == 4212)
 			return true;
 		else if (id == 4214)
@@ -118,6 +123,9 @@ public final class EquipmentUpdater {
 		String name = def.getName();
 		if (name == null)
 			name = "null";
+		// apollo-mod 1.0.4: degraded Barrows weapons
+		if (name.startsWith("Karils x-bow"))
+			return 70;
 		if (id == 2499)
 			return 50;
 		if (id == 1135)
@@ -229,6 +237,9 @@ public final class EquipmentUpdater {
 		String name = def.getName();
 		if (name == null)
 			name = "null";
+		// apollo-mod 1.0.4: degraded Barrows weapons
+		if (name.startsWith("Ahrims staff "))
+			return 70;
 		if (name.equals("Mystic hat"))
 			return 40;
 		if (name.equals("Mystic robe top"))
@@ -303,6 +314,9 @@ public final class EquipmentUpdater {
 		String name = def.getName();
 		if (name == null)
 			name = "null";
+		// apollo-mod 1.0.4: degraded Barrows weapons
+		if (name.startsWith("Dharoks axe"))
+			return 70;
 		if (name.equals("Torags hammers"))
 			return 70;
 		if (name.equals("Dharoks greataxe"))
@@ -327,6 +341,14 @@ public final class EquipmentUpdater {
 		String name = def.getName();
 		if (name == null)
 			name = "null";
+		// apollo-mod 1.0.4: weapons the lists below missed
+		if (name.endsWith(" warhammer") || name.endsWith(" claws"))
+			return getMetalRequirement(name);
+		if (name.startsWith("Dharoks axe") || name.startsWith("Guthans spear") || name.startsWith("Torags hammer")
+				|| name.startsWith("Veracs flail"))
+			return 70;
+		if (name.equals("Excalibur"))
+			return 20;
 		if (name.equals("Black sword"))
 			return 10;
 		if (name.equals("Black dagger"))
@@ -761,6 +783,24 @@ public final class EquipmentUpdater {
 		if (name.equals("Infinity boots"))
 			return 25;
 		return 1;
+	}
+
+	/**
+	 * Gets the Attack level a metal weapon needs, from the first word of its
+	 * name.
+	 * @param name The item's name.
+	 * @return The required level.
+	 */
+	private static int getMetalRequirement(String name) {
+		return switch (name.substring(0, name.indexOf(' '))) {
+			case "Steel" -> 5;
+			case "Black", "White" -> 10;
+			case "Mithril" -> 20;
+			case "Adamant", "Addy" -> 30;
+			case "Rune" -> 40;
+			case "Dragon" -> 60;
+			default -> 1;
+		};
 	}
 
 	/**

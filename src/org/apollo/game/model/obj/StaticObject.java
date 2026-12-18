@@ -21,4 +21,12 @@ public final class StaticObject {
 		this.def = def;
 	}
 
+	/**
+	 * Gets the object's definition.
+	 * @return The definition.
+	 */
+	public StaticObjectDefinition getDefinition() {
+		return def;
+	}
+
 }

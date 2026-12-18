@@ -3,7 +3,7 @@
   <id>combat</id>
   <version>1</version>
   <name>Combat</name>
-  <description>Melee combat between players: the Attack option, chasing, accuracy and damage rolls, hit splats, experience, retaliation, death and respawn. See README.md in this folder.</description>
+  <description>Melee combat between players: the Attack option, the combat tab and its attack styles, special attacks, equipment bonuses, chasing, accuracy and damage rolls, hit splats, experience, retaliation, recovery, death and respawn. See README.md in this folder.</description>
   <authors>
     <author>Apollo contributors</author>
   </authors>
@@ -13,10 +13,14 @@
     <script>styles.rb</script>
     <script>formulas.rb</script>
     <script>equipment.rb</script>
+    <script>weapons.rb</script>
     <script>rules.rb</script>
+    <script>specials.rb</script>
     <script>melee.rb</script>
     <script>death.rb</script>
     <script>combat.rb</script>
+    <script>tabs.rb</script>
+    <script>recovery.rb</script>
     <script>commands.rb</script>
   </scripts>
   <dependencies />

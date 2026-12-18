@@ -1,6 +1,7 @@
 package org.apollo.io.player.impl;
 
 import java.io.DataInputStream;
+import java.io.EOFException;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -94,7 +95,38 @@ public final class BinaryPlayerLoader implements PlayerLoader {
 				skills.startFiringEvents();
 			}
 
+			readAttributes(in, p);
+
 			return new PlayerLoaderResponse(LoginConstants.STATUS_OK, p);
+		}
+	}
+
+	/**
+	 * Reads the player's saved attributes, written by
+	 * {@link BinaryPlayerSaver}. Files saved before attributes were added end
+	 * before this section, and have none.
+	 * @param in The input stream.
+	 * @param player The player.
+	 * @throws IOException if an I/O error occurs.
+	 */
+	private void readAttributes(DataInputStream in, Player player) throws IOException {
+		int count;
+		try {
+			count = in.readUnsignedShort();
+		} catch (EOFException e) {
+			return;
+		}
+
+		for (int i = 0; i < count; i++) {
+			String name = StreamUtil.readString(in);
+			int type = in.readUnsignedByte();
+			Object value = switch (type) {
+				case BinaryPlayerUtil.ATTRIBUTE_INTEGER -> in.readLong();
+				case BinaryPlayerUtil.ATTRIBUTE_BOOLEAN -> in.readBoolean();
+				case BinaryPlayerUtil.ATTRIBUTE_STRING -> StreamUtil.readString(in);
+				default -> throw new IOException("unknown attribute type " + type + " for " + name);
+			};
+			player.setAttribute(name, value);
 		}
 	}
 

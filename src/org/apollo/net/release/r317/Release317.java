@@ -1,6 +1,7 @@
 package org.apollo.net.release.r317;
 
 import org.apollo.game.event.impl.CloseInterfaceEvent;
+import org.apollo.game.event.impl.ConfigEvent;
 import org.apollo.game.event.impl.EnterAmountEvent;
 import org.apollo.game.event.impl.IdAssignmentEvent;
 import org.apollo.game.event.impl.LogoutEvent;
@@ -9,6 +10,9 @@ import org.apollo.game.event.impl.OpenInterfaceSidebarEvent;
 import org.apollo.game.event.impl.PlayerSynchronizationEvent;
 import org.apollo.game.event.impl.RegionChangeEvent;
 import org.apollo.game.event.impl.ServerMessageEvent;
+import org.apollo.game.event.impl.SetInterfaceHiddenEvent;
+import org.apollo.game.event.impl.SetInterfaceItemModelEvent;
+import org.apollo.game.event.impl.SetInterfaceTextEvent;
 import org.apollo.game.event.impl.SetPlayerActionEvent;
 import org.apollo.game.event.impl.SwitchTabInterfaceEvent;
 import org.apollo.game.event.impl.UpdateItemsEvent;
@@ -113,6 +117,10 @@ public final class Release317 extends Release {
 		register(OpenInterfaceSidebarEvent.class, new OpenInterfaceSidebarEventEncoder());
 		register(EnterAmountEvent.class, new EnterAmountEventEncoder());
 		register(SetPlayerActionEvent.class, new SetPlayerActionEventEncoder());
+		register(ConfigEvent.class, new ConfigEventEncoder());
+		register(SetInterfaceTextEvent.class, new SetInterfaceTextEventEncoder());
+		register(SetInterfaceItemModelEvent.class, new SetInterfaceItemModelEventEncoder());
+		register(SetInterfaceHiddenEvent.class, new SetInterfaceHiddenEventEncoder());
 	}
 
 }

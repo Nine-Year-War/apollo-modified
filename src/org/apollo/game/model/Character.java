@@ -323,6 +323,15 @@ public abstract class Character {
 	}
 
 	/**
+	 * Makes this character say something, shown over its head as if it had
+	 * been typed.
+	 * @param text The text.
+	 */
+	public void forceChat(String text) {
+		blockSet.add(SynchronizationBlock.createForceChatBlock(text));
+	}
+
+	/**
 	 * Stops the current graphic.
 	 */
 	public void stopGraphic() {

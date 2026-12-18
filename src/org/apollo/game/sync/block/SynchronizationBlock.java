@@ -46,6 +46,15 @@ public abstract class SynchronizationBlock {
 	}
 
 	/**
+	 * Creates a forced chat block.
+	 * @param text The text.
+	 * @return The forced chat block.
+	 */
+	public static SynchronizationBlock createForceChatBlock(String text) {
+		return new ForceChatBlock(text);
+	}
+
+	/**
 	 * Creates a graphic block with the specified graphic.
 	 * @param graphic The graphic.
 	 * @return The graphic block.

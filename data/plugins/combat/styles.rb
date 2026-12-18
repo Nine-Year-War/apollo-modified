@@ -1,8 +1,11 @@
-# Attack styles: what a player chooses on the combat tab. Each gives invisible
-# level boosts and decides which skills the damage trains.
+# Attack styles: the kind of each option on the combat tab. Each gives
+# invisible level boosts and decides which skills the damage trains.
+#
+# The tab's buttons are stances (weapons.rb): "Slash (Aggressive)" is a stance
+# whose attack type is slash and whose attack style is aggressive.
 #
 # To add a style, add an AttackStyle to ALL. Styles are looked up by name (a
-# string) and stored by name in the player's attributes.
+# string).
 
 require 'java'
 java_import 'org.apollo.game.model.Skill'
@@ -20,9 +23,13 @@ module Combat
                       trained_skills: [Skill::DEFENCE].freeze),
       AttackStyle.new(name: 'controlled', attack_boost: 1, strength_boost: 1, defence_boost: 1,
                       trained_skills: [Skill::ATTACK, Skill::STRENGTH, Skill::DEFENCE].freeze),
+      # ranged styles, for the bow and thrown weapon tabs; ranged combat (and
+      # its own boosts) comes in 1.0.5
+      AttackStyle.new(name: 'rapid',      attack_boost: 0, strength_boost: 0, defence_boost: 0,
+                      trained_skills: [Skill::RANGED].freeze),
+      AttackStyle.new(name: 'longrange',  attack_boost: 0, strength_boost: 0, defence_boost: 3,
+                      trained_skills: [Skill::RANGED, Skill::DEFENCE].freeze),
     ].to_h { |style| [style.name, style] }.freeze
-
-    DEFAULT = ALL.fetch('accurate')
 
     module_function
 
@@ -33,15 +40,6 @@ module Combat
     # The style with a name, or nil.
     def find(name)
       ALL[name]
-    end
-
-    # A player's chosen style.
-    def of(player)
-      ALL.fetch(State.get(player, State::STYLE, DEFAULT.name).to_s, DEFAULT)
-    end
-
-    def choose(player, style)
-      State.set(player, State::STYLE, style.name)
     end
   end
 end

@@ -1,34 +1,45 @@
-# Combat commands: style and retaliation for players, testing aids for admins.
+# Combat commands: shortcuts for players, testing aids for admins. The combat
+# tab and the player controls tab do the same as ::style and ::retaliate.
 
 on :command, :style do |player, command|
+  stances = Combat::Weapons.profile_for(player).weapon_class.stances
   name = command.arguments.first&.downcase
-  style = name && Combat::Styles.find(name)
+  index = name && stances.index { |stance| stance.name.downcase == name || stance.style_name == name }
+  describe = ->(stance) { "#{stance.name} (#{stance.attack_type}, #{stance.style_name})" }
+
   if name.nil?
-    player.send_message "Your attack style is #{Combat::Styles.of(player).name}. " \
-                        "Use ::style [#{Combat::Styles.names.join('|')}] to change it."
-  elsif style
-    Combat::Styles.choose(player, style)
-    player.send_message "Your attack style is now #{style.name}."
+    player.send_message "You fight with #{describe.(Combat::Weapons.stance_for(player))}. " \
+                        "Use ::style [#{stances.map { |stance| stance.name.downcase }.join('|')}] to change."
+  elsif index
+    Combat::Weapons.choose_stance(player, index)
+    player.send Java::OrgApolloGameEventImpl::ConfigEvent.new(Combat::Configs::ATTACK_STYLE, index)
+    player.send_message "You now fight with #{describe.(stances[index])}."
   else
-    player.send_message "Unknown style. Choose one of: #{Combat::Styles.names.join(', ')}."
+    player.send_message "Your weapon has no #{name} style. Choose one of: " \
+                        "#{stances.map { |stance| stance.name.downcase }.join(', ')}."
   end
 end
 
 on :command, :retaliate do |player, command|
   enabled = !Combat.auto_retaliate?(player)
-  Combat::State.set(player, Combat::State::AUTO_RETALIATE, enabled)
+  Combat::Tabs.auto_retaliate_clicked(player, enabled)
+  player.send Java::OrgApolloGameEventImpl::ConfigEvent.new(Combat::Configs::AUTO_RETALIATE, enabled ? 0 : 1)
   player.send_message "Auto retaliate is now #{enabled ? 'on' : 'off'}."
 end
 
 # Shows the numbers behind your attacks, for tuning content.
 on :command, :combat do |player, command|
-  weapon = Combat::Equipment.weapon_for(player)
+  profile = Combat::Weapons.profile_for(player)
+  stance = Combat::Weapons.stance_for(player)
   bonuses = Combat::Equipment.bonuses_for(player)
-  type = weapon.attack_type
-  player.send_message "#{weapon.name}: #{type}, speed #{weapon.speed}, max hit #{Combat::Melee.max_hit(player)}, " \
-                      "style #{Combat::Styles.of(player).name}."
+  type = stance.attack_type
+  special = Combat::Specials.of(player)
+  player.send_message "#{profile.name} (#{profile.weapon_class.name}): speed #{profile.speed}, " \
+                      "#{stance.name} (#{type}, #{stance.style_name}), max hit #{Combat::Melee.max_hit(player)}."
   player.send_message "Bonuses: attack +#{bonuses.attack(type)}, strength +#{bonuses.strength}, " \
                       "defence +#{bonuses.defence_stab}/#{bonuses.defence_slash}/#{bonuses.defence_crush} (stab/slash/crush)."
+  player.send_message "Special: #{special ? "#{special.name}, #{special.energy}%" : 'none'}; " \
+                      "energy #{Combat::Specials.energy(player)}%."
 end
 
 on :command, :pvp, RIGHTS_ADMIN do |player, command|
@@ -39,5 +50,6 @@ end
 
 on :command, :heal, RIGHTS_ADMIN do |player, command|
   Combat.restore_stats(player)
-  player.send_message 'Your stats have been restored.'
+  Combat::Specials.set_energy(player, Combat::SPECIAL_ENERGY_MAX)
+  player.send_message 'Your stats and special attack energy have been restored.'
 end

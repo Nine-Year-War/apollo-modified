@@ -67,7 +67,7 @@ public final class Inventory implements Cloneable {
 	/**
 	 * A flag indicating if events are being fired.
 	 */
-	private boolean firingEvents = true; // TODO: make this reentrant
+	private boolean firingEvents = true;
 
 	/**
 	 * Creates an inventory.
@@ -280,6 +280,10 @@ public final class Inventory implements Cloneable {
 
 		int remaining = item.getAmount();
 
+		// fill the slots silently, then send one update; restore the caller's
+		// event state afterwards rather than switching events back on, as a
+		// caller may have paused them around a larger change
+		boolean wasFiringEvents = firingEvents;
 		stopFiringEvents();
 		try {
 			Item single = new Item(item.getId(), 1);
@@ -293,7 +297,7 @@ public final class Inventory implements Cloneable {
 				}
 			}
 		} finally {
-			startFiringEvents();
+			firingEvents = wasFiringEvents;
 		}
 
 		if (remaining != item.getAmount()) {
@@ -301,9 +305,10 @@ public final class Inventory implements Cloneable {
 		}
 		if (remaining > 0) {
 			notifyCapacityExceeded();
+			return new Item(item.getId(), remaining);
 		}
 
-		return new Item(item.getId(), remaining);
+		return null;
 	}
 
 	/**

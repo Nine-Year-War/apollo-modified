@@ -47,15 +47,16 @@ public final class Archive {
 		ArchiveEntry[] entry = new ArchiveEntry[entries];
 
 		for (int i = 0; i < entries; i++) {
-			ByteBuffer entryBuffer = ByteBuffer.allocate(extractedSizes[i]);
-			if (!extracted) {
+			byte[] data = new byte[extractedSizes[i]];
+			if (extracted) {
+				// the archive was compressed as a whole: its entries are stored as-is
+				buffer.get(data);
+			} else {
 				byte[] compressed = new byte[sizes[i]];
-				byte[] uncompressed = new byte[extractedSizes[i]];
 				buffer.get(compressed);
-				CompressionUtil.unbzip2(compressed, uncompressed);
-				entryBuffer = ByteBuffer.wrap(uncompressed);
+				CompressionUtil.unbzip2(compressed, data);
 			}
-			entry[i] = new ArchiveEntry(identifiers[i], entryBuffer);
+			entry[i] = new ArchiveEntry(identifiers[i], ByteBuffer.wrap(data));
 		}
 
 		return new Archive(entry);
