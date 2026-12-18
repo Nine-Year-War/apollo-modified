@@ -11,7 +11,7 @@ public final class SetPlayerActionEvent extends Event {
 	/**
 	 * The option slot, from 1 to 5.
 	 */
-	private final int slot;
+	private final int option;
 
 	/**
 	 * The option's text, or {@code null} to remove the option.
@@ -25,16 +25,16 @@ public final class SetPlayerActionEvent extends Event {
 
 	/**
 	 * Creates the event.
-	 * @param slot The option slot, from 1 to 5.
+	 * @param option The option slot, from 1 to 5.
 	 * @param text The option's text, or {@code null} to remove the option.
 	 * @param primary Whether the option is listed above the other options.
 	 * Clients always order an "Attack" option by combat level instead.
 	 */
-	public SetPlayerActionEvent(int slot, String text, boolean primary) {
-		if (slot < 1 || slot > 5) {
-			throw new IllegalArgumentException("slot must be between 1 and 5: " + slot);
+	public SetPlayerActionEvent(int option, String text, boolean primary) {
+		if (option < 1 || option > 5) {
+			throw new IllegalArgumentException("option must be between 1 and 5: " + option);
 		}
-		this.slot = slot;
+		this.option = option;
 		this.text = text;
 		this.primary = primary;
 	}
@@ -43,8 +43,8 @@ public final class SetPlayerActionEvent extends Event {
 	 * Gets the option slot.
 	 * @return The option slot, from 1 to 5.
 	 */
-	public int getSlot() {
-		return slot;
+	public int getOption() {
+		return option;
 	}
 
 	/**

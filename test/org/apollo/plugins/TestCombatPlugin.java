@@ -7,14 +7,14 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import org.jruby.embed.LocalContextScope;
 import org.jruby.embed.ScriptingContainer;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests the combat plugin's pure content: its formulas, equipment profiles
- * and area rules, by loading the plugin's own scripts into JRuby.
+ * Tests the combat plugin's game-independent content: its formulas, attack
+ * styles, equipment estimates and rules, by loading the plugin's own scripts
+ * into JRuby.
  */
 public class TestCombatPlugin {
 
@@ -24,18 +24,24 @@ public class TestCombatPlugin {
 	private static final Path PLUGIN = Path.of("data", "plugins", "combat");
 
 	/**
+	 * The scripts which can be loaded without a running game, in load order.
+	 */
+	private static final String[] SCRIPTS = { "config.rb", "state.rb", "styles.rb", "formulas.rb", "equipment.rb", "rules.rb" };
+
+	/**
 	 * The Ruby runtime holding the scripts.
 	 */
 	private static ScriptingContainer ruby;
 
 	/**
-	 * Loads the scripts which have no game-state dependencies.
+	 * Loads the scripts.
 	 * @throws IOException if a script cannot be read.
 	 */
 	@BeforeAll
 	public static void loadScripts() throws IOException {
-		ruby = new ScriptingContainer(LocalContextScope.SINGLETHREAD);
-		for (String script : new String[] { "config.rb", "formulas.rb", "equipment.rb" }) {
+		ruby = new ScriptingContainer();
+		ruby.runScriptlet("java_import 'org.apollo.game.model.EquipmentConstants'");
+		for (String script : SCRIPTS) {
 			try (InputStream is = Files.newInputStream(PLUGIN.resolve(script))) {
 				ruby.runScriptlet(is, script);
 			}
@@ -58,6 +64,15 @@ public class TestCombatPlugin {
 	 */
 	private static double decimal(String expression) {
 		return ((Number) ruby.runScriptlet(expression)).doubleValue();
+	}
+
+	/**
+	 * Evaluates a Ruby expression as a string.
+	 * @param expression The expression.
+	 * @return The value.
+	 */
+	private static String string(String expression) {
+		return ruby.runScriptlet(expression + ".to_s").toString();
 	}
 
 	/**
@@ -86,32 +101,54 @@ public class TestCombatPlugin {
 	}
 
 	/**
-	 * Tests the weapon profiles derived from item names.
+	 * Tests the attack styles.
 	 */
 	@Test
-	public void testWeaponProfiles() {
-		assertEquals(45, integer("Combat::Equipment.weapon_profile('Rune scimitar').attack_bonus"));
-		assertEquals(44, integer("Combat::Equipment.weapon_profile('Rune scimitar').strength_bonus"));
-		assertEquals(4, integer("Combat::Equipment.weapon_profile('Rune scimitar').speed"));
-		assertEquals(7, integer("Combat::Equipment.weapon_profile('Bronze 2h sword').speed"));
-		assertEquals(407, integer("Combat::Equipment.weapon_profile('Bronze 2h sword').attack_animation"));
-		assertEquals(5, integer("Combat::Equipment.weapon_profile('Mithril longsword').speed"));
-		assertEquals(1658, integer("Combat::Equipment.weapon_profile('Abyssal whip').attack_animation"));
-		assertEquals(422, integer("Combat::Equipment.weapon_profile(nil).attack_animation"));
-		// an unknown weapon still gets a usable profile
-		assertEquals(0, integer("Combat::Equipment.weapon_profile('Fishing rod').attack_bonus"));
+	public void testStyles() {
+		assertEquals("accurate", string("Combat::Styles::DEFAULT.name"));
+		assertEquals(3, integer("Combat::Styles.find('aggressive').strength_boost"));
+		assertEquals(3, integer("Combat::Styles.find('controlled').trained_skills.size"));
+		assertNull(ruby.runScriptlet("Combat::Styles.find('nonsense')"));
+		assertEquals("accurate,aggressive,defensive,controlled", string("Combat::Styles.names.join(',')"));
 	}
 
 	/**
-	 * Tests the armour defence derived from item names.
+	 * Tests the weapon profiles and bonuses estimated from item names.
 	 */
 	@Test
-	public void testArmourDefence() {
-		assertEquals(82, integer("Combat::Equipment.armour_defence('Rune platebody')"));
-		assertEquals(27, integer("Combat::Equipment.armour_defence('Rune full helm')"));
-		assertEquals(5, integer("Combat::Equipment.armour_defence('Bronze sq shield')"));
-		assertEquals(0, integer("Combat::Equipment.armour_defence('Cabbage')"));
-		assertEquals(0, integer("Combat::Equipment.armour_defence(nil)"));
+	public void testWeaponEstimates() {
+		String estimates = "Combat::Equipment::NameEstimates";
+		String weaponSlot = "EquipmentConstants::WEAPON";
+		assertEquals(45, integer(estimates + ".bonuses(0, 'Rune scimitar', " + weaponSlot + ").slash"));
+		assertEquals(44, integer(estimates + ".bonuses(0, 'Rune scimitar', " + weaponSlot + ").strength"));
+		assertEquals(4, integer(estimates + ".weapon(0, 'Rune scimitar').speed"));
+		assertEquals("slash", string(estimates + ".weapon(0, 'Rune scimitar').attack_type"));
+		assertEquals("stab", string(estimates + ".weapon(0, 'Iron dagger').attack_type"));
+		assertEquals(7, integer(estimates + ".weapon(0, 'Bronze 2h sword').speed"));
+		assertEquals(407, integer(estimates + ".weapon(0, 'Bronze 2h sword').attack_animation"));
+		assertEquals(5, integer(estimates + ".weapon(0, 'Mithril longsword').speed"));
+		assertEquals(1658, integer(estimates + ".weapon(0, 'Abyssal whip').attack_animation"));
+		assertEquals(82, integer(estimates + ".bonuses(0, 'Abyssal whip', " + weaponSlot + ").slash"));
+		assertEquals("crush", string("Combat::Equipment::UNARMED.attack_type"));
+		// an unknown weapon still gets a usable profile, and no bonuses
+		assertEquals(0, integer(estimates + ".bonuses(0, 'Fishing rod', " + weaponSlot + ").slash"));
+		// metal ammunition is not scored as a melee weapon
+		assertEquals(0, integer(estimates + ".bonuses(0, 'Bronze arrow', EquipmentConstants::ARROWS).slash"));
+	}
+
+	/**
+	 * Tests the armour bonuses estimated from item names, and adding bonuses.
+	 */
+	@Test
+	public void testArmourEstimates() {
+		String estimates = "Combat::Equipment::NameEstimates";
+		assertEquals(82, integer(estimates + ".bonuses(0, 'Rune platebody', EquipmentConstants::CHEST).defence_slash"));
+		assertEquals(82, integer(estimates + ".bonuses(0, 'Rune platebody', EquipmentConstants::CHEST).defence(:crush)"));
+		assertEquals(27, integer(estimates + ".bonuses(0, 'Rune full helm', EquipmentConstants::HAT).defence_stab"));
+		assertEquals(5, integer(estimates + ".bonuses(0, 'Bronze sq shield', EquipmentConstants::SHIELD).defence_stab"));
+		assertEquals(0, integer(estimates + ".bonuses(0, 'Cabbage', EquipmentConstants::CHEST).defence_stab"));
+		assertEquals(109, integer("(Combat::Bonuses.of(defence_slash: 82) + Combat::Bonuses.of(defence_slash: 27)).defence(:slash)"));
+		assertEquals(0, integer("Combat::Bonuses::NONE.strength"));
 	}
 
 	/**
@@ -119,11 +156,11 @@ public class TestCombatPlugin {
 	 */
 	@Test
 	public void testWildernessLevel() {
-		assertEquals(0, integer("Combat.wilderness_level(Position.new(3222, 3222, 0))"));
-		assertEquals(1, integer("Combat.wilderness_level(Position.new(3100, 3520, 0))"));
-		assertEquals(1, integer("Combat.wilderness_level(Position.new(3100, 3527, 0))"));
-		assertEquals(2, integer("Combat.wilderness_level(Position.new(3100, 3528, 0))"));
-		assertEquals(56, integer("Combat.wilderness_level(Position.new(3100, 3967, 0))"));
+		assertEquals(0, integer("Combat::Rules.wilderness_level(Position.new(3222, 3222, 0))"));
+		assertEquals(1, integer("Combat::Rules.wilderness_level(Position.new(3100, 3520, 0))"));
+		assertEquals(1, integer("Combat::Rules.wilderness_level(Position.new(3100, 3527, 0))"));
+		assertEquals(2, integer("Combat::Rules.wilderness_level(Position.new(3100, 3528, 0))"));
+		assertEquals(56, integer("Combat::Rules.wilderness_level(Position.new(3100, 3967, 0))"));
 	}
 
 }

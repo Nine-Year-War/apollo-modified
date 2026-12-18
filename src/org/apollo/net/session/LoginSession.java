@@ -18,7 +18,6 @@ import org.apollo.net.release.Release;
 import org.apollo.security.IsaacRandomPair;
 
 import io.netty.channel.Channel;
-import io.netty.channel.ChannelFuture;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelPipeline;
 
@@ -68,80 +67,88 @@ public final class LoginSession extends Session {
 	}
 
 	/**
-	 * Handles a response from the login service. This is called by a login
-	 * worker thread: the login is completed on the channel's event loop so that
-	 * the response is written, and the pipeline switched to the game codecs,
-	 * before any game event can be written to the channel.
+	 * Handles a response from the login service. Called on a login worker
+	 * thread, which (as in the original Apollo) is where the player is
+	 * registered: registration waits for the game lock, which a network thread
+	 * must never do. Entering the game is then handed to the channel's event
+	 * loop, queued whilst the game lock is still held, so it runs before any
+	 * packet the next pulse writes for the player.
 	 * @param request The request this response corresponds to.
 	 * @param response The response.
 	 */
 	public void handlePlayerLoaderResponse(LoginRequest request, PlayerLoaderResponse response) {
 		Channel channel = getChannel();
-		channel.eventLoop().execute(() -> completeLogin(channel, request, response));
-	}
-
-	/**
-	 * Completes a login on the channel's event loop.
-	 * @param channel The channel.
-	 * @param request The request.
-	 * @param response The login service's response.
-	 */
-	private void completeLogin(Channel channel, LoginRequest request, PlayerLoaderResponse response) {
-		if (!channel.isActive()) {
-			// the client went away whilst the player was being loaded: do not
-			// register a player that nothing will ever unregister
-			return;
-		}
-
 		GameService gameService = serverContext.getService(GameService.class);
 
 		int status = response.getStatus();
 		Player player = response.getPlayer();
-		int rights = player == null ? 0 : player.getPrivilegeLevel().toInteger();
 		boolean log = false;
 
 		if (player != null) {
+			if (!channel.isActive()) {
+				// the client went away whilst the player was being loaded
+				destroy();
+				return;
+			}
+
 			GameSession session = new GameSession(channel, serverContext, player);
 			player.setSession(session, false /* TODO */);
 
-			RegistrationStatus registrationStatus = gameService.registerPlayer(player);
+			Player registered = player;
+			int rights = player.getPrivilegeLevel().toInteger();
+			RegistrationStatus registrationStatus = gameService.registerPlayer(player,
+					() -> channel.eventLoop().execute(() -> enterGame(channel, request, registered, rights)));
 
-			if (registrationStatus != RegistrationStatus.OK) {
-				player = null;
-				if (registrationStatus == RegistrationStatus.ALREADY_ONLINE) {
-					status = LoginConstants.STATUS_ACCOUNT_ONLINE;
-				} else {
-					status = LoginConstants.STATUS_SERVER_FULL;
-				}
-				rights = 0;
+			if (registrationStatus == RegistrationStatus.OK) {
+				destroy();
+				return;
 			}
+
+			status = registrationStatus == RegistrationStatus.ALREADY_ONLINE ? LoginConstants.STATUS_ACCOUNT_ONLINE
+					: LoginConstants.STATUS_SERVER_FULL;
+		}
+
+		// the login failed: answer and close
+		channel.writeAndFlush(new LoginResponse(status, 0, log)).addListener(ChannelFutureListener.CLOSE);
+		destroy();
+	}
+
+	/**
+	 * Completes a successful login on the channel's event loop: sends the
+	 * response and switches the pipeline from the login to the game codecs.
+	 * @param channel The channel.
+	 * @param request The login request.
+	 * @param player The registered player.
+	 * @param rights The player's privilege level, as sent to the client.
+	 */
+	private void enterGame(Channel channel, LoginRequest request, Player player, int rights) {
+		if (!channel.isActive()) {
+			// the client left after the player was registered, before this
+			// session became the channel's game session: unregister the player
+			// as a disconnect would
+			serverContext.getService(GameService.class).unregisterPlayer(player);
+			return;
 		}
 
 		// on the event loop the response is encoded immediately, so the login
 		// codecs can be removed straight after
-		ChannelFuture future = channel.writeAndFlush(new LoginResponse(status, rights, log));
+		channel.writeAndFlush(new LoginResponse(LoginConstants.STATUS_OK, rights, false));
 
-		destroy();
+		IsaacRandomPair randomPair = request.getRandomPair();
+		Release release = serverContext.getRelease();
 
-		if (player != null) {
-			IsaacRandomPair randomPair = request.getRandomPair();
-			Release release = serverContext.getRelease();
+		ChannelPipeline pipeline = channel.pipeline();
+		pipeline.addFirst("eventEncoder", new GameEventEncoder(release));
+		pipeline.addBefore("eventEncoder", "gameEncoder", new GamePacketEncoder(randomPair.getEncodingRandom()));
+		pipeline.addBefore("handler", "gameDecoder", new GamePacketDecoder(randomPair.getDecodingRandom(), release));
+		pipeline.addAfter("gameDecoder", "eventDecoder", new GameEventDecoder(release));
 
-			ChannelPipeline pipeline = channel.pipeline();
-			pipeline.addFirst("eventEncoder", new GameEventEncoder(release));
-			pipeline.addBefore("eventEncoder", "gameEncoder", new GamePacketEncoder(randomPair.getEncodingRandom()));
-			pipeline.addBefore("handler", "gameDecoder", new GamePacketDecoder(randomPair.getDecodingRandom(), release));
-			pipeline.addAfter("gameDecoder", "eventDecoder", new GameEventDecoder(release));
+		pipeline.remove("loginEncoder");
+		// removing the login decoder hands any bytes the client has already
+		// sent on to the game decoder
+		pipeline.remove("loginDecoder");
 
-			pipeline.remove("loginEncoder");
-			// removing the login decoder hands any bytes the client has already
-			// sent on to the game decoder
-			pipeline.remove("loginDecoder");
-
-			channel.attr(ApolloHandler.SESSION_KEY).set(player.getSession());
-		} else {
-			future.addListener(ChannelFutureListener.CLOSE);
-		}
+		channel.attr(ApolloHandler.SESSION_KEY).set(player.getSession());
 	}
 
 	@Override

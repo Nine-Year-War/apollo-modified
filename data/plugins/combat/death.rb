@@ -6,29 +6,6 @@ java_import 'org.apollo.game.model.Skill'
 java_import 'org.apollo.game.scheduling.ScheduledTask'
 
 module Combat
-  # Per-character combat state, kept in Character attributes so it is
-  # dropped when the player logs out.
-  module State
-    NEXT_ATTACK_TICK  = 'combat.next_attack_tick'   # tick the next attack may land on
-    LAST_HIT_TICK     = 'combat.last_hit_tick'      # tick this character was last hit
-    LAST_ATTACKER     = 'combat.last_attacker'      # who last hit this character
-    LAST_COMBAT_TICK  = 'combat.last_combat_tick'   # last hit given or taken (logout lock)
-    ATTACK_ANIM_TICK  = 'combat.attack_anim_tick'   # tick of the last attack animation
-    STYLE             = 'combat.style'
-    AUTO_RETALIATE    = 'combat.auto_retaliate'
-    DYING             = 'combat.dying'
-
-    ALL = [NEXT_ATTACK_TICK, LAST_HIT_TICK, LAST_ATTACKER, LAST_COMBAT_TICK, ATTACK_ANIM_TICK, DYING].freeze
-  end
-
-  def self.tick
-    World.world.tick
-  end
-
-  def self.dying?(character)
-    character.get_attribute(State::DYING) == true
-  end
-
   # Plays the death sequence: the death animation on the first tick, then a
   # respawn. The player cannot move or act until it completes.
   class DeathSequence < ScheduledTask
@@ -40,7 +17,7 @@ module Combat
 
     def execute
       unless @victim.active?
-        stop # logged out whilst dying: restored at their next login
+        stop # logged out whilst dying: respawned at their next login
         return
       end
 
@@ -59,7 +36,7 @@ module Combat
 
   # Starts the death of a character killed by another.
   def self.kill(victim, killer)
-    victim.set_attribute(State::DYING, true)
+    State.set(victim, State::DYING, true)
     victim.stop_action
     victim.reset_interaction
     killer.send_message "You have defeated #{victim.name}!"
@@ -75,10 +52,11 @@ module Combat
     end
   end
 
-  # Restores a character's stats and moves it to the respawn point.
+  # Restores a character's stats, ends its fight and moves it to the respawn
+  # point.
   def self.respawn(character)
     restore_stats(character)
-    State::ALL.each { |key| character.remove_attribute(key) }
+    State.clear_fight(character)
     character.stop_animation
     character.teleport RESPAWN_POSITION
   end

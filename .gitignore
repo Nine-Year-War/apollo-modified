@@ -1,9 +1,14 @@
+# macOS
 .DS_Store
-mvnw
-mvnw.cmd
-run.sh
-.vscode
-.mvn
-data/fs
+
+# editor settings (machine-specific paths)
+.vscode/
+
+# build output
 target/
+
+# game caches: supply your own in data/fs/<revision>/
+data/fs
+
+# player save files
 data/savedGames/

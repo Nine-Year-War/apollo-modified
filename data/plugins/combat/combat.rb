@@ -1,9 +1,9 @@
-# Melee combat between players.
+# The fight itself: the per-tick CombatAction, and resolving attacks.
 #
-# How it fits the engine's pulse (every 600 ms, in this order):
+# How a fight fits the engine's pulse (every 600 ms, in this order):
 #
 #   1. incoming packets  - the "Attack" option starts a CombatAction
-#   2. scheduled tasks   - each CombatAction runs: it chases or attacks;
+#   2. scheduled tasks   - each CombatAction runs: it approaches or attacks;
 #                          attacks add animation, hit splat and facing blocks
 #   3. synchronization   - movement is applied and every client is sent the
 #                          blocks added in step 2, then the blocks are reset
@@ -14,23 +14,11 @@ require 'java'
 java_import 'org.apollo.game.action.Action'
 java_import 'org.apollo.game.event.impl.SetPlayerActionEvent'
 java_import 'org.apollo.game.model.Animation'
-java_import 'org.apollo.game.model.Position'
-java_import 'org.apollo.game.model.Skill'
 
 module Combat
-  EXPERIENCE_PER_DAMAGE = 4.0
-  HITPOINTS_EXPERIENCE_PER_DAMAGE = 4.0 / 3
-
-  # Skills trained by each attack style.
-  STYLE_SKILLS = {
-    'accurate'   => [Skill::ATTACK].freeze,
-    'aggressive' => [Skill::STRENGTH].freeze,
-    'defensive'  => [Skill::DEFENCE].freeze,
-    'controlled' => [Skill::ATTACK, Skill::STRENGTH, Skill::DEFENCE].freeze,
-  }.freeze
-
   # Fights a target until either stops, dies, logs out or gets away. Runs
-  # every tick: chasing when out of reach, attacking when the weapon is ready.
+  # every tick: approaching when out of reach, attacking when the weapon is
+  # ready.
   class CombatAction < Action
     attr_reader :target
 
@@ -49,11 +37,12 @@ module Combat
         @engaged = true
       end
 
-      if Combat.in_melee_range?(attacker.position, @target.position)
+      combat_style = Combat.combat_style_for(attacker)
+      if combat_style.in_reach?(attacker.position, @target.position)
         attacker.walking_queue.clear
-        Combat.attack(attacker, @target) if Combat.ready_to_attack?(attacker)
+        Combat.attack(attacker, @target, combat_style) if Combat.ready_to_attack?(attacker)
       else
-        Combat.step_towards(attacker, @target.position)
+        combat_style.approach(attacker, @target.position)
       end
     end
 
@@ -77,83 +66,33 @@ module Combat
 
   module_function
 
-  # The player's attack style, one of Formulas::STYLE_BONUSES' keys.
-  def style(player)
-    stored = player.get_attribute(State::STYLE)
-    stored.nil? ? Formulas::DEFAULT_STYLE : stored.to_s
+  # --- the public API, for other plugins ------------------------------------
+
+  # Starts a fight, if the rules allow it.
+  def start(attacker, victim)
+    refusal = Rules.refusal(attacker, victim) || Rules.single_combat_refusal(attacker, victim)
+    if refusal
+      attacker.send_message refusal
+    else
+      attacker.start_action CombatAction.new(attacker, victim)
+    end
   end
 
-  def auto_retaliate?(player)
-    player.get_attribute(State::AUTO_RETALIATE) != false
+  # Whether a player fought too recently to log out.
+  def logout_locked?(player)
+    Rules.logout_locked?(player)
+  end
+
+  # --- the fight -------------------------------------------------------------
+
+  # The combat style a character fights with: melee, for now. Ranged and
+  # magic (1.0.5) are chosen here, e.g. by the weapon or the autocast spell.
+  def combat_style_for(character)
+    Melee
   end
 
   def ready_to_attack?(attacker)
-    (attacker.get_attribute(State::NEXT_ATTACK_TICK) || 0) <= Combat.tick
-  end
-
-  # Melee reaches the four tiles next to the target, not the diagonals.
-  def in_melee_range?(from, to)
-    from.height == to.height and (from.x - to.x).abs + (from.y - to.y).abs == 1
-  end
-
-  # Takes one step towards the nearest tile next to the target. There is no
-  # collision data yet, so the path is a straight line.
-  def step_towards(mover, target_position)
-    x, y, height = target_position.x, target_position.y, target_position.height
-    neighbours = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]
-    here = mover.position
-    dx, dy = neighbours.min_by { |nx, ny| [(nx - here.x).abs + (ny - here.y).abs, nx, ny] }
-
-    queue = mover.walking_queue
-    queue.clear
-    queue.add_step Position.new(dx, dy, height)
-  end
-
-  # Whether one player may attack another here. Returns nil if so, or the
-  # message explaining why not.
-  def attack_refusal(attacker, victim)
-    return 'You are dead!' if dying?(attacker)
-    return 'That player is already dead.' if dying?(victim)
-    return nil if pvp_everywhere
-
-    attacker_level = wilderness_level(attacker.position)
-    victim_level = wilderness_level(victim.position)
-    return "You can't attack players outside the Wilderness." if attacker_level.zero?
-    return 'That player is not in the Wilderness.' if victim_level.zero?
-
-    difference = (attacker.skill_set.combat_level - victim.skill_set.combat_level).abs
-    if difference > [attacker_level, victim_level].min
-      return 'Your level difference is too great! You need to move deeper into the Wilderness.'
-    end
-    nil
-  end
-
-  # Single-way combat: whilst two players are fighting, nobody else can
-  # attack either of them. Returns nil if allowed, or the message.
-  def single_combat_refusal(attacker, victim)
-    now = Combat.tick
-    victim_opponent = victim.get_attribute(State::LAST_ATTACKER)
-    if victim_opponent && victim_opponent != attacker && victim_opponent.active? &&
-       now - (victim.get_attribute(State::LAST_HIT_TICK) || 0) < SINGLE_COMBAT_TICKS
-      return 'Someone else is fighting that player.'
-    end
-
-    attacker_opponent = attacker.get_attribute(State::LAST_ATTACKER)
-    if attacker_opponent && attacker_opponent != victim && attacker_opponent.active? &&
-       now - (attacker.get_attribute(State::LAST_HIT_TICK) || 0) < SINGLE_COMBAT_TICKS
-      return 'You are already under attack!'
-    end
-    nil
-  end
-
-  # Starts a fight, if the rules allow it.
-  def start_combat(attacker, victim)
-    refusal = attack_refusal(attacker, victim) || single_combat_refusal(attacker, victim)
-    if refusal
-      attacker.send_message refusal
-      return
-    end
-    attacker.start_action CombatAction.new(attacker, victim)
+    State.get(attacker, State::NEXT_ATTACK_TICK, 0) <= Combat.tick
   end
 
   # Checked every tick of a fight.
@@ -165,36 +104,42 @@ module Combat
     here, there = attacker.position, victim.position
     return false if [(here.x - there.x).abs, (here.y - there.y).abs].max > MAX_CHASE_DISTANCE
 
-    refusal = attack_refusal(attacker, victim)
+    refusal = Rules.refusal(attacker, victim)
     attacker.send_message refusal if refusal
     refusal.nil?
   end
 
-  # Performs one melee attack.
-  def attack(attacker, victim)
+  # Performs one attack with a combat style.
+  def attack(attacker, victim, combat_style)
     now = Combat.tick
     weapon = Equipment.weapon_for(attacker)
-    victim_weapon = Equipment.weapon_for(victim)
-    attack_style = style(attacker)
+    style = Styles.of(attacker)
 
-    damage = roll_damage(attacker, victim, weapon, attack_style)
+    damage = combat_style.roll(attacker, victim, weapon, style)
 
     attacker.play_animation Animation.new(weapon.attack_animation)
-    attacker.set_attribute(State::ATTACK_ANIM_TICK, now)
-    attacker.set_attribute(State::NEXT_ATTACK_TICK, now + weapon.speed)
-    attacker.set_attribute(State::LAST_COMBAT_TICK, now)
+    State.set(attacker, State::ATTACK_ANIM_TICK, now)
+    State.set(attacker, State::NEXT_ATTACK_TICK, now + weapon.speed)
+    State.set(attacker, State::LAST_COMBAT_TICK, now)
 
+    resolve_hit(attacker, victim, damage, style)
+  end
+
+  # Lands a hit, whatever combat style dealt it: the damage, the victim's
+  # block animation, experience, and then death or retaliation.
+  def resolve_hit(attacker, victim, damage, style)
+    now = Combat.tick
     dealt = victim.damage(damage)
-    victim.set_attribute(State::LAST_ATTACKER, attacker)
-    victim.set_attribute(State::LAST_HIT_TICK, now)
-    victim.set_attribute(State::LAST_COMBAT_TICK, now)
+    State.set(victim, State::LAST_ATTACKER, attacker)
+    State.set(victim, State::LAST_HIT_TICK, now)
+    State.set(victim, State::LAST_COMBAT_TICK, now)
 
     # an attack animation this tick takes priority over blocking
-    unless victim.get_attribute(State::ATTACK_ANIM_TICK) == now
-      victim.play_animation Animation.new(victim_weapon.block_animation)
+    unless State.get(victim, State::ATTACK_ANIM_TICK) == now
+      victim.play_animation Animation.new(Equipment.weapon_for(victim).block_animation)
     end
 
-    award_experience(attacker, attack_style, dealt)
+    award_experience(attacker, style, dealt)
 
     if victim.dead?
       attacker.stop_action
@@ -204,26 +149,11 @@ module Combat
     end
   end
 
-  def roll_damage(attacker, victim, weapon, attack_style)
-    attack_style_bonus, strength_style_bonus, = Formulas::STYLE_BONUSES.fetch(attack_style)
-    defence_style_bonus = Formulas::STYLE_BONUSES.fetch(style(victim))[2]
-
-    attacker_skills, victim_skills = attacker.skill_set, victim.skill_set
-    attack_roll = Formulas.attack_roll(attacker_skills.get_skill(Skill::ATTACK).current_level,
-                                       attack_style_bonus, weapon.attack_bonus)
-    defence_roll = Formulas.defence_roll(victim_skills.get_skill(Skill::DEFENCE).current_level,
-                                         defence_style_bonus, Equipment.defence_bonus_for(victim))
-    max_hit = Formulas.max_hit(attacker_skills.get_skill(Skill::STRENGTH).current_level,
-                               strength_style_bonus, weapon.strength_bonus)
-
-    Formulas.roll_damage(Formulas.hit_chance(attack_roll, defence_roll), max_hit)
-  end
-
-  def award_experience(attacker, attack_style, dealt)
+  def award_experience(attacker, style, dealt)
     return if dealt <= 0
 
     skills = attacker.skill_set
-    trained = STYLE_SKILLS.fetch(attack_style)
+    trained = style.trained_skills
     trained.each { |id| skills.add_experience(id, dealt * EXPERIENCE_PER_DAMAGE / trained.size) }
     skills.add_experience(Skill::HITPOINTS, dealt * HITPOINTS_EXPERIENCE_PER_DAMAGE)
   end
@@ -235,20 +165,15 @@ module Combat
 
     victim.start_action CombatAction.new(victim, attacker)
   end
-
-  # Whether a player fought too recently to log out.
-  def logout_locked?(player)
-    Combat.tick - (player.get_attribute(State::LAST_COMBAT_TICK) || -LOGOUT_LOCK_TICKS) < LOGOUT_LOCK_TICKS
-  end
 end
 
 on :login do |player|
-  player.send SetPlayerActionEvent.new(Combat::ATTACK_OPTION_SLOT, 'Attack', true)
+  player.send SetPlayerActionEvent.new(Combat::ATTACK_OPTION, 'Attack', true)
 
   # a player who logged out whilst dying comes back respawned
   Combat.respawn(player) if player.dead?
 end
 
-on :player_option, Combat::ATTACK_OPTION_SLOT do |player, target|
-  Combat.start_combat(player, target)
+on :player_option, Combat::ATTACK_OPTION do |player, target|
+  Combat.start(player, target)
 end

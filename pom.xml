@@ -5,12 +5,13 @@
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>org.apollo</groupId>
-  <artifactId>apollo</artifactId>
-  <version>1.0.0-SNAPSHOT</version>
+  <artifactId>apollo-mod</artifactId>
+  <!-- Versions are suffixed S (started), U (unfinished) or F (finished). -->
+  <version>1.0.3F</version>
   <packaging>jar</packaging>
 
-  <name>Apollo</name>
-  <description>A RuneScape emulator server (317/377 releases).</description>
+  <name>apollo-mod</name>
+  <description>A modified Apollo RuneScape emulator server (317/377 releases).</description>
 
   <properties>
     <maven.compiler.release>25</maven.compiler.release>
@@ -155,6 +156,8 @@
             <manifest>
               <mainClass>${apollo.main}</mainClass>
               <addClasspath>true</addClasspath>
+              <!-- records the name and version, which the server logs at start-up -->
+              <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
               <classpathPrefix>lib/</classpathPrefix>
             </manifest>
             <manifestEntries>
@@ -165,7 +168,7 @@
         </configuration>
       </plugin>
 
-      <!-- Builds target/apollo-<version>-dist.tar.gz, the deployable server. -->
+      <!-- Builds target/apollo-mod-<version>-dist.tar.gz, the deployable server. -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-assembly-plugin</artifactId>
@@ -181,7 +184,7 @@
               <descriptors>
                 <descriptor>etc/dist.xml</descriptor>
               </descriptors>
-              <finalName>apollo-${project.version}</finalName>
+              <finalName>apollo-mod-${project.version}</finalName>
               <appendAssemblyId>true</appendAssemblyId>
             </configuration>
           </execution>

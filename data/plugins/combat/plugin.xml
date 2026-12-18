@@ -3,14 +3,18 @@
   <id>combat</id>
   <version>1</version>
   <name>Combat</name>
-  <description>Prototype melee combat between players: the Attack option, chasing, accuracy and damage rolls, hit splats, experience, retaliation, death and respawn.</description>
+  <description>Melee combat between players: the Attack option, chasing, accuracy and damage rolls, hit splats, experience, retaliation, death and respawn. See README.md in this folder.</description>
   <authors>
     <author>Apollo contributors</author>
   </authors>
   <scripts>
     <script>config.rb</script>
+    <script>state.rb</script>
+    <script>styles.rb</script>
     <script>formulas.rb</script>
     <script>equipment.rb</script>
+    <script>rules.rb</script>
+    <script>melee.rb</script>
     <script>death.rb</script>
     <script>combat.rb</script>
     <script>commands.rb</script>

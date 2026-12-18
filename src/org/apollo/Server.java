@@ -86,7 +86,9 @@ public final class Server {
 	 * @throws Exception if an error occurs whilst creating services.
 	 */
 	public Server(ServerConfig config) throws Exception {
-		logger.info("Starting Apollo...");
+		Package build = Server.class.getPackage();
+		String version = build.getImplementationVersion();
+		logger.info("Starting " + (version == null ? "Apollo" : build.getImplementationTitle() + " " + version) + "...");
 		this.config = config;
 		serviceManager = new ServiceManager();
 	}

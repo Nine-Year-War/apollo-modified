@@ -155,6 +155,25 @@ public final class GameService extends Service {
 	}
 
 	/**
+	 * Registers a player and, if that succeeds, runs an action before the next
+	 * pulse can start. The action runs whilst the game lock is held, so it must
+	 * not block: it is meant for queueing work, e.g. on a channel's event loop,
+	 * ahead of anything the next pulse does for the player.
+	 * @param player The player.
+	 * @param onRegistered The action to run if the player was registered.
+	 * @return The registration status.
+	 */
+	public RegistrationStatus registerPlayer(Player player, Runnable onRegistered) {
+		synchronized (this) {
+			RegistrationStatus status = World.getWorld().register(player);
+			if (status == RegistrationStatus.OK) {
+				onRegistered.run();
+			}
+			return status;
+		}
+	}
+
+	/**
 	 * Unregisters a player. Returns immediately. The player is unregistered
 	 * at the start of the next cycle.
 	 * @param player The player.

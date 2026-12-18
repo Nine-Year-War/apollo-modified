@@ -16,7 +16,7 @@ public final class SetPlayerActionEventEncoder extends EventEncoder<SetPlayerAct
 	@Override
 	public GamePacket encode(SetPlayerActionEvent event) {
 		GamePacketBuilder builder = new GamePacketBuilder(104, PacketType.VARIABLE_BYTE);
-		builder.put(DataType.BYTE, DataTransformation.NEGATE, event.getSlot());
+		builder.put(DataType.BYTE, DataTransformation.NEGATE, event.getOption());
 		// the client lists the option below the others when this is zero
 		builder.put(DataType.BYTE, DataTransformation.ADD, event.isPrimary() ? 1 : 0);
 		builder.putString(event.getText() == null ? "null" : event.getText());

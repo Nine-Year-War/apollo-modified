@@ -5,8 +5,6 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import org.jruby.embed.LocalContextScope;
-import org.jruby.embed.LocalVariableBehavior;
 import org.jruby.embed.ScriptingContainer;
 
 /**
@@ -22,11 +20,10 @@ public final class RubyPluginEnvironment implements PluginEnvironment {
 	private static final Path BOOTSTRAPPER = Path.of("data", "plugins", "bootstrap.rb");
 
 	/**
-	 * The scripting container. A dedicated (non-singleton) runtime is used so
-	 * the server never shares global Ruby state with other JRuby users in the
-	 * same JVM.
+	 * The scripting container, with JRuby's default (singleton) scope, as in
+	 * the original Apollo.
 	 */
-	private final ScriptingContainer container = new ScriptingContainer(LocalContextScope.SINGLETHREAD, LocalVariableBehavior.TRANSIENT);
+	private final ScriptingContainer container = new ScriptingContainer();
 
 	/**
 	 * Creates and bootstraps the Ruby plugin environment.

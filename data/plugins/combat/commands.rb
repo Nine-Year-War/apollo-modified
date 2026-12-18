@@ -1,38 +1,34 @@
 # Combat commands: style and retaliation for players, testing aids for admins.
 
-require 'java'
-java_import 'org.apollo.game.model.Skill'
-
 on :command, :style do |player, command|
-  style = command.arguments.first&.downcase
-  if style.nil?
-    player.send_message "Your attack style is #{Combat.style(player)}. " \
-                        "Use ::style [#{Combat::Formulas::STYLES.join('|')}] to change it."
-  elsif Combat::Formulas::STYLES.include?(style)
-    player.set_attribute(Combat::State::STYLE, style)
-    player.send_message "Your attack style is now #{style}."
+  name = command.arguments.first&.downcase
+  style = name && Combat::Styles.find(name)
+  if name.nil?
+    player.send_message "Your attack style is #{Combat::Styles.of(player).name}. " \
+                        "Use ::style [#{Combat::Styles.names.join('|')}] to change it."
+  elsif style
+    Combat::Styles.choose(player, style)
+    player.send_message "Your attack style is now #{style.name}."
   else
-    player.send_message "Unknown style. Choose one of: #{Combat::Formulas::STYLES.join(', ')}."
+    player.send_message "Unknown style. Choose one of: #{Combat::Styles.names.join(', ')}."
   end
 end
 
 on :command, :retaliate do |player, command|
   enabled = !Combat.auto_retaliate?(player)
-  player.set_attribute(Combat::State::AUTO_RETALIATE, enabled)
+  Combat::State.set(player, Combat::State::AUTO_RETALIATE, enabled)
   player.send_message "Auto retaliate is now #{enabled ? 'on' : 'off'}."
 end
 
 # Shows the numbers behind your attacks, for tuning content.
 on :command, :combat do |player, command|
   weapon = Combat::Equipment.weapon_for(player)
-  style_bonuses = Combat::Formulas::STYLE_BONUSES.fetch(Combat.style(player))
-  skills = player.skill_set
-  max_hit = Combat::Formulas.max_hit(skills.get_skill(Skill::STRENGTH).current_level, style_bonuses[1],
-                                     weapon.strength_bonus)
-  player.send_message "#{weapon.name}: speed #{weapon.speed}, attack +#{weapon.attack_bonus}, " \
-                      "strength +#{weapon.strength_bonus}, max hit #{max_hit}."
-  player.send_message "Armour defence +#{Combat::Equipment.defence_bonus_for(player)}, " \
-                      "style #{Combat.style(player)}."
+  bonuses = Combat::Equipment.bonuses_for(player)
+  type = weapon.attack_type
+  player.send_message "#{weapon.name}: #{type}, speed #{weapon.speed}, max hit #{Combat::Melee.max_hit(player)}, " \
+                      "style #{Combat::Styles.of(player).name}."
+  player.send_message "Bonuses: attack +#{bonuses.attack(type)}, strength +#{bonuses.strength}, " \
+                      "defence +#{bonuses.defence_stab}/#{bonuses.defence_slash}/#{bonuses.defence_crush} (stab/slash/crush)."
 end
 
 on :command, :pvp, RIGHTS_ADMIN do |player, command|
