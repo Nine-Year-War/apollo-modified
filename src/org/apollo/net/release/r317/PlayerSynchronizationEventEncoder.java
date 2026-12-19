@@ -9,6 +9,7 @@ import org.apollo.game.model.Gender;
 import org.apollo.game.model.Graphic;
 import org.apollo.game.model.Inventory;
 import org.apollo.game.model.Item;
+import org.apollo.game.model.MovementAnimations;
 import org.apollo.game.model.Position;
 import org.apollo.game.model.def.EquipmentDefinition;
 import org.apollo.game.sync.block.AnimationBlock;
@@ -404,13 +405,14 @@ public final class PlayerSynchronizationEventEncoder extends EventEncoder<Player
 			playerProperties.put(DataType.BYTE, colors[i]);
 		}
 
-		playerProperties.put(DataType.SHORT, 0x328); // stand
-		playerProperties.put(DataType.SHORT, 0x337); // stand turn
-		playerProperties.put(DataType.SHORT, 0x333); // walk
-		playerProperties.put(DataType.SHORT, 0x334); // turn 180
-		playerProperties.put(DataType.SHORT, 0x335); // turn 90 cw
-		playerProperties.put(DataType.SHORT, 0x336); // turn 90 ccw
-		playerProperties.put(DataType.SHORT, 0x338); // run
+		MovementAnimations animations = block.getMovementAnimations();
+		playerProperties.put(DataType.SHORT, animations.stand());
+		playerProperties.put(DataType.SHORT, animations.standTurn());
+		playerProperties.put(DataType.SHORT, animations.walk());
+		playerProperties.put(DataType.SHORT, animations.turn180());
+		playerProperties.put(DataType.SHORT, animations.turn90Clockwise());
+		playerProperties.put(DataType.SHORT, animations.turn90CounterClockwise());
+		playerProperties.put(DataType.SHORT, animations.run());
 
 		playerProperties.put(DataType.LONG, block.getName());
 		playerProperties.put(DataType.BYTE, block.getCombatLevel()); // combat level

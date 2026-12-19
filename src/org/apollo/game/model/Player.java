@@ -7,9 +7,12 @@ import org.apollo.game.event.Event;
 import org.apollo.game.event.impl.IdAssignmentEvent;
 import org.apollo.game.event.impl.LogoutEvent;
 import org.apollo.game.event.impl.SwitchTabInterfaceEvent;
+import org.apollo.game.event.impl.UpdateWeightEvent;
+import org.apollo.game.model.def.ItemWeights;
 import org.apollo.game.model.inter.bank.BankConstants;
 import org.apollo.game.model.inv.AppearanceInventoryListener;
 import org.apollo.game.model.inv.FullInventoryListener;
+import org.apollo.game.model.inv.InventoryAdapter;
 import org.apollo.game.model.inv.InventoryListener;
 import org.apollo.game.model.inv.SynchronizationInventoryListener;
 import org.apollo.game.model.skill.LevelUpSkillListener;
@@ -133,6 +136,27 @@ public final class Player extends Character {
 	 * The player's appearance.
 	 */
 	private Appearance appearance = Appearance.DEFAULT_APPEARANCE;
+
+	/**
+	 * The animations the player stands, walks and runs with.
+	 */
+	private MovementAnimations movementAnimations = MovementAnimations.DEFAULT;
+
+	/**
+	 * The player's run energy and run button.
+	 */
+	private final RunEnergy runEnergy = new RunEnergy(this);
+
+	/**
+	 * The weight the player carries and wears, in kilograms.
+	 */
+	private double weight;
+
+	/**
+	 * The weight last shown to the client, in whole kilograms, or
+	 * {@link Integer#MIN_VALUE} before the first.
+	 */
+	private int shownWeight = Integer.MIN_VALUE;
 
 	/**
 	 * The current maximum viewing distance of this player.
@@ -390,6 +414,23 @@ public final class Player extends Character {
 		equipment.addListener(syncEquipmentListener);
 		equipment.addListener(appearanceListener);
 		equipment.addListener(fullEquipmentListener);
+
+		// weight listener
+		InventoryListener weightListener = new InventoryAdapter() {
+
+			@Override
+			public void itemUpdated(Inventory inventory, int slot, Item item) {
+				updateWeight();
+			}
+
+			@Override
+			public void itemsUpdated(Inventory inventory) {
+				updateWeight();
+			}
+
+		};
+		inventory.addListener(weightListener);
+		equipment.addListener(weightListener);
 	}
 
 	/**
@@ -423,6 +464,9 @@ public final class Player extends Character {
 
 		// force skills to update
 		getSkillSet().forceRefresh();
+
+		// run energy and the run button (the weight follows on the next tick)
+		runEnergy.refresh();
 	}
 
 	@Override
@@ -461,6 +505,82 @@ public final class Player extends Character {
 	public void setAppearance(Appearance appearance) {
 		this.appearance = appearance;
 		this.getBlockSet().add(SynchronizationBlock.createAppearanceBlock(this));
+	}
+
+	/**
+	 * Gets the animations the player stands, walks and runs with.
+	 * @return The movement animations.
+	 */
+	public MovementAnimations getMovementAnimations() {
+		return movementAnimations;
+	}
+
+	/**
+	 * Sets the animations the player stands, walks and runs with, and shows
+	 * them to everyone if they changed.
+	 * @param movementAnimations The movement animations.
+	 */
+	public void setMovementAnimations(MovementAnimations movementAnimations) {
+		if (!this.movementAnimations.equals(movementAnimations)) {
+			this.movementAnimations = movementAnimations;
+			this.getBlockSet().add(SynchronizationBlock.createAppearanceBlock(this));
+		}
+	}
+
+	/**
+	 * Gets the player's run energy and run button.
+	 * @return The run energy.
+	 */
+	public RunEnergy getRunEnergy() {
+		return runEnergy;
+	}
+
+	@Override
+	boolean mayRun(boolean runningPath) {
+		return runEnergy.mayRun(runningPath);
+	}
+
+	@Override
+	void moved(boolean ran) {
+		runEnergy.pulse(ran);
+
+		// the weight is shown once a tick, so the client never sees one
+		// half way through a change (wielding adds to the equipment before
+		// it takes from the inventory)
+		int shown = (int) weight;
+		if (shown != shownWeight) {
+			shownWeight = shown;
+			send(new UpdateWeightEvent(shown));
+		}
+	}
+
+	/**
+	 * Gets the weight the player carries and wears.
+	 * @return The weight, in kilograms (see {@link ItemWeights}).
+	 */
+	public double getWeight() {
+		return weight;
+	}
+
+	/**
+	 * Works out the weight the player carries and wears again. Called
+	 * whenever the inventory or equipment changes; the client is shown the
+	 * new weight, in whole kilograms, on the next tick. Each slot counts
+	 * once: a stack weighs what one of its items does.
+	 */
+	public void updateWeight() {
+		double total = 0;
+		for (Item item : getInventory().getItems()) {
+			if (item != null) {
+				total += ItemWeights.carried(item.getId());
+			}
+		}
+		for (Item item : getEquipment().getItems()) {
+			if (item != null) {
+				total += ItemWeights.worn(item.getId());
+			}
+		}
+		weight = total;
 	}
 
 	/**

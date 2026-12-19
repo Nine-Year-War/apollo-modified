@@ -78,8 +78,10 @@ module Combat
 
   UNSUPPORTED_WEAPON = "You can't fight with that weapon yet."
 
-  # The block animation when holding a shield.
+  # The block animation when holding a shield, and the names of the items
+  # that count as one (the obsidian shield's name does not say so).
   SHIELD_BLOCK_ANIMATION = 1156
+  SHIELD_NAMES = /shield|\Atoktz-ket-xil\z/
 
   module_function
 
@@ -145,7 +147,7 @@ module Combat
       Specials.spend(attacker, special)
       Specials.show(attacker, special, victim)
     else
-      attacker.play_animation Animation.new(profile.attack_animation || stance.animation)
+      attacker.play_animation Animation.new(profile.attack_animation(Weapons.stance_index(attacker)))
     end
 
     if special&.kind == :shove
@@ -233,7 +235,7 @@ module Combat
   # otherwise its weapon's.
   def block_animation(character)
     shield = character.equipment.get(EquipmentConstants::SHIELD)
-    if shield and ItemDefinition.for_id(shield.id).name.to_s.downcase.include?('shield')
+    if shield and SHIELD_NAMES.match?(ItemDefinition.for_id(shield.id).name.to_s.downcase)
       SHIELD_BLOCK_ANIMATION
     else
       Weapons.profile_for(character).block_animation

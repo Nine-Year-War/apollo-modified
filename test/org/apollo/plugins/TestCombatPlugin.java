@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Tests the combat plugin's game-independent content: its formulas, attack
  * styles, bonus table, weapons, specials and rules, by loading the plugin's
- * own scripts into JRuby. When the 377 cache is present, it also checks the
+ * own scripts into JRuby. A few tests use players that are not logged in. When the 377 cache is present, it also checks the
  * plugin's interface ids against the cache's interfaces.
  */
 public class TestCombatPlugin {
@@ -57,6 +57,7 @@ public class TestCombatPlugin {
 	public static void loadScripts() throws IOException {
 		ruby = new ScriptingContainer();
 		ruby.runScriptlet("java_import 'org.apollo.game.model.EquipmentConstants'");
+		ruby.runScriptlet("java_import 'org.apollo.security.PlayerCredentials'");
 		for (String script : SCRIPTS) {
 			try (InputStream is = Files.newInputStream(PLUGIN.resolve(script))) {
 				ruby.runScriptlet(is, script);
@@ -117,6 +118,28 @@ public class TestCombatPlugin {
 	}
 
 	/**
+	 * Tests the hit chance with the best of two attack rolls (the dragon
+	 * scimitar's special): known values, and always better than one roll.
+	 */
+	@Test
+	public void testBestOfTwoHitChance() {
+		assertEquals(2 / 3.0, decimal("Combat::Formulas.hit_chance(100, 100, 2)"), 1e-9);
+		assertEquals(1 / 3.0, decimal("Combat::Formulas.hit_chance(50, 100, 2)"), 1e-9);
+		assertEquals(1 - 0.25 / 3, decimal("Combat::Formulas.hit_chance(100, 50, 2)"), 1e-9);
+		assertEquals(0, decimal("Combat::Formulas.hit_chance(0, 100, 2)"), 1e-9);
+		assertEquals(1, decimal("Combat::Formulas.hit_chance(100, 0, 2)"), 1e-9);
+		int[][] pairs = { { 7040, 576 }, { 576, 7040 }, { 3000, 3000 }, { 3000, 3500 }, { 3500, 3000 } };
+		for (int[] pair : pairs) {
+			String args = pair[0] + ", " + pair[1];
+			double one = decimal("Combat::Formulas.hit_chance(" + args + ")");
+			double two = decimal("Combat::Formulas.hit_chance(" + args + ", 2)");
+			assertTrue(two > one, "best of two for " + args + ": " + two + " <= " + one);
+		}
+		// one roll is the usual formula
+		assertEquals(decimal("Combat::Formulas.hit_chance(3000, 3500)"), decimal("Combat::Formulas.hit_chance(3000, 3500, 1)"), 0);
+	}
+
+	/**
 	 * Tests the attack styles.
 	 */
 	@Test
@@ -163,7 +186,7 @@ public class TestCombatPlugin {
 		assertEquals("7", weapon(3, "Bronze 2h sword", "speed"));
 		assertEquals("12290", weapon(4, "Abyssal whip", "weapon_class.interface"));
 		assertEquals("1658", weapon(4, "Abyssal whip", "weapon_class.stances.first.animation"));
-		assertEquals("1665", weapon(5, "Granite maul", "attack_animation"));
+		assertEquals("1665", weapon(5, "Granite maul", "attack_animation(0)"));
 		assertEquals("7", weapon(5, "Granite maul", "speed"));
 		assertEquals("Dagger", weapon(6, "Dragon dagger(p)", "weapon_class.name"));
 		assertEquals("Spear", weapon(7, "Dragon spear(kp)", "weapon_class.name"));
@@ -181,6 +204,34 @@ public class TestCombatPlugin {
 		assertEquals("Scimitar", weapon(17, "Rubber chicken", "weapon_class.name"));
 		assertEquals("3", string("Combat::Weapons::UNARMED.weapon_class.stances.size"));
 		assertEquals("crush", string("Combat::Weapons::UNARMED.weapon_class.stances.first.attack_type"));
+	}
+
+	/**
+	 * Tests weapons' attack animations, one per stance, and the stand, walk
+	 * and run animations they give their wielder.
+	 */
+	@Test
+	public void testWeaponAnimations() {
+		// the dragon dagger thrusts to stab and lunge, and slashes to slash
+		assertEquals("402,402,390,402", weapon(18, "Dragon dagger", "attack_animations.join(',')"));
+		assertEquals("402,402,390,402", weapon(19, "Dragon dagger(s)", "attack_animations.join(',')"));
+		assertEquals("Slash", weapon(18, "Dragon dagger", "weapon_class.stances[2].name"));
+		assertEquals("412,412,451,412", weapon(20, "Rune dagger", "attack_animations.join(',')"));
+		assertEquals("1665,1665,1665", weapon(5, "Granite maul", "attack_animations.join(',')"));
+		assertEquals("422,423,422", string("Combat::Weapons::UNARMED.attack_animations.join(',')"));
+
+		assertEquals("1832,1660,1661", weapon(4, "Abyssal whip", "movement.then { |m| [m.stand, m.walk, m.run].join(',') }"));
+		assertEquals("2561,2562,2563", weapon(3, "Bronze 2h sword", "movement.then { |m| [m.stand, m.walk, m.run].join(',') }"));
+		assertEquals("1662,1663,1664", weapon(5, "Granite maul", "movement.then { |m| [m.stand, m.walk, m.run].join(',') }"));
+		assertEquals("809,1146,1210", weapon(15, "Staff of air", "movement.then { |m| [m.stand, m.walk, m.run].join(',') }"));
+		assertEquals("809,1146,1210", weapon(21, "Guthans warspear", "movement.then { |m| [m.stand, m.walk, m.run].join(',') }"));
+		assertEquals("2065", weapon(11, "Dharoks greataxe", "movement.stand"));
+		assertEquals("823", weapon(4, "Abyssal whip", "movement.stand_turn"));
+		assertEquals("true", weapon(1, "Rune scimitar", "movement.equals(MovementAnimations::DEFAULT)"));
+		assertEquals("true", string("Combat::Weapons::UNARMED.movement.equals(MovementAnimations::DEFAULT)"));
+
+		assertEquals("raised", string("begin; Combat::Weapons.attack_animations(Combat::Weapons::CLASSES[:dagger], "
+				+ "{ attack_animations: [1] }); 'not raised'; rescue ArgumentError; 'raised'; end"));
 	}
 
 	/**
@@ -228,6 +279,72 @@ public class TestCombatPlugin {
 		assertEquals("true", string("(" + names + ".keys.sort == Combat::Specials::BY_ITEM.keys.sort)"));
 		assertEquals("true", string(names + ".all? { |id, name| "
 				+ "Combat::Weapons.profile(100_000 + id, name).weapon_class.special_bar }"));
+
+		// the abyssal whip: half its energy, then the maximum hit or nothing
+		assertEquals(50, integer("Combat::Specials::BY_ITEM[4151].energy"));
+		assertEquals("all_or_nothing", string("Combat::Specials::BY_ITEM[4151].outcome"));
+		// the dragon scimitar: 10% more accurate, rolled twice
+		assertEquals(1.1, decimal("Combat::Specials::BY_ITEM[4587].accuracy"), 1e-9);
+		assertEquals(2, integer("Combat::Specials::BY_ITEM[4587].accuracy_rolls"));
+		assertEquals("roll", string("Combat::Specials::BY_ITEM[4587].outcome"));
+		assertEquals(1, integer("Combat::Specials::BY_ITEM[1215].accuracy_rolls"));
+	}
+
+	/**
+	 * Tests the all-or-nothing roll: only ever 0 or the maximum, each about
+	 * half the time.
+	 */
+	@Test
+	public void testAllOrNothing() {
+		ruby.runScriptlet("$random = Random.new(1006)");
+		long max = 0;
+		int rolls = 4000;
+		for (int i = 0; i < rolls; i++) {
+			long damage = integer("Combat::Formulas.roll_all_or_nothing(Combat::ALL_OR_NOTHING_CHANCE, 25, $random)");
+			assertTrue(damage == 0 || damage == 25, "damage " + damage);
+			max += damage == 25 ? 1 : 0;
+		}
+		assertEquals(0.5, max / (double) rolls, 0.03);
+	}
+
+	/**
+	 * Tests the specials' rolls through the melee style, between two unarmed
+	 * players: the whip's gives 0 or the maximum hit, both of them, and the
+	 * dragon scimitar's double roll works.
+	 */
+	@Test
+	public void testSpecialRolls() {
+		ruby.runScriptlet("""
+				$a = Player.new(PlayerCredentials.new('attacker', 'pw', 0, 0), Position.new(3222, 3222, 0))
+				$b = Player.new(PlayerCredentials.new('victim', 'pw', 0, 0), Position.new(3223, 3222, 0))
+				$random = Random.new(377)""");
+		long max = integer("Combat::Melee.max_hit($a)");
+		Set<Long> seen = new HashSet<>();
+		for (int i = 0; i < 200; i++) {
+			seen.add(integer("Combat::Melee.roll($a, $b, Combat::Weapons.stance_for($a), "
+					+ "Combat::Specials::BY_ITEM[4151], $random)"));
+			long damage = integer("Combat::Melee.roll($a, $b, Combat::Weapons.stance_for($a), "
+					+ "Combat::Specials::BY_ITEM[4587], $random)");
+			assertTrue(damage >= 0 && damage <= max, "dragon scimitar damage " + damage);
+		}
+		assertEquals(Set.of(0L, max), seen);
+	}
+
+	/**
+	 * Tests the dragon scimitar's effect: its victim stops running and cannot
+	 * run for 17 ticks (10.2 seconds); anything but a player is left alone.
+	 */
+	@Test
+	public void testSeverStopsRunning() {
+		ruby.runScriptlet("""
+				$victim = Player.new(PlayerCredentials.new('victim', 'pw', 0, 0), Position.new(3222, 3222, 0))
+				$victim.run_energy.set_enabled(true)
+				Combat::Specials::SEVER.call(nil, $victim)""");
+		assertEquals("false,true,17", string("[$victim.run_energy.enabled?, $victim.run_energy.disabled?, "
+				+ "$victim.run_energy.disabled_ticks].join(',')"));
+		assertEquals("false", string("$victim.run_energy.set_enabled(true)"));
+		assertEquals(17, integer("Combat::SEVER_NO_RUN_TICKS"));
+		assertNull(ruby.runScriptlet("Combat::Specials::SEVER.call(nil, Object.new)"));
 	}
 
 	/**

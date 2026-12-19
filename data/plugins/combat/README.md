@@ -92,8 +92,10 @@ returning a `Combat::Bonuses`.
 
 **A weapon.** If its name matches a rule in `Weapons::RULES` it already has a
 class. Otherwise add a rule: a name pattern, the class, and any overrides
-(`speed:`, `attack_animation:`, `block_animation:`). Rules are checked in
-order, so put specific names first.
+(`speed:`, `block_animation:`, `movement:` for the stand/walk/run
+animations, and either `attack_animation:` for every stance or
+`attack_animations:` with one per stance in button order, as the dragon
+dagger has). Rules are checked in order, so put specific names first.
 
 **A weapon class.** Add it to `Weapons::CLASSES` with its tab's ids (dump the
 tab with `InterfaceDumper`) and its stances, in button order (config 43's
@@ -101,9 +103,11 @@ value is the index). The test checks the ids.
 
 **A special attack.** Add a `Special` to `Specials::BY_ITEM`: its energy,
 kind (`:attack`, `:instant`, `:shove` or `:self`), animation and graphics,
-accuracy and damage multipliers, number of hits, and optionally a shout and an
-effect (a Proc called with the attacker and the target). The weapon's tab
-must have a special bar.
+accuracy and damage multipliers, how many attack rolls it makes (the best
+counts), its outcome (`:roll`, or `:all_or_nothing` for the maximum hit or
+nothing, as the whip's), number of hits, and optionally a shout and an effect
+(a Proc called with the attacker and the target). The weapon's tab must have
+a special bar.
 
 **An attack style.** Add an `AttackStyle` to `Styles::ALL` and name it in
 the stances that use it.
@@ -143,13 +147,18 @@ Other plugins may call:
   `Combat::Weapons.profile_for(character)`,
   `Combat::Specials.energy(player)` and `set_energy(player, percent)`.
 
+Run energy is not the plugin's: it belongs to the engine
+(`Player#getRunEnergy`, see `org.apollo.game.model.RunEnergy`), which the
+dragon scimitar's special and respawning use.
+
 Everything else is internal and may change between versions.
 
 ## Engine hooks it relies on
 
 Java: `Character#damage`, `#dead?`, `#interact_with`, `#reset_interaction`,
 `#force_chat`, `#play_graphic`, `#get_attribute`/`#set_attribute`, `#action`;
-`World#tick`; `SavedAttributes`; `InventoryAdapter`; the events
+`Player#run_energy`, `#movement_animations=`; `World#tick`;
+`SavedAttributes`; `InventoryAdapter`; the events
 `SetPlayerActionEvent`, `SwitchTabInterfaceEvent`, `SetInterfaceTextEvent`,
 `SetInterfaceItemModelEvent`, `SetInterfaceHiddenEvent` and `ConfigEvent`.
 Ruby (`bootstrap.rb`): `on :login`, `on :player_option`, `on :event`,
@@ -167,11 +176,9 @@ interface, button and config id against the cache. Run it with `./mvnw test`.
 
 - No NPCs, ground items (so no drops on death) or collision (chasing walks in
   a straight line, and Shove can push into walls).
-- No prayers or run energy, so the parts of Sever and Energy Drain that act
-  on them are missing; both keep their accuracy bonus.
+- No prayers yet.
 - Ranged weapons show their tab but cannot attack until 1.0.5. Staffs fight
   in melee; autocasting comes with magic.
-- Weapons do not change the stand and walk animations yet.
 - The combat interfaces and update blocks are only encoded for 317-protocol
   clients.
 - PvP is on everywhere by default (`Combat.pvp_everywhere`), for testing.

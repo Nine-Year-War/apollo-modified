@@ -58,6 +58,14 @@ module Combat
   # How long a stunned character cannot move or attack.
   STUN_TICKS = 3
 
+  # The dragon scimitar's special: how long its victim cannot run. 17 ticks
+  # is 10.2 seconds, the nearest to 10.
+  SEVER_NO_RUN_TICKS = 17
+
+  # The abyssal whip's special: the chance it hits the maximum (otherwise it
+  # hits 0).
+  ALL_OR_NOTHING_CHANCE = 0.5
+
   # The sidebar tab that shows the weapon's combat options.
   COMBAT_TAB = 0
 

@@ -176,6 +176,25 @@ public abstract class Character {
 	}
 
 	/**
+	 * Gets whether this character may take a second step this tick. Called
+	 * by the walking queue, only when there is a second step to take.
+	 * @param runningPath {@code true} if the path being walked is one to run.
+	 * @return {@code true} if it may run.
+	 */
+	boolean mayRun(boolean runningPath) {
+		return runningPath;
+	}
+
+	/**
+	 * Called by the walking queue every tick, after the character has moved
+	 * (or not).
+	 * @param ran {@code true} if it took two steps.
+	 */
+	void moved(boolean ran) {
+
+	}
+
+	/**
 	 * Sets the next directions for this character.
 	 * @param first The first direction.
 	 * @param second The second direction.

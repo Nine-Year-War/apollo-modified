@@ -1,6 +1,7 @@
 # The combat interfaces: the combat tab (weapon, attack style buttons and
 # special attack bar), auto retaliate on the player controls tab, and the
-# bonuses on the equipment tab.
+# bonuses on the equipment tab. The same listener makes players stand, walk
+# and run the way their weapon is held.
 #
 # They are refreshed when a player logs in and whenever their equipment
 # changes, through an inventory listener on the equipment. Buttons arrive as
@@ -30,6 +31,7 @@ module Combat
         if slot == EquipmentConstants::WEAPON
           Specials.set_active(@player, false) if Specials.active?(@player)
           Tabs.refresh_combat_tab(@player)
+          Weapons.apply_movement(@player)
         end
         Tabs.refresh_bonuses(@player)
       end
@@ -37,6 +39,7 @@ module Combat
       def itemsUpdated(inventory)
         Tabs.refresh_combat_tab(@player)
         Tabs.refresh_bonuses(@player)
+        Weapons.apply_movement(@player)
       end
     end
 
@@ -45,6 +48,7 @@ module Combat
     def refresh_all(player)
       refresh_combat_tab(player)
       refresh_bonuses(player)
+      Weapons.apply_movement(player)
       player.send ConfigEvent.new(Configs::AUTO_RETALIATE, Combat.auto_retaliate?(player) ? 0 : 1)
     end
 

@@ -1,6 +1,9 @@
 # Combat commands: shortcuts for players, testing aids for admins. The combat
 # tab and the player controls tab do the same as ::style and ::retaliate.
 
+require 'java'
+java_import 'org.apollo.game.model.RunEnergy'
+
 on :command, :style do |player, command|
   stances = Combat::Weapons.profile_for(player).weapon_class.stances
   name = command.arguments.first&.downcase
@@ -51,5 +54,6 @@ end
 on :command, :heal, RIGHTS_ADMIN do |player, command|
   Combat.restore_stats(player)
   Combat::Specials.set_energy(player, Combat::SPECIAL_ENERGY_MAX)
-  player.send_message 'Your stats and special attack energy have been restored.'
+  player.run_energy.energy = RunEnergy::MAXIMUM
+  player.send_message 'Your stats, special attack and run energy have been restored.'
 end

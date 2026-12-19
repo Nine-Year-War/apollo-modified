@@ -2,6 +2,7 @@ package org.apollo.game.sync.block;
 
 import org.apollo.game.model.Appearance;
 import org.apollo.game.model.Inventory;
+import org.apollo.game.model.MovementAnimations;
 
 /**
  * The appearance {@link SynchronizationBlock}.
@@ -37,6 +38,11 @@ public final class AppearanceBlock extends SynchronizationBlock {
 	private final Inventory equipment;
 
 	/**
+	 * The player's movement animations.
+	 */
+	private final MovementAnimations movementAnimations;
+
+	/**
 	 * Creates the appearance block.
 	 * @param name The player's name.
 	 * @param appearance The appearance.
@@ -44,12 +50,14 @@ public final class AppearanceBlock extends SynchronizationBlock {
 	 * @param skill The player's skill, or 0 if showing the combat level.
 	 * @param equipment The player's equipment.
 	 */
-	AppearanceBlock(long name, Appearance appearance, int combat, int skill, Inventory equipment) {
+	AppearanceBlock(long name, Appearance appearance, int combat, int skill, Inventory equipment,
+			MovementAnimations movementAnimations) {
 		this.name = name;
 		this.appearance = appearance;
 		this.combat = combat;
 		this.skill = skill;
 		this.equipment = equipment.clone();
+		this.movementAnimations = movementAnimations;
 	}
 
 	/**
@@ -90,6 +98,14 @@ public final class AppearanceBlock extends SynchronizationBlock {
 	 */
 	public Inventory getEquipment() {
 		return equipment;
+	}
+
+	/**
+	 * Gets the player's movement animations.
+	 * @return The movement animations.
+	 */
+	public MovementAnimations getMovementAnimations() {
+		return movementAnimations;
 	}
 
 }

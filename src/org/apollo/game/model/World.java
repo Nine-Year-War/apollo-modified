@@ -1,9 +1,13 @@
 package org.apollo.game.model;
 
 import java.io.BufferedInputStream;
+import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -17,6 +21,7 @@ import org.apollo.fs.parser.ItemDefinitionParser;
 import org.apollo.game.command.CommandDispatcher;
 import org.apollo.game.model.def.EquipmentDefinition;
 import org.apollo.game.model.def.ItemDefinition;
+import org.apollo.game.model.def.ItemWeights;
 import org.apollo.game.scheduling.ScheduledTask;
 import org.apollo.game.scheduling.Scheduler;
 import org.apollo.io.EquipmentDefinitionParser;
@@ -145,6 +150,14 @@ public final class World {
 			EquipmentDefinition.init(equipDefs);
 		}
 		logger.info("Done (loaded " + nonNull + " equipment definitions).");
+
+		File weightFile = new File("data/item-weights.txt");
+		if (weightFile.exists()) {
+			logger.info("Loading item weights...");
+			try (Reader reader = new FileReader(weightFile, StandardCharsets.UTF_8)) {
+				logger.info("Done (loaded " + ItemWeights.load(reader) + " item weights).");
+			}
+		}
 
 		this.pluginManager = mgr; // TODO move!!
 	}

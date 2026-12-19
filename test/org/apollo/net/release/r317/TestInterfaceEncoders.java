@@ -8,13 +8,15 @@ import org.apollo.game.event.impl.ConfigEvent;
 import org.apollo.game.event.impl.SetInterfaceHiddenEvent;
 import org.apollo.game.event.impl.SetInterfaceItemModelEvent;
 import org.apollo.game.event.impl.SetInterfaceTextEvent;
+import org.apollo.game.event.impl.UpdateRunEnergyEvent;
+import org.apollo.game.event.impl.UpdateWeightEvent;
 import org.apollo.net.codec.game.GamePacket;
 import org.apollo.net.meta.PacketType;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests the 317 encoders the combat interfaces use, byte for byte against how
- * the 317 client reads each packet.
+ * Tests the 317 encoders the combat interfaces and the player controls tab
+ * use, byte for byte against how the 317 client reads each packet.
  */
 public class TestInterfaceEncoders {
 
@@ -90,6 +92,28 @@ public class TestInterfaceEncoders {
 				.encode(new SetInterfaceItemModelEvent(2424, 4587, 200));
 		assertEquals(246, packet.getOpcode());
 		assertArrayEquals(new byte[] { 0x78, 0x09, 0, (byte) 200, 0x11, (byte) 0xEB }, payload(packet));
+	}
+
+	/**
+	 * Tests the run energy packet (110): an unsigned byte of percent.
+	 */
+	@Test
+	public void testRunEnergy() {
+		GamePacket packet = new UpdateRunEnergyEventEncoder().encode(new UpdateRunEnergyEvent(100));
+		assertEquals(110, packet.getOpcode());
+		assertEquals(PacketType.FIXED, packet.getType());
+		assertArrayEquals(new byte[] { 100 }, payload(packet));
+	}
+
+	/**
+	 * Tests the weight packet (240): a signed big endian short of kilograms.
+	 */
+	@Test
+	public void testWeight() {
+		GamePacket packet = new UpdateWeightEventEncoder().encode(new UpdateWeightEvent(300));
+		assertEquals(240, packet.getOpcode());
+		assertArrayEquals(new byte[] { 1, 44 }, payload(packet));
+		assertArrayEquals(new byte[] { -1, -4 }, payload(new UpdateWeightEventEncoder().encode(new UpdateWeightEvent(-4))));
 	}
 
 }

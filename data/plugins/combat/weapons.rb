@@ -11,11 +11,16 @@
 # does differently (speed, animations, a special attack). Profiles come from
 # RULES, matched against the item's name in order; the first match wins.
 #
+# A weapon also sets how its wielder stands, walks and runs: a whip or a 2h
+# sword is held differently. Those animations, like the attack and block
+# ones, follow 2006Scape's MeleeData (GPL-3.0).
+#
 # Interface, button and layer ids are from the 377 cache: see
 # org.apollo.tools.InterfaceDumper.
 
 require 'java'
 java_import 'org.apollo.game.model.EquipmentConstants'
+java_import 'org.apollo.game.model.MovementAnimations'
 java_import 'org.apollo.game.model.def.ItemDefinition'
 
 module Combat
@@ -29,21 +34,36 @@ module Combat
   # A kind of weapon. combat_style is :melee or :ranged; special_bar and
   # special_button are nil for tabs without a special attack bar.
   WeaponClass = Data.define(:name, :interface, :name_text, :model, :special_bar, :special_button,
-                            :speed, :block_animation, :combat_style, :stances)
+                            :speed, :block_animation, :movement, :combat_style, :stances)
 
-  # How a particular item fights: its class, and its own speed, animations
-  # (nil: the stance's) and special attack (nil: none, see specials.rb).
-  WeaponProfile = Data.define(:item_id, :name, :weapon_class, :speed, :attack_animation, :block_animation)
+  # How a particular item fights: its class, and its own speed and
+  # animations. attack_animations has one animation per stance, in the order
+  # of the tab's buttons. Its special attack, if any, is in specials.rb.
+  WeaponProfile = Data.define(:item_id, :name, :weapon_class, :speed, :attack_animations, :block_animation,
+                              :movement) do
+    # The animation of an attack with the stance at an index on the tab.
+    def attack_animation(index)
+      attack_animations[index]
+    end
+  end
 
   module Weapons
     def self.stance(name, button, attack_type, style_name, animation)
       Stance.new(name:, button:, attack_type:, style_name:, animation:)
     end
 
+    # Stand, walk and run animations (the turning ones stay the default).
+    def self.movement(stand, walk, run)
+      MovementAnimations.of(stand, walk, run)
+    end
+
+    DEFAULT_MOVEMENT = MovementAnimations::DEFAULT
+    POLEARM_MOVEMENT = movement(809, 1146, 1210) # staves, halberds, Guthan's warspear
+
     def self.melee(name, interface:, name_text:, model:, special_bar:, special_button:, speed:, stances:,
-                   block_animation: 404)
+                   block_animation: 404, movement: DEFAULT_MOVEMENT)
       WeaponClass.new(name:, interface:, name_text:, model:, special_bar:, special_button:, speed:,
-                      block_animation:, combat_style: :melee, stances: stances.freeze)
+                      block_animation:, movement:, combat_style: :melee, stances: stances.freeze)
     end
 
     def self.ranged(name, interface:, name_text:, model:, special_bar:, special_button:, speed:, animation:, buttons:)
@@ -52,7 +72,8 @@ module Combat
                  stance('Rapid', rapid, :ranged, 'rapid', animation),
                  stance('Longrange', longrange, :ranged, 'longrange', animation)]
       WeaponClass.new(name:, interface:, name_text:, model:, special_bar:, special_button:, speed:,
-                      block_animation: 404, combat_style: :ranged, stances: stances.freeze)
+                      block_animation: 404, movement: DEFAULT_MOVEMENT, combat_style: :ranged,
+                      stances: stances.freeze)
     end
 
     # Tabs shared by several classes are listed once and reused.
@@ -100,7 +121,7 @@ module Combat
       axe: melee('Axe', **axe_tab, speed: 5, stances: axe_stances),
       battleaxe: melee('Battleaxe', **axe_tab, speed: 6, stances: axe_stances),
       two_handed: melee('2h sword', interface: 4705, name_text: 4708, model: 4706, special_bar: 7699,
-                        special_button: 7687, speed: 7, stances: [
+                        special_button: 7687, speed: 7, movement: movement(2561, 2562, 2563), stances: [
                           stance('Chop', 4711, :slash, 'accurate', 407), stance('Slash', 4714, :slash, 'aggressive', 407),
                           stance('Smash', 4713, :crush, 'aggressive', 406), stance('Block', 4712, :slash, 'defensive', 407),
                         ]),
@@ -110,7 +131,7 @@ module Combat
                      stance('Pound', 4687, :crush, 'controlled', 401), stance('Block', 4686, :stab, 'defensive', 412),
                    ]),
       halberd: melee('Halberd', interface: 8460, name_text: 8463, model: 8461, special_bar: 8493, special_button: 8481,
-                     speed: 7, stances: [
+                     speed: 7, movement: POLEARM_MOVEMENT, stances: [
                        stance('Jab', 8466, :stab, 'controlled', 412), stance('Swipe', 8468, :slash, 'aggressive', 440),
                        stance('Fend', 8467, :stab, 'defensive', 412),
                      ]),
@@ -120,13 +141,13 @@ module Combat
                        stance('Smash', 5578, :crush, 'aggressive', 400), stance('Block', 5577, :stab, 'defensive', 401),
                      ]),
       whip: melee('Whip', interface: 12290, name_text: 12293, model: 12291, special_bar: 12323, special_button: 12311,
-                  speed: 4, block_animation: 1659, stances: [
+                  speed: 4, block_animation: 1659, movement: movement(1832, 1660, 1661), stances: [
                     stance('Flick', 12298, :slash, 'accurate', 1658), stance('Lash', 12297, :slash, 'controlled', 1658),
                     stance('Deflect', 12296, :slash, 'defensive', 1658),
                   ]),
       # melee with a staff; autocasting (the tab's spell slot) comes with magic in 1.0.5
       staff: melee('Staff', interface: 328, name_text: 331, model: 329, special_bar: 18566, special_button: 18560,
-                   speed: 5, block_animation: 420, stances: [
+                   speed: 5, block_animation: 420, movement: POLEARM_MOVEMENT, stances: [
                      stance('Bash', 336, :crush, 'accurate', 406), stance('Pound', 335, :crush, 'aggressive', 406),
                      stance('Focus', 334, :crush, 'defensive', 406),
                    ]),
@@ -145,6 +166,10 @@ module Combat
 
     # Which class an item belongs to, by its lower case name, and anything it
     # does differently. Checked in order: put specific names first.
+    #
+    # Overrides: speed, block_animation, movement, and either
+    # attack_animation (every stance) or attack_animations (one per stance,
+    # in button order).
     Rule = Data.define(:pattern, :weapon_class, :overrides)
 
     def self.rule(pattern, weapon_class, **overrides)
@@ -153,19 +178,23 @@ module Combat
 
     RULES = [
       rule(/\Aabyssal whip\z/, :whip),
-      rule(/\Agranite maul\z/, :warhammer, speed: 7, attack_animation: 1665, block_animation: 1666),
-      rule(/\Atzhaar-ket-om\z/, :warhammer, speed: 7, attack_animation: 2661),
+      rule(/\Agranite maul\z/, :warhammer, speed: 7, attack_animation: 1665, block_animation: 1666,
+                                         movement: movement(1662, 1663, 1664)),
+      rule(/\Atzhaar-ket-om\z/, :warhammer, speed: 7, attack_animation: 2661, movement: movement(2065, 2064, 1664)),
+      # stab and lunge thrust, slash slashes
+      rule(/\Adragon dagger/, :dagger, attack_animations: [402, 402, 390, 402]),
       rule(/\Atzhaar-ket-em\z/, :mace),
       rule(/\Atoktz-xil-ak\z/, :sword),
       rule(/\Atoktz-xil-ek\z/, :dagger),
       rule(/\Atoktz-mej-tal\z/, :staff, speed: 6),
       rule(/\Atoktz-xil-ul\z/, :thrown),
-      rule(/\Adharoks (greataxe|axe)/, :battleaxe, speed: 7, attack_animation: 2067),
-      rule(/\Averacs flail/, :mace, attack_animation: 2062, block_animation: 2063),
+      rule(/\Adharoks (greataxe|axe)/, :battleaxe, speed: 7, attack_animation: 2067,
+                                                movement: movement(2065, 1663, 1664)),
+      rule(/\Averacs flail/, :mace, attack_animation: 2062, block_animation: 2063, movement: movement(1832, 1830, 1831)),
       rule(/\Atorags hammer/, :warhammer, speed: 5, attack_animation: 2068),
-      rule(/\Aguthans (warspear|spear)/, :spear, attack_animation: 2080),
+      rule(/\Aguthans (warspear|spear)/, :spear, attack_animation: 2080, movement: POLEARM_MOVEMENT),
       rule(/\Aahrims staff/, :staff, speed: 6),
-      rule(/\Akarils (crossbow|x-bow)/, :crossbow, speed: 4, attack_animation: 2075),
+      rule(/\Akarils (crossbow|x-bow)/, :crossbow, speed: 4, attack_animation: 2075, movement: movement(2074, 2076, 2077)),
       rule(/2h sword\z/, :two_handed),
       rule(/halberd\z/, :halberd),
       rule(/\Ascythe\z/, :scythe),
@@ -190,7 +219,8 @@ module Combat
     DEFAULT_CLASS = :scimitar
 
     UNARMED = WeaponProfile.new(item_id: nil, name: 'Unarmed', weapon_class: CLASSES.fetch(:unarmed), speed: 4,
-                                attack_animation: nil, block_animation: 424)
+                                attack_animations: CLASSES.fetch(:unarmed).stances.map(&:animation).freeze,
+                                block_animation: 424, movement: DEFAULT_MOVEMENT)
 
     @profiles = {}
 
@@ -205,9 +235,23 @@ module Combat
         overrides = rule ? rule.overrides : {}
         WeaponProfile.new(item_id: item_id, name: name, weapon_class: weapon_class,
                           speed: overrides.fetch(:speed, weapon_class.speed),
-                          attack_animation: overrides[:attack_animation],
-                          block_animation: overrides.fetch(:block_animation, weapon_class.block_animation))
+                          attack_animations: attack_animations(weapon_class, overrides),
+                          block_animation: overrides.fetch(:block_animation, weapon_class.block_animation),
+                          movement: overrides.fetch(:movement, weapon_class.movement))
       end
+    end
+
+    # One attack animation per stance: the rule's, or the class's.
+    def attack_animations(weapon_class, overrides)
+      stances = weapon_class.stances
+      animations = overrides[:attack_animations] || Array.new(stances.size) do |index|
+        overrides.fetch(:attack_animation, stances[index].animation)
+      end
+      unless animations.size == stances.size
+        raise ArgumentError, "#{weapon_class.name} has #{stances.size} stances, not #{animations.size} animations"
+      end
+
+      animations.freeze
     end
 
     # The profile of the weapon a character wields.
@@ -228,6 +272,16 @@ module Combat
     # The stance a character fights with.
     def stance_for(character)
       profile_for(character).weapon_class.stances[stance_index(character)]
+    end
+
+    # The animation a character attacks with: its weapon's, for its stance.
+    def attack_animation_for(character)
+      profile_for(character).attack_animation(stance_index(character))
+    end
+
+    # Makes a player stand, walk and run the way their weapon is held.
+    def apply_movement(player)
+      player.movement_animations = profile_for(player).movement
     end
 
     def choose_stance(character, index)

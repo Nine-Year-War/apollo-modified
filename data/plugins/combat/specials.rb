@@ -14,6 +14,17 @@
 #   :self     - happens at once, without a target: an effect on the wielder,
 #               such as a stat boost (the dragon battleaxe)
 #
+# How an :attack lands:
+#
+#   accuracy       - multiplies the attack roll
+#   accuracy_rolls - how many attack rolls are made against the one defence
+#                    roll; the highest counts (the dragon scimitar makes 2)
+#   damage         - multiplies the maximum hit
+#   outcome        - :roll, the usual accuracy and damage rolls, or
+#                    :all_or_nothing, the maximum hit with
+#                    ALL_OR_NOTHING_CHANCE, otherwise 0, whatever the
+#                    accuracy (the abyssal whip)
+#
 # Energy is a percentage. It comes back SPECIAL_RESTORE_AMOUNT at a time (see
 # recovery.rb), is saved with the player, and refills on death.
 #
@@ -24,14 +35,16 @@ require 'java'
 java_import 'org.apollo.game.event.impl.ConfigEvent'
 java_import 'org.apollo.game.model.Animation'
 java_import 'org.apollo.game.model.Graphic'
+java_import 'org.apollo.game.model.Player'
 java_import 'org.apollo.game.model.Skill'
 
 module Combat
   Special = Data.define(:name, :energy, :kind, :animation, :graphic, :target_graphic,
-                        :accuracy, :damage, :hits, :shout, :effect) do
+                        :accuracy, :accuracy_rolls, :damage, :outcome, :hits, :shout, :effect) do
     def self.of(name:, energy:, animation:, kind: :attack, graphic: nil, target_graphic: nil, accuracy: 1.0,
-                damage: 1.0, hits: 1, shout: nil, effect: nil)
-      new(name:, energy:, kind:, animation:, graphic:, target_graphic:, accuracy:, damage:, hits:, shout:, effect:)
+                accuracy_rolls: 1, damage: 1.0, outcome: :roll, hits: 1, shout: nil, effect: nil)
+      new(name:, energy:, kind:, animation:, graphic:, target_graphic:, accuracy:, accuracy_rolls:, damage:,
+          outcome:, hits:, shout:, effect:)
     end
 
     # Whether switching it on performs it straight away, rather than arming
@@ -59,6 +72,18 @@ module Combat
       Specials.set_level(attacker, Skill::STRENGTH, strength.maximum_level + 10 + drained / 4)
     end
 
+    # Sever: the victim stops running and cannot run again for
+    # SEVER_NO_RUN_TICKS (see org.apollo.game.model.RunEnergy). Only players
+    # run on their own; a victim already dying is left alone.
+    SEVERED_MESSAGE = "You've been injured and can't run!"
+
+    SEVER = lambda do |_attacker, target|
+      next unless target.is_a?(Player) and not Combat.dying?(target)
+
+      target.run_energy.disable(SEVER_NO_RUN_TICKS)
+      target.send_message SEVERED_MESSAGE
+    end
+
     # Sanctity: boosts Defence by 8.
     SANCTITY = lambda do |attacker, _target|
       defence = attacker.skill_set.get_skill(Skill::DEFENCE)
@@ -75,10 +100,11 @@ module Combat
       1305 => Special.of(name: 'Cleave', energy: 25, animation: 1058, graphic: [248, SPOT_HEIGHT], damage: 1.25),
       1434 => Special.of(name: 'Shatter', energy: 25, animation: 1060, graphic: [251, SPOT_HEIGHT],
                          accuracy: 1.25, damage: 1.5),
-      4587 => Special.of(name: 'Sever', energy: 55, animation: 1872, graphic: [347, SPOT_HEIGHT], accuracy: 1.25),
+      4587 => Special.of(name: 'Sever', energy: 55, animation: 1872, graphic: [347, SPOT_HEIGHT], accuracy: 1.1,
+                         accuracy_rolls: 2, effect: SEVER),
       3204 => Special.of(name: 'Sweep', energy: 30, animation: 1203, graphic: [282, SPOT_HEIGHT], damage: 1.1),
       4151 => Special.of(name: 'Energy Drain', energy: 50, animation: 1658, target_graphic: [341, SPOT_HEIGHT],
-                         accuracy: 1.25),
+                         outcome: :all_or_nothing),
       4153 => Special.of(name: 'Quick Smash', energy: 50, kind: :instant, animation: 1667,
                          graphic: [340, SPOT_HEIGHT]),
       1249 => DRAGON_SPEAR, 1263 => DRAGON_SPEAR, 3176 => DRAGON_SPEAR, 5716 => DRAGON_SPEAR, 5730 => DRAGON_SPEAR,

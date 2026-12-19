@@ -2,6 +2,8 @@
 
 require 'java'
 java_import 'org.apollo.game.model.Animation'
+java_import 'org.apollo.game.model.Player'
+java_import 'org.apollo.game.model.RunEnergy'
 java_import 'org.apollo.game.model.Skill'
 java_import 'org.apollo.game.scheduling.ScheduledTask'
 
@@ -52,13 +54,14 @@ module Combat
     end
   end
 
-  # Restores a character's stats and special energy, ends its fight and moves
-  # it to the respawn point.
+  # Restores a character's stats, special and run energy, ends its fight and
+  # moves it to the respawn point.
   def self.respawn(character)
     restore_stats(character)
     State.clear_fight(character)
     Specials.set_energy(character, SPECIAL_ENERGY_MAX)
     Specials.set_active(character, false)
+    character.run_energy.energy = RunEnergy::MAXIMUM if character.is_a?(Player)
     character.stop_animation
     character.teleport RESPAWN_POSITION
   end

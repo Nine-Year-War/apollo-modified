@@ -65,7 +65,8 @@ public final class WalkingQueue {
 	private Deque<Point> oldPoints = new ArrayDeque<Point>();
 
 	/**
-	 * Flag indicating if this queue (only) should be ran.
+	 * Flag indicating if this queue (only) should be ran: the path was
+	 * ctrl-clicked. The character decides whether it can.
 	 */
 	private boolean runningQueue;
 
@@ -91,17 +92,16 @@ public final class WalkingQueue {
 			first = next.direction;
 			position = next.position;
 
-			if (runningQueue /* or run toggled AND enough energy */) {
+			if (!points.isEmpty() && character.mayRun(runningQueue)) {
 				next = points.poll();
-				if (next != null) {
-					second = next.direction;
-					position = next.position;
-				}
+				second = next.direction;
+				position = next.position;
 			}
 		}
 
 		character.setDirections(first, second);
 		character.setPosition(position);
+		character.moved(second != Direction.NONE);
 	}
 
 	/**
@@ -140,7 +140,7 @@ public final class WalkingQueue {
 			Position oldPosition = oldPoint.position;
 
 			deltaX = oldPosition.getX() - serverPosition.getX();
-			deltaY = oldPosition.getX() - serverPosition.getY();
+			deltaY = oldPosition.getY() - serverPosition.getY();
 
 			travelBackQueue.add(oldPosition);
 

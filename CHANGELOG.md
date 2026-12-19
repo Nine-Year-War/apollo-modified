@@ -44,6 +44,35 @@ the 377 cache and are checked against it by the tests.
 - Ranged weapons show their tab but cannot attack until ranged combat in
   1.0.5.
 
+### Running
+
+- **Run energy and the run button.** The Walk and Run buttons on the player
+  controls tab work, and so does ctrl-clicking a path to run it. Running
+  moves two tiles a tick and costs 0.67% energy a tick, up to 1.34% when
+  carrying 64 kg or more; not running gives back 0.08% a tick, plus 0.01% for
+  every 6 Agility levels. When the energy runs out the button switches
+  itself off. The tab shows the energy and the weight carried. Both the
+  energy and the button are saved; dying and `::heal` refill the energy.
+- **Item weights.** `data/item-weights.txt` holds the weights of 4,139 items
+  (from osrsbox-db, GPL-3.0, kept only where its ids name the same item as
+  the 377 cache). Worn items count, notes do not, a stack counts once, and
+  boots of lightness weigh -4.5 kg when worn.
+- **Weapons change how players stand, walk and run.** A whip, 2h sword,
+  staff, halberd, granite maul and the Barrows weapons have their own stand,
+  walk and run animations, which every player sees.
+
+### Melee changes
+
+- **The dragon dagger** stabs and lunges with animation 402 and slashes with
+  390, instead of the plain dagger's 412 and 451.
+- **The abyssal whip's special** uses 50% energy and hits either the maximum
+  hit or 0, each half the time, whatever the accuracy.
+- **The dragon scimitar's special** is 10% more accurate and rolls its
+  accuracy twice, keeping the better roll. Its victim stops running and
+  cannot run for 17 ticks (10.2 seconds): the run button switches off and is
+  set back to walk if clicked, and ctrl-clicked paths are walked.
+- The obsidian shield (TokTz-Ket-Xil) blocks with the shield animation.
+
 ### Engine
 
 - New client events for the 317 protocol: `ConfigEvent` (packets 36 and 87),
@@ -51,6 +80,13 @@ the 377 cache and are checked against it by the tests.
   317 encoder for `SetInterfaceTextEvent` (126). The 377 protocol does not
   encode them yet.
 - `Character#forceChat`, the forced chat update block (mask 0x4), for shouts.
+- `UpdateRunEnergyEvent` (packet 110) and `UpdateWeightEvent` (240) for the
+  317 protocol, `RunEnergy`, `MovementAnimations` in the appearance block
+  (both protocols), and a walking queue that asks the character whether it
+  may run.
+- **The walking queue reconnects client and server paths properly.** Apollo
+  compared an old step's x with the player's y when the two disagreed, so
+  the fallback rarely worked.
 - **Wielding a two-handed weapon without a shield** no longer throws in the
   equip handler (an Apollo bug the granite maul exposed: the weapon was
   wielded, but the error was logged and the handler cut short).

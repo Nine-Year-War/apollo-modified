@@ -1,0 +1,4150 @@
+# Item weights, in kilograms, which make run energy drain faster (see
+# org.apollo.game.model.RunEnergy). Columns are separated by tabs:
+#
+#   id    carried    worn (- when the same)    name
+#
+# Items not listed, notes among them, weigh nothing.
+#
+# The weights come from osrsbox-db (https://github.com/osrsbox/osrsbox-db,
+# GPL-3.0), which records the 2007 game's item data. Its ids match the 377
+# cache's for the items listed here: an item is only listed when its name
+# there names the same item as the cache's does. Edit freely.
+0	16	-	Dwarf remains
+1	0.453	-	Tool kit
+3	0.028	-	Nulodion's notes
+4	4.535	-	Ammo mould
+5	0.51	-	Instruction manual
+6	10	-	Cannon base
+8	0.907	-	Cannon stand
+10	15	-	Cannon barrels
+12	5	-	Cannon furnace
+15	0.028	-	Holy table napkin
+16	0.005	-	Magic whistle
+17	0.028	-	Grail bell
+18	0.005	-	Magic gold feather
+19	0.085	-	Holy grail
+20	1	-	Cog
+21	1	-	Cog
+22	1	-	Cog
+23	1	-	Cog
+24	0.141	-	Rat poison
+26	0.085	-	Fishing trophy
+27	0.006	-	Fishing pass
+28	0.028	-	Insect repellent
+30	2.5	-	Bucket of wax
+32	0.028	-	Lit black candle
+33	0.028	-	Lit candle
+35	2.267	-	Excalibur
+36	0.028	-	Candle
+38	0.028	-	Black candle
+48	1.332	-	Longbow (u)
+50	0.992	-	Shortbow (u)
+54	0.992	-	Oak shortbow (u)
+56	1.332	-	Oak longbow (u)
+58	1.332	-	Willow longbow (u)
+60	0.992	-	Willow shortbow (u)
+62	1.332	-	Maple longbow (u)
+64	0.992	-	Maple shortbow (u)
+66	1.332	-	Yew longbow (u)
+68	0.992	-	Yew shortbow (u)
+70	1.332	-	Magic longbow (u)
+72	0.992	-	Magic shortbow (u)
+74	2.721	-	Khazard helmet
+75	0.566	-	Khazard armour
+76	0.01	-	Khazard cell keys
+77	0.113	-	Khali brew
+83	0.056	-	Lever
+84	1.814	-	Staff of armadyl
+85	0.01	-	Shiny key
+86	0.01	-	Pendant of lucien
+87	0.01	-	Armadyl pendant
+88	0.3	-4.5	Boots of lightness
+89	-4.5	-4.5	Boots of lightness
+90	0.907	-	Child's blanket
+91	0.056	-	Unfinished potion
+93	0.056	-	Unfinished potion
+95	0.056	-	Unfinished potion
+97	0.056	-	Unfinished potion
+99	0.056	-	Unfinished potion
+101	0.056	-	Unfinished potion
+103	0.056	-	Unfinished potion
+105	0.056	-	Unfinished potion
+107	0.056	-	Unfinished potion
+109	0.056	-	Unfinished potion
+111	0.056	-	Unfinished potion
+113	0.035	-	Strength potion(4)
+115	0.03	-	Strength potion(3)
+117	0.025	-	Strength potion(2)
+119	0.02	-	Strength potion(1)
+121	0.03	-	Attack potion(3)
+123	0.025	-	Attack potion(2)
+125	0.02	-	Attack potion(1)
+127	0.03	-	Restore potion(3)
+129	0.025	-	Restore potion(2)
+131	0.02	-	Restore potion(1)
+133	0.03	-	Defence potion(3)
+135	0.025	-	Defence potion(2)
+137	0.02	-	Defence potion(1)
+139	0.03	-	Prayer potion(3)
+141	0.025	-	Prayer potion(2)
+143	0.02	-	Prayer potion(1)
+145	0.03	-	Super attack(3)
+147	0.025	-	Super attack(2)
+149	0.02	-	Super attack(1)
+151	0.03	-	Fishing potion(3)
+153	0.025	-	Fishing potion(2)
+155	0.02	-	Fishing potion(1)
+157	0.03	-	Super strength(3)
+159	0.025	-	Super strength(2)
+161	0.02	-	Super strength(1)
+163	0.03	-	Super defence(3)
+165	0.025	-	Super defence(2)
+167	0.02	-	Super defence(1)
+169	0.03	-	Ranging potion(3)
+171	0.025	-	Ranging potion(2)
+173	0.02	-	Ranging potion(1)
+175	0.03	-	Antipoison(3)
+177	0.025	-	Antipoison(2)
+179	0.02	-	Antipoison(1)
+181	0.03	-	Superantipoison(3)
+183	0.025	-	Superantipoison(2)
+185	0.02	-	Superantipoison(1)
+187	0.025	-	Weapon poison
+189	0.03	-	Zamorak brew(3)
+191	0.025	-	Zamorak brew(2)
+193	0.02	-	Zamorak brew(1)
+195	0.025	-	Potion
+197	0.056	-	Poison chalice
+199	0.007	-	Herb
+201	0.007	-	Herb
+203	0.007	-	Herb
+205	0.007	-	Herb
+207	0.007	-	Herb
+209	0.007	-	Herb
+211	0.007	-	Herb
+213	0.007	-	Herb
+215	0.007	-	Herb
+217	0.007	-	Herb
+219	0.007	-	Herb
+221	0.007	-	Eye of newt
+223	0.007	-	Red spiders' eggs
+225	0.007	-	Limpwurt root
+227	0.02	-	Vial of water
+229	0.015	-	Vial
+231	0.007	-	Snape grass
+233	0.056	-	Pestle and mortar
+235	0.007	-	Unicorn horn dust
+237	0.007	-	Unicorn horn
+239	0.007	-	White berries
+241	0.007	-	Dragon scale dust
+243	0.01	-	Blue dragon scale
+245	0.085	-	Wine of zamorak
+247	0.007	-	Jangerberries
+249	0.007	-	Guam leaf
+251	0.007	-	Marrentill
+253	0.007	-	Tarromin
+255	0.007	-	Harralander
+257	0.007	-	Ranarr weed
+259	0.007	-	Irit leaf
+261	0.007	-	Avantoe
+263	0.007	-	Kwuarm
+265	0.007	-	Cadantine
+267	0.007	-	Dwarf weed
+269	0.007	-	Torstol
+271	0.056	-	Pressure gauge
+272	0.028	-	Fish food
+273	0.02	-	Poison
+274	0.03	-	Poisoned fish food
+275	0.01	-	Key
+276	0.028	-	Rubber tube
+277	0.028	-	Oil can
+278	0.453	-	Cattleprod
+279	2.267	-	Sheep feed
+280	1.36	-	Sheep bones (1)
+281	1.36	-	Sheep bones (2)
+282	1.36	-	Sheep bones (3)
+283	1.36	-	Sheep bones (4)
+284	2.721	-	Plague jacket
+285	2.267	-	Plague trousers
+286	3.628	-	Orange goblin mail
+287	3.628	-	Blue goblin mail
+288	3.628	-	Goblin mail
+290	0.907	-	Research package
+291	0.028	-	Notes
+292	0.51	-	Book on baxtorian
+293	0.01	-	A key
+294	0.01	-	Glarial's pebble
+295	0.01	-	Glarial's amulet
+296	0.141	-	Glarial's urn
+297	0.085	-	Glarial's urn
+298	0.01	-	A key
+300	0.003	-	Rat's tail
+301	0.255	-	Lobster pot
+303	4.535	-	Small fishing net
+305	8.164	-	Big fishing net
+307	1.36	-	Fishing rod
+309	1.36	-	Fly fishing rod
+311	1.36	-	Harpoon
+315	0.1	-	Shrimps
+317	0.12	-	Raw shrimps
+319	0.1	-	Anchovies
+321	0.12	-	Raw anchovies
+323	0.08	-	Burnt fish
+325	0.12	-	Sardine
+327	0.14	-	Raw sardine
+329	0.5	-	Salmon
+331	0.55	-	Raw salmon
+333	0.4	-	Trout
+335	0.45	-	Raw trout
+337	0.5	-	Giant carp
+338	0.55	-	Raw giant carp
+339	0.4	-	Cod
+341	0.45	-	Raw cod
+343	0.35	-	Burnt fish
+345	0.55	-	Raw herring
+347	0.5	-	Herring
+349	0.55	-	Raw pike
+351	0.5	-	Pike
+353	0.35	-	Raw mackerel
+355	0.3	-	Mackerel
+357	0.3	-	Burnt fish
+359	0.45	-	Raw tuna
+361	0.4	-	Tuna
+363	0.4	-	Raw bass
+365	0.35	-	Bass
+367	0.3	-	Burnt fish
+369	0.3	-	Burnt fish
+371	0.5	-	Raw swordfish
+373	0.45	-	Swordfish
+375	0.4	-	Burnt swordfish
+377	0.4	-	Raw lobster
+379	0.35	-	Lobster
+381	0.3	-	Burnt lobster
+383	0.7	-	Raw shark
+385	0.65	-	Shark
+387	0.6	-	Burnt shark
+389	0.45	-	Raw manta ray
+391	0.4	-	Manta ray
+393	0.35	-	Burnt manta ray
+395	0.4	-	Raw sea turtle
+397	0.35	-	Sea turtle
+399	0.32	-	Burnt sea turtle
+401	0.2	-	Seaweed
+403	0.25	-	Edible seaweed
+405	5	-	Casket
+407	0.1	-	Oyster
+409	0.08	-	Empty oyster
+411	0.002	-	Oyster pearl
+413	0.004	-	Oyster pearls
+415	0.03	-	Ethenea
+416	0.03	-	Liquid honey
+417	0.03	-	Sulphuric broline
+418	0.05	-	Plague sample
+419	0.01	-	Touch paper
+420	0.02	-	Distillator
+421	0.01	-	Lathas' amulet
+422	0.05	-	Bird feed
+423	0.01	-	Key
+424	2	-	Pigeon cage
+425	0.5	-	Pigeon cage
+426	1.814	-	Priest gown
+428	1.814	-	Priest gown
+430	1.814	-	Doctors' gown
+431	0.907	-	Karamjan rum
+432	0.01	-	Chest key
+433	0.02	-	Pirate message
+434	1	-	Clay
+436	2.267	-	Copper ore
+438	2.267	-	Tin ore
+440	2.267	-	Iron ore
+442	2.267	-	Silver ore
+444	2.267	-	Gold ore
+446	2.267	-	'perfect' gold ore
+447	1.814	-	Mithril ore
+449	2.721	-	Adamantite ore
+451	2.267	-	Runite ore
+453	2.267	-	Coal
+455	0.014	-	Barcrawl card
+456	0.15	-	Scorpion cage
+457	0.175	-	Scorpion cage
+458	0.2	-	Scorpion cage
+459	0.2	-	Scorpion cage
+460	0.175	-	Scorpion cage
+461	0.2	-	Scorpion cage
+462	0.175	-	Scorpion cage
+463	0.225	-	Scorpion cage
+464	0.085	-	Strange fruit
+466	0.1	-	Pickaxe handle
+468	1.814	-	Broken pickaxe
+470	1.814	-	Broken pickaxe
+472	1.814	-	Broken pickaxe
+474	1.814	-	Broken pickaxe
+476	1.814	-	Broken pickaxe
+478	1.814	-	Broken pickaxe
+480	1.814	-	Bronze pick head
+482	1.814	-	Iron pick head
+484	1.814	-	Steel pick head
+486	1.814	-	Mithril pick head
+488	1.814	-	Adamant pick head
+490	1.814	-	Rune pick head
+492	0.1	-	Axe handle
+494	0.907	-	Broken axe
+496	0.907	-	Broken axe
+498	0.907	-	Broken axe
+500	0.907	-	Broken axe
+502	0.907	-	Broken axe
+504	0.907	-	Broken axe
+506	0.907	-	Broken axe
+508	0.1	-	Bronze axe head
+510	0.1	-	Iron axe head
+512	0.1	-	Steel axe head
+514	0.1	-	Black axe head
+516	0.1	-	Mithril axe head
+518	0.1	-	Adamant axe head
+520	0.1	-	Rune axe head
+522	0.5	-	Enchanted beef
+523	0.2	-	Enchanted rat
+524	0.5	-	Enchanted bear
+525	0.3	-	Enchanted chicken
+526	0.5	-	Bones
+528	0.5	-	Burnt bones
+530	0.3	-	Bat bones
+532	0.8	-	Big bones
+534	0.8	-	Babydragon bones
+536	1.5	-	Dragon bones
+538	0.907	-	Druid's robe
+540	0.907	-	Druid's robe
+542	0.907	-	Monk's robe
+544	0.907	-	Monk's robe
+546	0.907	-	Shade robe
+548	0.907	-	Shade robe
+550	0.51	-	Newcomer map
+552	0.01	-	Ghostspeak amulet
+553	0.08	-	Skull
+567	0.453	-	Unpowered orb
+569	0.453	-	Fire orb
+571	0.453	-	Water orb
+573	0.453	-	Air orb
+575	0.453	-	Earth orb
+577	0.907	-	Wizard robe
+579	0.453	-	Wizard hat
+581	0.907	-	Black robe
+583	1	-	Bailing bucket
+585	5	-	Bailing bucket
+587	1	-	Orb of protection
+588	2	-	Orbs of protection
+589	0.01	-	Gnome amulet
+590	0.035	-	Tinderbox
+592	0.056	-	Ashes
+594	0.5	-	Torch
+596	0.5	-	Torch
+600	0.003	-	Astrology book
+602	1	-	Lens mould
+603	0.003	-	Lens
+604	0.01	-	Bone shard
+605	0.01	-	Bone key
+606	0.8	-	Stone-plaque
+607	0.02	-	Tattered scroll
+608	0.02	-	Crumpled scroll
+609	0.3	-	Rashiliyia corpse
+610	0.5	-	Zadimus corpse
+611	0.907	-	Locating crystal
+612	0.907	-	Locating crystal
+613	0.907	-	Locating crystal
+614	0.907	-	Locating crystal
+615	0.907	-	Locating crystal
+616	0.01	-	Beads of the dead
+617	0.002	-	Coins
+618	0.001	-	Bone beads
+619	0.004	-	Paramaya ticket
+621	0.004	-	Ship ticket
+623	0.085	-	Sword pommel
+624	0.02	-	Bervirius notes
+625	0.453	-	Wampum belt
+626	0.34	-	Boots
+628	0.34	-	Boots
+630	0.34	-	Boots
+632	0.34	-	Boots
+634	0.34	-	Boots
+636	0.907	-	Robe top
+638	0.907	-	Robe top
+640	0.907	-	Robe top
+642	0.907	-	Robe top
+644	0.907	-	Robe top
+646	0.907	-	Robe bottoms
+648	0.907	-	Robe bottoms
+650	0.907	-	Robe bottoms
+652	0.907	-	Robe bottoms
+654	0.907	-	Robe bottoms
+656	0.453	-	Hat
+658	0.453	-	Hat
+660	0.453	-	Hat
+662	0.453	-	Hat
+664	0.453	-	Hat
+666	1.36	-	Portrait
+667	1.814	-	Blurite sword
+668	2.267	-	Blurite ore
+669	0.056	-	Specimen jar
+670	0.056	-	Specimen brush
+674	0.085	-	Rock sample
+675	0.056	-	Rock pick
+676	0.056	-	Trowel
+677	0.085	-	Panning tray
+678	0.141	-	Panning tray
+679	0.17	-	Panning tray
+681	0.085	-	Zaros talisman
+682	0.02	-	Unstamped letter
+683	0.02	-	Stamped letter
+684	1	-	Belt buckle
+685	0.056	-	Old boot
+686	2.267	-	Rusty sword
+687	0.015	-	Broken arrow
+688	0.001	-	Buttons
+689	1.814	-	Broken staff
+691	0.02	-	Level 1 certificate
+692	0.02	-	Level 2 certificate
+693	0.02	-	Level 3 certificate
+694	0.056	-	Ceramic remains
+695	0.001	-	Old tooth
+696	0.02	-	Invitation letter
+697	7.711	-	Damaged armour
+698	7.711	-	Broken armour
+699	0.8	-	Stone tablet
+700	0.028	-	Chemical powder
+701	0.015	-	Ammonium nitrate
+702	0.025	-	Unidentified liquid
+703	0.025	-	Nitroglycerin
+704	0.008	-	Ground charcoal
+705	0.03	-	Mixed chemicals
+706	0.035	-	Mixed chemicals
+707	0.035	-	Chemical compound
+708	0.01	-	Arcenia root
+709	0.01	-	Chest key
+710	0.5	-	Vase
+711	0.51	-	Book on chemicals
+712	0.15	-	Cup of tea
+714	0.02	-	Radimus notes
+715	0.02	-	Radimus notes
+716	0.02	-	Bull roarer
+717	0.02	-	Scrawled note
+718	0.02	-	A scribbled note
+719	0.02	-	Scrumpled note
+720	0.02	-	Sketch
+721	0.8	-	Gold bowl
+722	0.8	-	Blessed gold bowl
+723	1	-	Golden bowl
+724	1	-	Golden bowl
+725	1	-	Golden bowl
+726	1	-	Golden bowl
+727	0.012	-	Hollow reed
+729	0.51	-	Shamans tome
+730	0.51	-	Book of binding
+731	0.01	-	Enchanted vial
+733	0.002	-	Smashed glass
+737	0.025	-	Snakeweed mixture
+738	0.025	-	Ardrigal mixture
+739	0.025	-	Bravery potion
+740	0.453	-	Blue hat
+741	0.05	-	Chunk of crystal
+742	0.05	-	Hunk of crystal
+743	0.05	-	Lump of crystal
+744	0.15	-	Heart crystal
+745	0.15	-	Heart crystal
+746	0.453	-	Dark dagger
+747	0.453	-	Glowing dagger
+748	0.02	-	Holy force
+749	3	-	Yommi totem
+750	3	-	Gilded totem
+751	0.5	-	Gnomeball
+753	0.007	-	Cadava berries
+755	0.02	-	Message
+756	0.025	-	Cadava potion
+757	0.2	-	Book
+759	0.01	-	Key
+763	2.721	-	Broken shield
+765	2.721	-	Broken shield
+767	3.628	-	Phoenix crossbow
+769	0.02	-	Certificate
+771	2.267	-	Dramen branch
+772	1.814	-	Dramen staff
+773	0.007	-	'perfect' ring
+774	0.01	-	'perfect' necklace
+775	0.226	-	Cooking gauntlets
+776	0.226	-	Goldsmith gauntlet
+777	0.226	-	Chaos gauntlets
+778	0.226	-	Steel gauntlets
+779	1.814	-	Crest part
+780	1.36	-	Crest part
+781	1.36	-	Crest part
+782	4.535	-	Family crest
+783	0.015	-	Bark sample
+784	0.51	-	Translation book
+785	0.51	-	Glough's journal
+786	0.02	-	Hazelmere's scroll
+787	0.02	-	Lumber order
+788	0.01	-	Glough's key
+789	0.02	-	Twigs
+790	0.02	-	Twigs
+791	0.02	-	Twigs
+792	0.02	-	Twigs
+793	0.907	-	Daconia rock
+794	0.02	-	Invasion plans
+795	0.4	-	War ship
+837	8	-	Crossbow
+839	1.814	-	Longbow
+841	1.36	-	Shortbow
+843	1.814	-	Oak shortbow
+845	2.267	-	Oak longbow
+847	1.814	-	Willow longbow
+849	1.36	-	Willow shortbow
+851	1.814	-	Maple longbow
+853	1.36	-	Maple shortbow
+855	1.814	-	Yew longbow
+857	1.36	-	Yew shortbow
+859	1.814	-	Magic longbow
+861	1.36	-	Magic shortbow
+943	0.003	-	Worm
+945	0.907	-	Throwing rope
+946	0.453	-	Knife
+948	3	-	Bear fur
+950	1	-	Silk
+952	1.814	-	Spade
+954	1.36	-	Rope
+956	0.015	-	Flier
+958	3	-	Grey wolf fur
+960	0.8	-	Plank
+962	0.2	-	Christmas cracker
+964	0.08	-	Skull
+966	0.07	-	Tile
+968	1	-	Rock
+970	0.02	-	Papyrus
+973	0.005	-	Charcoal
+975	1.36	-	Machete
+977	0.001	-	Cooking pot
+981	0.453	-	Disk of returning
+983	0.01	-	Brass key
+985	0.005	-	Half of a key
+987	0.005	-	Half of a key
+989	0.01	-	Crystal key
+991	0.01	-	Muddy key
+993	0.01	-	Sinister key
+1005	0.453	-	White apron
+1007	0.453	-	Cape
+1009	0.01	-	Brass necklace
+1011	0.907	-	Blue skirt
+1013	0.907	-	Pink skirt
+1015	0.907	-	Black skirt
+1017	0.453	-	Wizard hat
+1019	0.453	-	Cape
+1021	0.453	-	Cape
+1023	0.453	-	Cape
+1025	0.006	-	Eye patch
+1027	0.453	-	Cape
+1029	0.453	-	Cape
+1031	0.453	-	Cape
+1033	0.907	-	Zamorak robe
+1035	0.907	-	Zamorak robe
+1037	0.226	-	Bunny ears
+1038	0.056	-	Red partyhat
+1040	0.056	-	Yellow partyhat
+1042	0.056	-	Blue partyhat
+1044	0.056	-	Green partyhat
+1046	0.056	-	Purple partyhat
+1048	0.056	-	White partyhat
+1050	0.113	-	Santa hat
+1052	1.814	-	Cape of legends
+1053	0.34	-	Green h'ween mask
+1055	0.34	-	Blue h'ween mask
+1057	0.34	-	Red h'ween mask
+1059	0.226	-	Leather gloves
+1061	0.34	-	Leather boots
+1063	0.226	-	Leather vambraces
+1065	0.283	-	Green d'hide vamb
+1067	9.071	-	Iron platelegs
+1069	9.071	-	Steel platelegs
+1071	7.711	-	Mithril platelegs
+1073	10.432	-	Adamant platelegs
+1075	9.071	-	Bronze platelegs
+1077	9.071	-	Black platelegs
+1079	9.071	-	Rune platelegs
+1081	8.164	-	Iron plateskirt
+1083	8.164	-	Steel plateskirt
+1085	7.257	-	Mithril plateskirt
+1087	8.164	-	Bronze plateskirt
+1089	8.164	-	Black plateskirt
+1091	9.071	-	Adamant plateskirt
+1093	8.164	-	Rune plateskirt
+1095	2.721	-	Leather chaps
+1097	4.535	-	Studded chaps
+1099	5.443	-	Green d'hide chaps
+1101	6.803	-	Iron chainbody
+1103	6.803	-	Bronze chainbody
+1105	6.803	-	Steel chainbody
+1107	6.803	-	Black chainbody
+1109	5.896	-	Mithril chainbody
+1111	7.711	-	Adamant chainbody
+1113	6.803	-	Rune chainbody
+1115	9.979	-	Iron platebody
+1117	9.979	-	Bronze platebody
+1119	9.979	-	Steel platebody
+1121	8.618	-	Mithril platebody
+1123	11.339	-	Adamant platebody
+1125	9.979	-	Black platebody
+1127	9.979	-	Rune platebody
+1129	2.721	-	Leather body
+1131	3.628	-	Hardleather body
+1133	5.443	-	Studded body
+1135	6.803	-	Green d'hide body
+1137	1.814	-	Iron med helm
+1139	1.814	-	Bronze med helm
+1141	1.814	-	Steel med helm
+1143	1.36	-	Mithril med helm
+1145	2.267	-	Adamant med helm
+1147	1.814	-	Rune med helm
+1149	1.36	-	Dragon med helm
+1151	1.814	-	Black med helm
+1153	2.721	-	Iron full helm
+1155	2.721	-	Bronze full helm
+1157	2.721	-	Steel full helm
+1159	2.267	-	Mithril full helm
+1161	3.175	-	Adamant full helm
+1163	2.721	-	Rune full helm
+1165	2.721	-	Black full helm
+1167	0.907	-	Leather cowl
+1169	0.907	-	Coif
+1171	2.267	-	Wooden shield
+1173	3.628	-	Bronze sq shield
+1175	3.628	-	Iron sq shield
+1177	3.628	-	Steel sq shield
+1179	3.628	-	Black sq shield
+1181	3.175	-	Mithril sq shield
+1183	4.082	-	Adamant sq shield
+1185	3.628	-	Rune sq shield
+1187	3.175	-	Dragon sq shield
+1189	5.443	-	Bronze kiteshield
+1191	5.443	-	Iron kiteshield
+1193	5.443	-	Steel kiteshield
+1195	5.443	-	Black kiteshield
+1197	4.535	-	Mithril kiteshield
+1199	5.896	-	Adamant kiteshield
+1201	5.443	-	Rune kiteshield
+1203	0.453	-	Iron dagger
+1205	0.453	-	Bronze dagger
+1207	0.453	-	Steel dagger
+1209	0.396	-	Mithril dagger
+1211	0.51	-	Adamant dagger
+1213	0.453	-	Rune dagger
+1215	0.453	-	Dragon dagger
+1217	0.453	-	Black dagger
+1219	0.453	-	Iron dagger(p)
+1221	0.453	-	Bronze dagger(p)
+1223	0.453	-	Steel dagger(p)
+1225	0.396	-	Mithril dagger(p)
+1227	0.51	-	Adamant dagger(p)
+1229	0.453	-	Rune dagger(p)
+1231	0.453	-	Dragon dagger(p)
+1233	0.453	-	Black dagger(p)
+1235	0.453	-	Poisoned dagger(p)
+1237	2.267	-	Bronze spear
+1239	2.267	-	Iron spear
+1241	2.267	-	Steel spear
+1243	1.814	-	Mithril spear
+1245	2.721	-	Adamant spear
+1247	2.267	-	Rune spear
+1249	2.267	-	Dragon spear
+1251	2.267	-	Bronze spear(p)
+1253	2.267	-	Iron spear(p)
+1255	2.267	-	Steel spear(p)
+1257	1.814	-	Mithril spear(p)
+1259	2.721	-	Adamant spear(p)
+1261	2.267	-	Rune spear(p)
+1263	2.267	-	Dragon spear(p)
+1265	2.267	-	Bronze pickaxe
+1267	2.267	-	Iron pickaxe
+1269	2.267	-	Steel pickaxe
+1271	2.721	-	Adamant pickaxe
+1273	1.814	-	Mithril pickaxe
+1275	2.267	-	Rune pickaxe
+1277	1.814	-	Bronze sword
+1279	1.814	-	Iron sword
+1281	1.814	-	Steel sword
+1283	1.814	-	Black sword
+1285	1.587	-	Mithril sword
+1287	2.041	-	Adamant sword
+1289	1.814	-	Rune sword
+1291	1.814	-	Bronze longsword
+1293	1.814	-	Iron longsword
+1295	1.814	-	Steel longsword
+1297	1.814	-	Black longsword
+1299	1.587	-	Mithril longsword
+1301	2.041	-	Adamant longsword
+1303	1.814	-	Rune longsword
+1305	1.814	-	Dragon longsword
+1307	3.628	-	Bronze 2h sword
+1309	3.628	-	Iron 2h sword
+1311	3.628	-	Steel 2h sword
+1313	3.628	-	Black 2h sword
+1315	3.175	-	Mithril 2h sword
+1317	4.082	-	Adamant 2h sword
+1319	3.628	-	Rune 2h sword
+1321	1.814	-	Bronze scimitar
+1323	1.814	-	Iron scimitar
+1325	1.814	-	Steel scimitar
+1327	1.814	-	Black scimitar
+1329	1.587	-	Mithril scimitar
+1331	2.041	-	Adamant scimitar
+1333	1.814	-	Rune scimitar
+1335	1.814	-	Iron warhammer
+1337	1.814	-	Bronze warhammer
+1339	1.814	-	Steel warhammer
+1341	1.814	-	Black warhammer
+1343	1.587	-	Mithril warhammer
+1345	2.041	-	Addy warhammer
+1347	1.814	-	Rune warhammer
+1349	1.36	-	Iron axe
+1351	1.36	-	Bronze axe
+1353	1.36	-	Steel axe
+1355	1.133	-	Mithril axe
+1357	1.587	-	Adamant axe
+1359	1.36	-	Rune axe
+1361	1.36	-	Black axe
+1363	2.721	-	Iron battleaxe
+1365	2.721	-	Steel battleaxe
+1367	2.721	-	Black battleaxe
+1369	2.267	-	Mithril battleaxe
+1371	3.175	-	Adamant battleaxe
+1373	2.721	-	Rune battleaxe
+1375	2.721	-	Bronze battleaxe
+1377	2.721	-	Dragon battleaxe
+1379	1.814	-	Staff
+1381	2.267	-	Staff of air
+1383	2.267	-	Staff of water
+1385	2.267	-	Staff of earth
+1387	2.267	-	Staff of fire
+1389	2.267	-	Magic staff
+1391	2.267	-	Battlestaff
+1393	2.267	-	Fire battlestaff
+1395	2.267	-	Water battlestaff
+1397	2.267	-	Air battlestaff
+1399	2.267	-	Earth battlestaff
+1401	2.267	-	Mystic fire staff
+1403	2.267	-	Mystic water staff
+1405	2.267	-	Mystic air staff
+1407	2.267	-	Mystic earth staff
+1409	2.267	-	Iban's staff
+1410	1.814	-	Iban's staff
+1411	2.267	-	Farmer's fork
+1413	4.535	-	Halberd
+1415	1.814	-	Warhammer
+1417	1.36	-	Javelin
+1419	3.175	-	Scythe
+1420	1.814	-	Iron mace
+1422	1.814	-	Bronze mace
+1424	1.814	-	Steel mace
+1426	1.814	-	Black mace
+1428	1.587	-	Mithril mace
+1430	2.041	-	Adamant mace
+1432	1.814	-	Rune mace
+1434	1.814	-	Dragon mace
+1436	0.002	-	Rune essence
+1438	0.015	-	Air talisman
+1440	0.015	-	Earth talisman
+1442	0.015	-	Fire talisman
+1444	0.015	-	Water talisman
+1446	0.015	-	Body talisman
+1448	0.015	-	Mind talisman
+1452	0.015	-	Chaos talisman
+1454	0.015	-	Cosmic talisman
+1456	0.015	-	Death talisman
+1458	0.015	-	Law talisman
+1462	0.015	-	Nature talisman
+1465	0.02	-	Weapon poison
+1466	0.226	-	Sea slug
+1467	0.085	-	Damp sticks
+1468	0.056	-	Dry sticks
+1469	0.056	-	Broken glass
+1470	0.003	-	Red bead
+1472	0.003	-	Yellow bead
+1474	0.003	-	Black bead
+1476	0.003	-	White bead
+1478	0.01	-	Amulet of accuracy
+1480	0.001	-	Rock
+1481	0.453	-	Orb of light
+1482	0.453	-	Orb of light
+1483	0.453	-	Orb of light
+1484	0.453	-	Orb of light
+1485	0.012	-	Damp cloth
+1486	2	-	Piece of railing
+1487	0.007	-	Unicorn horn
+1488	0.012	-	Paladin's badge
+1489	0.012	-	Paladin's badge
+1490	0.012	-	Paladin's badge
+1491	1.2	-	Witch's cat
+1492	0.3	-	Doll of iban
+1493	0.226	-	Old journal
+1494	0.226	-	History of iban
+1495	0.226	-	Klank's gauntlets
+1496	0.1	-	Iban's dove
+1497	0.01	-	Amulet of othanian
+1498	0.01	-	Amulet of doomion
+1499	0.01	-	Amulet of holthion
+1500	0.025	-	Iban's shadow
+1501	0.15	-	Dwarf brew
+1502	0.056	-	Iban's ashes
+1503	0.01	-	Warrant
+1504	2.2	-	Hangover cure
+1505	0.02	-	A magic scroll
+1506	0.255	-	Gas mask
+1507	0.01	-	A small key
+1508	0.01	-	A scruffy note
+1509	0.51	-	Book
+1510	0.453	-	Picture
+1511	2	-	Logs
+1513	2	-	Magic logs
+1515	2	-	Yew logs
+1517	2	-	Maple logs
+1519	2	-	Willow logs
+1521	2	-	Oak logs
+1523	0.01	-	Lockpick
+1525	0.007	-	Herb
+1526	0.007	-	Snake weed
+1527	0.007	-	Herb
+1528	0.007	-	Ardrigal
+1529	0.007	-	Herb
+1530	0.007	-	Sito foil
+1531	0.007	-	Herb
+1532	0.007	-	Volencia moss
+1533	0.007	-	Herb
+1534	0.007	-	Rogue's purse
+1535	0.005	-	Map part
+1536	0.005	-	Map part
+1537	0.005	-	Map part
+1538	0.015	-	Crandor map
+1540	5.443	-	Anti-dragon shield
+1542	0.01	-	Maze key
+1543	0.01	-	Key
+1544	0.01	-	Key
+1545	0.01	-	Key
+1546	0.01	-	Key
+1547	0.01	-	Key
+1548	0.01	-	Key
+1549	0.085	-	Stake
+1550	0.028	-	Garlic
+1552	0.12	-	Seasoned sardine
+1554	0.75	-	Fluffs' kitten
+1555	0.015	-	Pet kitten
+1556	0.015	-	Pet kitten
+1557	0.015	-	Pet kitten
+1558	0.015	-	Pet kitten
+1559	0.015	-	Pet kitten
+1560	0.015	-	Pet kitten
+1561	0.015	-	Pet cat
+1562	0.015	-	Pet cat
+1563	0.015	-	Pet cat
+1564	0.015	-	Pet cat
+1565	0.015	-	Pet cat
+1566	0.015	-	Pet cat
+1567	0.015	-	Pet cat
+1568	0.015	-	Pet cat
+1569	0.015	-	Pet cat
+1570	0.015	-	Pet cat
+1571	0.015	-	Pet cat
+1572	0.015	-	Pet cat
+1573	0.007	-	Doogle leaves
+1575	0.01	-	Cat training medal
+1577	0.5	-	Pete's candlestick
+1579	0.025	-	Thieves' armband
+1580	0.226	-	Ice gloves
+1581	0.025	-	Blamish snail slime
+1582	0.025	-	Blamish oil
+1583	0.002	-	Fire feather
+1584	0.01	-	Id papers
+1585	1.36	-	Oily fishing rod
+1586	0.01	-	Miscellaneous key
+1588	0.025	-	Grips' keyring
+1590	0.01	-	Dusty key
+1591	0.01	-	Jail key
+1592	0.453	-	Ring mould
+1594	0.453	-	Unholy mould
+1595	0.453	-	Amulet mould
+1597	0.453	-	Necklace mould
+1599	0.453	-	Holy mould
+1601	0.002	-	Diamond
+1603	0.002	-	Ruby
+1605	0.002	-	Emerald
+1607	0.002	-	Sapphire
+1609	0.002	-	Opal
+1611	0.002	-	Jade
+1613	0.002	-	Red topaz
+1615	0.002	-	Dragonstone
+1617	0.003	-	Uncut diamond
+1619	0.003	-	Uncut ruby
+1621	0.003	-	Uncut emerald
+1623	0.003	-	Uncut sapphire
+1625	0.003	-	Uncut opal
+1627	0.003	-	Uncut jade
+1629	0.003	-	Uncut red topaz
+1631	0.003	-	Uncut dragonstone
+1633	0.003	-	Crushed gemstone
+1635	0.004	-	Gold ring
+1637	0.006	-	Sapphire ring
+1639	0.006	-	Emerald ring
+1641	0.006	-	Ruby ring
+1643	0.006	-	Diamond ring
+1645	0.006	-	Dragonstone ring
+1654	0.007	-	Gold necklace
+1656	0.01	-	Sapphire necklace
+1658	0.01	-	Emerald necklace
+1660	0.01	-	Ruby necklace
+1662	0.01	-	Diamond necklace
+1664	0.01	-	Dragon necklace
+1673	0.004	-	Gold amulet
+1675	0.004	-	Sapphire amulet
+1677	0.004	-	Emerald amulet
+1679	0.004	-	Ruby amulet
+1681	0.004	-	Diamond amulet
+1683	0.004	-	Dragonstone ammy
+1692	0.007	-	Gold amulet
+1694	0.007	-	Sapphire amulet
+1696	0.007	-	Emerald amulet
+1698	0.007	-	Ruby amulet
+1700	0.007	-	Diamond amulet
+1702	0.007	-	Dragonstone ammy
+1704	0.01	-	Amulet of glory
+1706	0.01	-	Amulet of glory(1)
+1708	0.01	-	Amulet of glory(2)
+1710	0.01	-	Amulet of glory(3)
+1712	0.01	-	Amulet of glory(4)
+1714	0.004	-	Unstrung symbol
+1716	0.007	-	Unblessed symbol
+1718	0.007	-	Holy symbol
+1720	0.004	-	Unstrung emblem
+1722	0.007	-	Unpowered symbol
+1724	0.007	-	Unholy symbol
+1725	0.01	-	Amulet of strength
+1727	0.01	-	Amulet of magic
+1729	0.01	-	Amulet of defence
+1731	0.01	-	Amulet of power
+1735	0.113	-	Shears
+1737	0.003	-	Wool
+1739	2.721	-	Cowhide
+1741	2.267	-	Leather
+1743	3.175	-	Hard leather
+1745	3.175	-	Green d-leather
+1747	3.175	-	Black dragonhide
+1749	3.175	-	Red dragonhide
+1751	3.175	-	Blue dragonhide
+1753	3.175	-	Green dragonhide
+1755	0.453	-	Chisel
+1757	0.453	-	Brown apron
+1759	0.012	-	Ball of wool
+1761	0.907	-	Soft clay
+1763	0.02	-	Red dye
+1765	0.02	-	Yellow dye
+1767	0.02	-	Blue dye
+1769	0.02	-	Orange dye
+1771	0.02	-	Green dye
+1773	0.02	-	Purple dye
+1775	0.907	-	Molten glass
+1777	0.014	-	Bow string
+1779	0.453	-	Flax
+1781	0.056	-	Soda ash
+1783	2.5	-	Bucket of sand
+1785	0.056	-	Glassblowing pipe
+1787	0.68	-	Unfired pot
+1789	0.68	-	Unfired pie dish
+1791	0.68	-	Unfired bowl
+1794	0.005	-	Bronze wire
+1796	0.01	-	Silver necklace
+1797	0.01	-	Silver necklace
+1798	0.07	-	Silver cup
+1799	0.07	-	Silver cup
+1800	0.09	-	Silver bottle
+1801	0.09	-	Silver bottle
+1802	0.226	-	Silver book
+1803	0.226	-	Silver book
+1804	0.001	-	Silver needle
+1805	0.001	-	Silver needle
+1806	0.907	-	Silver pot
+1807	0.907	-	Silver pot
+1808	0.002	-	Criminal's thread
+1809	0.002	-	Criminal's thread
+1810	0.002	-	Criminal's thread
+1811	0.01	-	Flypaper
+1812	0.907	-	Pungent pot
+1813	0.453	-	Criminal's dagger
+1814	0.453	-	Criminal's dagger
+1815	0.01	-	Killer's print
+1816	0.01	-	Anna's print
+1817	0.01	-	Bob's print
+1818	0.01	-	Carol's print
+1819	0.01	-	David's print
+1820	0.01	-	Elizabeth's print
+1821	0.01	-	Frank's print
+1822	0.01	-	Unknown print
+1823	1.1	-	Waterskin(4)
+1825	0.85	-	Waterskin(3)
+1827	0.6	-	Waterskin(2)
+1829	0.35	-	Waterskin(1)
+1831	0.1	-	Waterskin(0)
+1833	0.907	-	Desert shirt
+1835	0.907	-	Desert robe
+1837	0.226	-	Desert boots
+1839	0.01	-	Metal key
+1840	0.01	-	Cell door key
+1841	9.979	-	Barrel
+1842	32	-	Ana in a barrel
+1843	0.01	-	Wrought iron key
+1844	0.907	-	Slave shirt
+1845	0.907	-	Slave robe
+1846	0.68	-	Slave boots
+1847	0.01	-	Scrumpled paper
+1848	0.01	-	Shantay disclaimer
+1850	0.015	-	Technical plans
+1851	0.907	-	Tenti pineapple
+1852	0.01	-	Bedabin key
+1855	0.5	-	Rock
+1856	7.257	-	Guide book
+1857	3	-	Totem
+1858	0.01	-	Address label
+1859	0.8	-	Raw ugthanki meat
+1861	0.6	-	Ugthanki meat
+1863	0.12	-	Pitta dough
+1865	0.1	-	Pitta bread
+1867	0.08	-	Burnt pitta bread
+1869	0.2	-	Chopped tomato
+1871	0.2	-	Chopped onion
+1873	0.2	-	Chopped ugthanki
+1875	0.3	-	Onion & tomato
+1877	0.3	-	Ugthanki & onion
+1879	0.3	-	Ugthanki & tomato
+1881	0.4	-	Kebab mix
+1883	0.5	-	Ugthanki kebab
+1885	0.5	-	Ugthanki kebab
+1887	0.1	-	Cake tin
+1889	0.5	-	Uncooked cake
+1891	0.3	-	Cake
+1893	0.2	-	2/3 cake
+1895	0.1	-	Slice of cake
+1897	0.3	-	Chocolate cake
+1899	0.2	-	2/3 chocolate cake
+1901	0.1	-	Chocolate slice
+1903	0.15	-	Burnt cake
+1905	0.55	-	Asgarnian ale
+1907	0.55	-	Wizard's mind bomb
+1909	0.55	-	Greenman's ale
+1911	0.55	-	Dragon bitter
+1913	0.55	-	Dwarven stout
+1915	0.55	-	Grog
+1917	0.55	-	Beer
+1919	0.05	-	Beer glass
+1921	0.907	-	Bowl of water
+1923	0.453	-	Bowl
+1925	1	-	Bucket
+1927	2.2	-	Bucket of milk
+1929	3	-	Bucket of water
+1931	0.453	-	Pot
+1933	1.36	-	Pot of flour
+1935	0.453	-	Jug
+1937	1	-	Jug of water
+1942	0.5	-	Potato
+1944	0.02	-	Egg
+1946	0.5	-	Flour
+1947	0.6	-	Grain
+1949	0.907	-	Chef's hat
+1951	0.007	-	Redberries
+1953	0.17	-	Pastry dough
+1955	0.085	-	Cooking apple
+1957	0.15	-	Onion
+1959	0.5	-	Pumpkin
+1961	0.085	-	Easter egg
+1963	0.028	-	Banana
+1965	0.453	-	Cabbage
+1967	0.35	-	Cabbage
+1969	0.1	-	Spinach roll
+1971	0.25	-	Kebab
+1973	0.15	-	Chocolate bar
+1975	0.15	-	Chocolate dust
+1977	2	-	Chocolatey milk
+1978	0.15	-	Cup of tea
+1980	0.05	-	Empty cup
+1982	0.08	-	Tomato
+1984	0.12	-	Rotten apple
+1985	0.2	-	Cheese
+1987	0.25	-	Grapes
+1989	1	-	Half full wine jug
+1991	1.5	-	Jug of bad wine
+1993	1.5	-	Jug of wine
+1995	1.5	-	Unfermented wine
+1997	1	-	Incomplete stew
+1999	1.2	-	Incomplete stew
+2001	1.5	-	Uncooked stew
+2003	1.5	-	Stew
+2005	1.3	-	Burnt stew
+2007	0.2	-	Spice
+2009	1.5	-	Uncooked curry
+2011	1.5	-	Curry
+2013	1.3	-	Burnt curry
+2015	1	-	Vodka
+2017	1	-	Whisky
+2019	1	-	Gin
+2021	1	-	Brandy
+2023	0.51	-	Cocktail guide
+2025	0.15	-	Cocktail shaker
+2026	0.1	-	Cocktail glass
+2028	0.45	-	Blurberry special
+2030	0.45	-	Choc saturday
+2032	0.45	-	Drunk dragon
+2034	0.45	-	Fruit blast
+2036	0.45	-	Pineapple punch
+2038	0.45	-	Short green guy
+2040	0.45	-	Wizard blizzard
+2048	0.5	-	Pineapple punch
+2054	0.5	-	Wizard blizzard
+2064	0.5	-	Blurberry special
+2074	0.5	-	Choc saturday
+2080	0.5	-	Short green guy
+2084	0.5	-	Fruit blast
+2092	0.5	-	Drunk dragon
+2102	0.1	-	Lemon
+2104	0.08	-	Lemon chunks
+2106	0.08	-	Lemon slices
+2108	0.11	-	Orange
+2110	0.09	-	Orange chunks
+2112	0.09	-	Orange slices
+2114	0.15	-	Pineapple
+2116	0.12	-	Pineapple chunks
+2118	0.03	-	Pineapple ring
+2120	0.1	-	Lime
+2122	0.08	-	Lime chunks
+2124	0.08	-	Lime slices
+2126	0.014	-	Dwellberries
+2128	0.014	-	Equa leaves
+2130	0.2	-	Pot of cream
+2132	0.34	-	Raw beef
+2134	0.141	-	Raw rat meat
+2136	0.425	-	Raw bear meat
+2138	0.17	-	Raw chicken
+2140	0.141	-	Cooked chicken
+2142	0.283	-	Cooked meat
+2144	0.113	-	Burnt chicken
+2146	0.226	-	Burnt meat
+2148	0.226	-	Raw lava eel
+2149	0.198	-	Lava eel
+2150	0.5	-	Swamp toad
+2152	0.15	-	Toad's legs
+2162	0.12	-	King worm
+2164	0.1	-	Batta tin
+2165	0.1	-	Crunchy tray
+2166	0.15	-	Gnomebowl mould
+2167	0.51	-	Gianne's cook book
+2169	0.15	-	Gnome spice
+2171	0.5	-	Gianne dough
+2175	0.22	-	Burnt gnomebowl
+2177	0.275	-	Half baked bowl
+2178	0.3	-	Raw gnomebowl
+2185	0.35	-	Chocolate bomb
+2187	0.35	-	Tangled toad's legs
+2191	0.35	-	Worm hole
+2195	0.35	-	Veg ball
+2199	0.25	-	Burnt crunchies
+2201	0.35	-	Half baked crunchy
+2202	0.4	-	Raw crunchies
+2205	0.25	-	Worm crunchies
+2209	0.25	-	Chocchip crunchies
+2213	0.25	-	Spicy crunchies
+2217	0.25	-	Toad crunchies
+2219	0.25	-	Worm batta
+2221	0.25	-	Toad batta
+2223	0.25	-	Cheese+tom batta
+2225	0.25	-	Fruit batta
+2227	0.25	-	Vegetable batta
+2229	0.35	-	Chocolate bomb
+2231	0.35	-	Tangled toad's legs
+2233	0.35	-	Worm hole
+2235	0.35	-	Veg ball
+2237	0.25	-	Worm crunchies
+2239	0.25	-	Chocchip crunchies
+2241	0.25	-	Spicy crunchies
+2243	0.25	-	Toad crunchies
+2247	0.2	-	Burnt batta
+2249	0.25	-	Half baked batta
+2250	0.25	-	Raw batta
+2253	0.25	-	Worm batta
+2255	0.25	-	Toad batta
+2259	0.25	-	Cheese+tom batta
+2277	0.25	-	Fruit batta
+2281	0.25	-	Vegetable batta
+2283	0.1	-	Pizza base
+2285	0.6	-	Incomplete pizza
+2287	0.8	-	Uncooked pizza
+2289	0.8	-	Plain pizza
+2291	0.4	-	1/2 plain pizza
+2293	0.9	-	Meat pizza
+2295	0.45	-	1/2 meat pizza
+2297	0.9	-	Anchovy pizza
+2299	0.45	-	1/2 anchovy pizza
+2301	0.9	-	Pineapple pizza
+2303	0.45	-	1/2pineapple pizza
+2305	0.7	-	Burnt pizza
+2307	0.6	-	Bread dough
+2309	0.5	-	Bread
+2311	0.35	-	Burnt bread
+2313	0.1	-	Pie dish
+2315	0.25	-	Pie shell
+2317	0.5	-	Uncooked apple pie
+2319	0.5	-	Uncooked meat pie
+2321	0.5	-	Uncooked berry pie
+2323	0.45	-	Apple pie
+2325	0.45	-	Redberry pie
+2327	0.45	-	Meat pie
+2329	0.35	-	Burnt pie
+2331	0.225	-	Half a meat pie
+2333	0.225	-	Half a redberry pie
+2335	0.225	-	Half an apple pie
+2337	0.225	-	Raw oomlie
+2339	0.1	-	Palm leaf
+2341	0.325	-	Wrapped oomlie
+2343	0.3	-	Cooked oomlie wrap
+2345	0.275	-	Burnt oomlie wrap
+2347	0.907	-	Hammer
+2349	1.814	-	Bronze bar
+2351	1.814	-	Iron bar
+2353	1.814	-	Steel bar
+2355	1.814	-	Silver bar
+2357	1.814	-	Gold bar
+2359	1.587	-	Mithril bar
+2361	2.041	-	Adamantite bar
+2363	1.814	-	Runite bar
+2365	1.814	-	'perfect' gold bar
+2366	2.721	-	Shield left half
+2368	2.721	-	Shield right half
+2370	1.36	-	Steel studs
+2372	3	-	Ogre relic
+2373	1	-	Relic part 1
+2374	1	-	Relic part 2
+2375	1	-	Relic part 3
+2376	0.01	-	Skavid map
+2377	0.01	-	Ogre tooth
+2378	0.01	-	Toban's key
+2379	0.025	-	Rock cake
+2380	0.907	-	Crystal
+2381	0.907	-	Crystal
+2382	0.907	-	Crystal
+2383	0.907	-	Crystal
+2384	0.002	-	Finger nails
+2385	1.814	-	Old robe
+2386	3.628	-	Unusual armour
+2387	0.453	-	Damaged dagger
+2388	0.006	-	Tattered eye patch
+2389	0.015	-	Vial
+2390	0.025	-	Vial
+2391	0.1	-	Ground bat bones
+2393	1.814	-	Gold
+2394	0.025	-	Potion
+2395	0.025	-	Magic ogre potion
+2396	0.01	-	Spell scroll
+2397	1.814	-	Shaman robe
+2398	0.015	-	Nightshade
+2399	1	-	Key
+2400	1	-	Key
+2401	1	-	Key
+2402	1.814	-	Silverlight
+2403	0.01	-	Hazeel scroll
+2404	0.01	-	Chest key
+2405	9.071	-	Carnillean armour
+2406	0.012	-	Hazeel's mark
+2407	0.15	-	Ball
+2408	0.51	-	Diary
+2409	0.01	-	Door key
+2410	0.02	-	Magnet
+2411	0.01	-	Key
+2412	0.453	-	Saradomin cape
+2413	0.453	-	Guthix cape
+2414	0.453	-	Zamorak cape
+2415	2.267	-	Saradomin staff
+2416	2.267	-	Guthix staff
+2417	2.267	-	Zamorak staff
+2418	0.01	-	Bronze key
+2419	0.453	-	Wig
+2421	0.01	-	Wig
+2422	0.056	-	Blue partyhat
+2423	0.01	-	Key print
+2424	0.015	-	Paste
+2426	0.113	-	Burnt oomlie
+2428	0.035	-	Attack potion(4)
+2430	0.035	-	Restore potion(4)
+2432	0.035	-	Defence potion(4)
+2434	0.035	-	Prayer potion(4)
+2436	0.035	-	Super attack(4)
+2438	0.035	-	Fishing potion(4)
+2440	0.035	-	Super strength(4)
+2442	0.035	-	Super defence(4)
+2444	0.035	-	Ranging potion(4)
+2446	0.035	-	Antipoison(4)
+2448	0.035	-	Superantipoison(4)
+2450	0.035	-	Zamorak brew(4)
+2452	0.035	-	Antifire potion(4)
+2454	0.03	-	Antifire potion(3)
+2456	0.025	-	Antifire potion(2)
+2458	0.02	-	Antifire potion(1)
+2460	0.028	-	Flowers
+2462	0.028	-	Flowers
+2464	0.028	-	Flowers
+2466	0.028	-	Flowers
+2468	0.028	-	Flowers
+2470	0.028	-	Flowers
+2472	0.028	-	Flowers
+2474	0.028	-	Flowers
+2476	0.028	-	Flowers
+2481	0.007	-	Lantadyme
+2483	0.056	-	Unfinished potion
+2485	0.007	-	Herb
+2487	0.283	-	Blue d'hide vamb
+2489	0.283	-	Red d'hide vamb
+2491	0.283	-	Black d'hide vamb
+2493	5.443	-	Blue d'hide chaps
+2495	5.443	-	Red d'hide chaps
+2497	5.443	-	Black d'hide chaps
+2499	6.803	-	Blue d'hide body
+2501	6.803	-	Red d'hide body
+2503	6.803	-	Black d'hide body
+2505	3.175	-	Blue d-leather
+2507	3.175	-	Red dragon leather
+2509	3.175	-	Black d-leather
+2514	0.12	-	Raw shrimps
+2516	1.36	-	Pot of flour
+2518	0.08	-	Rotten tomato
+2520	0.05	-	Toy horsey
+2522	0.05	-	Toy horsey
+2524	0.05	-	Toy horsey
+2526	0.05	-	Toy horsey
+2528	0.1	-	Lamp
+2530	0.5	-	Bones
+2550	0.006	-	Ring of recoil
+2552	0.006	-	Ring of dueling(8)
+2554	0.006	-	Ring of dueling(7)
+2556	0.006	-	Ring of dueling(6)
+2558	0.006	-	Ring of dueling(5)
+2560	0.006	-	Ring of dueling(4)
+2562	0.006	-	Ring of dueling(3)
+2564	0.006	-	Ring of dueling(2)
+2566	0.006	-	Ring of dueling(1)
+2568	0.006	-	Ring of forging
+2570	0.006	-	Ring of life
+2572	0.006	-	Ring of wealth
+2574	0.2	-	Sextant
+2575	0.1	-	Watch
+2576	0.01	-	Chart
+2577	0.283	-	Ranger boots
+2579	0.283	-	Wizard boots
+2581	0.283	-	Robin hood hat
+2583	9.979	-	Black platebody (t)
+2585	9.071	-	Black platelegs (t)
+2587	2.721	-	Black full helm (t)
+2589	5.443	-	Black kiteshield (t)
+2591	9.979	-	Black platebody (g)
+2593	9.071	-	Black platelegs (g)
+2595	2.721	-	Black full helm (g)
+2597	5.443	-	Black kiteshield (g)
+2599	11.339	-	Adam platebody (t)
+2601	10.432	-	Adam platelegs (t)
+2603	5.896	-	Adam kiteshield (t)
+2605	3.175	-	Adam full helm (t)
+2607	11.339	-	Adam platebody (g)
+2609	10.432	-	Adam platelegs (g)
+2611	5.896	-	Adam kiteshield (g)
+2613	3.175	-	Adam full helm (g)
+2615	9.979	-	Rune platebody (g)
+2617	9.071	-	Rune platelegs (g)
+2619	2.721	-	Rune full helm (g)
+2621	5.443	-	Rune kiteshield (g)
+2623	9.979	-	Rune platebody (t)
+2625	9.071	-	Rune platelegs (t)
+2627	2.721	-	Rune full helm (t)
+2629	5.443	-	Rune kiteshield (t)
+2631	0.02	-	Highwayman mask
+2633	0.04	-	Blue beret
+2635	0.04	-	Black beret
+2637	0.04	-	White beret
+2639	0.08	-	Tan cavalier
+2641	0.001	-	Dark cavalier
+2643	0.08	-	Black cavalier
+2645	0.04	-	Red headband
+2647	0.04	-	Black headband
+2649	0.04	-	Brown headband
+2651	0.001	-	Pirate's hat
+2653	9.979	-	Zamorak platebody
+2655	9.071	-	Zamorak platelegs
+2657	2.721	-	Zamorak full helm
+2659	5.443	-	Zamorak kiteshield
+2661	9.979	-	Saradomin plate
+2663	9.071	-	Saradomin legs
+2665	2.721	-	Saradomin full
+2667	5.443	-	Saradomin kite
+2669	9.979	-	Guthix platebody
+2671	9.071	-	Guthix platelegs
+2673	2.721	-	Guthix full helm
+2675	5.443	-	Guthix kiteshield
+2677	0.02	-	Clue scroll
+2678	0.02	-	Clue scroll
+2679	0.02	-	Clue scroll
+2680	0.02	-	Clue scroll
+2681	0.02	-	Clue scroll
+2682	0.02	-	Clue scroll
+2683	0.02	-	Clue scroll
+2684	0.02	-	Clue scroll
+2685	0.02	-	Clue scroll
+2686	0.02	-	Clue scroll
+2687	0.02	-	Clue scroll
+2688	0.02	-	Clue scroll
+2689	0.02	-	Clue scroll
+2690	0.02	-	Clue scroll
+2691	0.02	-	Clue scroll
+2692	0.02	-	Clue scroll
+2693	0.02	-	Clue scroll
+2694	0.02	-	Clue scroll
+2695	0.02	-	Clue scroll
+2696	0.02	-	Clue scroll
+2697	0.02	-	Clue scroll
+2698	0.02	-	Clue scroll
+2699	0.02	-	Clue scroll
+2700	0.02	-	Clue scroll
+2701	0.02	-	Clue scroll
+2702	0.02	-	Clue scroll
+2703	0.02	-	Clue scroll
+2704	0.02	-	Clue scroll
+2705	0.02	-	Clue scroll
+2706	0.02	-	Clue scroll
+2707	0.02	-	Clue scroll
+2708	0.02	-	Clue scroll
+2709	0.02	-	Clue scroll
+2710	0.02	-	Clue scroll
+2711	0.02	-	Clue scroll
+2712	0.02	-	Clue scroll
+2713	0.02	-	Clue scroll
+2716	0.02	-	Clue scroll
+2719	0.02	-	Clue scroll
+2722	0.02	-	Clue scroll
+2723	0.02	-	Clue scroll
+2725	0.02	-	Clue scroll
+2727	0.02	-	Clue scroll
+2729	0.02	-	Clue scroll
+2731	0.02	-	Clue scroll
+2733	0.02	-	Clue scroll
+2735	0.02	-	Clue scroll
+2737	0.02	-	Clue scroll
+2739	0.02	-	Clue scroll
+2741	0.02	-	Clue scroll
+2743	0.02	-	Clue scroll
+2745	0.02	-	Clue scroll
+2747	0.02	-	Clue scroll
+2773	0.02	-	Clue scroll
+2774	0.02	-	Clue scroll
+2776	0.02	-	Clue scroll
+2778	0.02	-	Clue scroll
+2780	0.02	-	Clue scroll
+2782	0.02	-	Clue scroll
+2783	0.02	-	Clue scroll
+2785	0.02	-	Clue scroll
+2786	0.02	-	Clue scroll
+2788	0.02	-	Clue scroll
+2790	0.02	-	Clue scroll
+2792	0.02	-	Clue scroll
+2793	0.02	-	Clue scroll
+2794	0.02	-	Clue scroll
+2795	0.1	-	Puzzle box
+2796	0.02	-	Clue scroll
+2797	0.02	-	Clue scroll
+2798	0.1	-	Puzzle box
+2799	0.02	-	Clue scroll
+2800	0.1	-	Puzzle box
+2801	0.02	-	Clue scroll
+2803	0.02	-	Clue scroll
+2805	0.02	-	Clue scroll
+2807	0.02	-	Clue scroll
+2809	0.02	-	Clue scroll
+2811	0.02	-	Clue scroll
+2813	0.02	-	Clue scroll
+2815	0.02	-	Clue scroll
+2817	0.02	-	Clue scroll
+2819	0.02	-	Clue scroll
+2821	0.02	-	Clue scroll
+2823	0.02	-	Clue scroll
+2825	0.02	-	Clue scroll
+2827	0.02	-	Clue scroll
+2829	0.02	-	Clue scroll
+2831	0.02	-	Clue scroll
+2832	0.01	-	Key
+2833	0.02	-	Clue scroll
+2834	0.01	-	Key
+2835	0.02	-	Clue scroll
+2836	0.01	-	Key
+2837	0.02	-	Clue scroll
+2838	0.01	-	Key
+2839	0.02	-	Clue scroll
+2840	0.01	-	Key
+2841	0.02	-	Clue scroll
+2842	0.02	-	Challenge scroll
+2843	0.02	-	Clue scroll
+2844	0.02	-	Challenge scroll
+2845	0.02	-	Clue scroll
+2846	0.02	-	Challenge scroll
+2847	0.02	-	Clue scroll
+2848	0.02	-	Clue scroll
+2849	0.02	-	Clue scroll
+2850	0.02	-	Challenge scroll
+2851	0.02	-	Clue scroll
+2852	0.02	-	Challenge scroll
+2853	0.02	-	Clue scroll
+2854	0.02	-	Challenge scroll
+2855	0.02	-	Clue scroll
+2856	0.02	-	Clue scroll
+2857	0.02	-	Clue scroll
+2858	0.02	-	Clue scroll
+2859	0.5	-	Wolf bones
+2862	1.36	-	Achey tree logs
+2871	0.51	-	Ogre bellows
+2872	0.51	-	Ogre bellows (3)
+2873	0.51	-	Ogre bellows (2)
+2874	0.51	-	Ogre bellows (1)
+2875	0.75	-	Bloated toad
+2876	10	-	Raw chompy
+2878	10	-	Cooked chompy
+2880	10	-	Ruined chompy
+2882	10	-	Seasoned chompy
+2883	1.814	-	Ogre bow
+2886	0.113	-	Battered book
+2887	0.01	-	Battered key
+2888	0.141	-	A stone bowl
+2889	0.226	-	A stone bowl
+2890	0.226	-	Elemental shield
+2892	2.267	-	Elemental ore
+2893	1.814	-	Elemental metal
+2894	0.34	-	Boots
+2896	0.907	-	Robe top
+2898	0.907	-	Robe bottoms
+2900	0.453	-	Hat
+2902	0.453	-	Gloves
+2904	0.34	-	Boots
+2906	0.907	-	Robe top
+2908	0.907	-	Robe bottoms
+2910	0.453	-	Hat
+2912	0.453	-	Gloves
+2914	0.34	-	Boots
+2916	0.907	-	Robe top
+2918	0.907	-	Robe bottoms
+2920	0.453	-	Hat
+2922	0.453	-	Gloves
+2924	0.34	-	Boots
+2926	0.907	-	Robe top
+2928	0.907	-	Robe bottoms
+2930	0.453	-	Hat
+2932	0.453	-	Gloves
+2934	0.34	-	Boots
+2936	0.907	-	Robe top
+2938	0.907	-	Robe bottoms
+2940	0.453	-	Hat
+2942	0.453	-	Gloves
+2944	0.01	-	Golden key
+2945	0.01	-	Iron key
+2946	0.035	-	Golden tinderbox
+2947	0.028	-	Golden candle
+2948	0.453	-	Golden pot
+2949	0.907	-	Golden hammer
+2950	0.002	-	Golden feather
+2951	0.001	-	Golden needle
+2952	0.453	-	Wolfbane
+2953	3	-	Bucket of water
+2954	3	-	Bucket of water
+2955	0.55	-	Moonlight mead
+2957	0.01	-	Druid pouch
+2959	0.453	-	Rotten food
+2961	1.587	-	Silver sickle
+2963	1.587	-	Silver sickle(b)
+2964	0.453	-	Washing bowl
+2966	0.226	-	Mirror
+2967	0.51	-	Journal
+2968	0.02	-	Druidic spell
+2969	0.02	-	A used spell
+2970	0.01	-	Mort myre fungi
+2972	0.01	-	Mort myre stem
+2974	0.113	-	Mort myre pear
+2976	0.453	-	Sickle mould
+2978	0.453	-	Chompy bird hat
+2979	0.453	-	Chompy bird hat
+2980	0.453	-	Chompy bird hat
+2981	0.453	-	Chompy bird hat
+2982	0.453	-	Chompy bird hat
+2983	0.453	-	Chompy bird hat
+2984	0.453	-	Chompy bird hat
+2985	0.453	-	Chompy bird hat
+2986	0.453	-	Chompy bird hat
+2987	0.453	-	Chompy bird hat
+2988	0.453	-	Chompy bird hat
+2989	0.453	-	Chompy bird hat
+2990	0.453	-	Chompy bird hat
+2991	0.453	-	Chompy bird hat
+2992	0.453	-	Chompy bird hat
+2993	0.453	-	Chompy bird hat
+2994	0.453	-	Chompy bird hat
+2995	0.453	-	Chompy bird hat
+2997	0.3	-	Pirate's hook
+2998	0.007	-	Toadflax
+3000	0.007	-	Snapdragon
+3002	0.056	-	Unfinished potion
+3004	0.056	-	Unfinished potion
+3008	0.035	-	Energy potion(4)
+3010	0.03	-	Energy potion(3)
+3012	0.025	-	Energy potion(2)
+3014	0.02	-	Energy potion(1)
+3016	0.035	-	Super energy(4)
+3018	0.03	-	Super energy(3)
+3020	0.025	-	Super energy(2)
+3022	0.02	-	Super energy(1)
+3024	0.035	-	Super restore(4)
+3026	0.03	-	Super restore(3)
+3028	0.025	-	Super restore(2)
+3030	0.02	-	Super restore(1)
+3032	0.035	-	Agility potion(4)
+3034	0.03	-	Agility potion(3)
+3036	0.025	-	Agility potion(2)
+3038	0.02	-	Agility potion(1)
+3040	0.035	-	Magic potion(4)
+3042	0.03	-	Magic potion(3)
+3044	0.025	-	Magic potion(2)
+3046	0.02	-	Magic potion(1)
+3049	0.007	-	Herb
+3051	0.007	-	Herb
+3053	2.267	-	Lava battlestaff
+3054	2.267	-	Mystic lava staff
+3057	0.001	-	Mime mask
+3058	0.001	-	Mime top
+3059	0.001	-	Mime legs
+3060	0.001	-	Mime gloves
+3061	0.34	-	Mime boots
+3095	0.907	-	Bronze claws
+3096	0.907	-	Iron claws
+3097	0.907	-	Steel claws
+3098	0.907	-	Black claws
+3099	0.907	-	Mithril claws
+3100	0.907	-	Adamant claws
+3101	0.907	-	Rune claws
+3102	0.005	-	Combination
+3103	0.005	-	Iou
+3104	0.005	-	Secret way map
+3105	0.34	-	Climbing boots
+3107	0.34	-	Spiked boots
+3109	3.628	-	Stone ball
+3110	3.628	-	Stone ball
+3111	3.628	-	Stone ball
+3112	3.628	-	Stone ball
+3113	3.628	-	Stone ball
+3114	0.005	-	Certificate
+3122	6.803	-	Granite shield
+3123	1.5	-	Shaikahan bones
+3125	0.8	-	Jogre bones
+3127	0.8	-	Burnt jogre bones
+3128	0.8	-	Pasty jogre bones
+3129	0.8	-	Pasty jogre bones
+3130	0.8	-	Marinated j' bones
+3131	0.8	-	Pasty jogre bones
+3132	0.8	-	Pasty jogre bones
+3133	0.8	-	Marinated j' bones
+3135	0.055	-	Prison key
+3136	0.055	-	Cell key 1
+3137	0.055	-	Cell key 2
+3138	0.5	-	Potato cactus
+3140	6.803	-	Dragon chainbody
+3142	0.7	-	Raw karambwan
+3144	0.65	-	Cooked karambwan
+3146	0.65	-	Cooked karambwan
+3148	0.6	-	Burnt karambwan
+3152	0.01	-	Karambwan paste
+3153	0.01	-	Karambwan paste
+3154	0.01	-	Karambwan paste
+3155	0.01	-	Karambwanji paste
+3156	0.01	-	Karambwanji paste
+3157	3	-	Karambwan vessel
+3159	3.15	-	Karambwan vessel
+3161	0.05	-	Crafting manual
+3162	0.028	-	Sliced banana
+3164	0.907	-	Karamjan rum
+3165	0.907	-	Karamjan rum
+3166	1	-	Monkey corpse
+3167	0.3	-	Monkey skin
+3168	0.5	-	Seaweed sandwich
+3169	1.2	-	Stuffed monkey
+3170	2.267	-	Bronze spear(kp)
+3171	2.267	-	Iron spear(kp)
+3172	2.267	-	Steel spear(kp)
+3173	1.814	-	Mithril spear(kp)
+3174	2.721	-	Adamant spear(kp)
+3175	2.267	-	Rune spear(kp)
+3176	2.267	-	Dragon spear(kp)
+3177	0.028	-	Banana left
+3179	0.5	-	Monkey bones
+3180	0.5	-	Monkey bones
+3181	0.8	-	Monkey bones
+3182	0.8	-	Monkey bones
+3183	0.5	-	Monkey bones
+3185	0.5	-	Monkey bones
+3186	0.5	-	Monkey bones
+3187	0.5	-	Bones
+3188	1	-	Cleaning cloth
+3190	3.175	-	Bronze halberd
+3192	3.175	-	Iron halberd
+3194	3.175	-	Steel halberd
+3196	3.175	-	Black halberd
+3198	2.721	-	Mithril halberd
+3200	3.628	-	Adamant halberd
+3202	3.175	-	Rune halberd
+3204	3.175	-	Dragon halberd
+3206	0.056	-	King's message
+3207	0.056	-	Iorwerths message
+3208	0.005	-	Crystal pendant
+3209	0.01	-	Sulphur
+3211	2.267	-	Limestone
+3213	2.267	-	Quicklime
+3214	0.453	-	Pot of quicklime
+3215	0.056	-	Ground sulphur
+3216	10	-	Barrel
+3218	32	-	Barrel bomb
+3219	32	-	Barrel bomb
+3220	32	-	Barrel of coal-tar
+3221	32	-	Barrel of naphtha
+3222	32	-	Naphtha mix
+3223	32	-	Naphtha mix
+3224	0.34	-	Cloth
+3226	0.17	-	Raw rabbit
+3228	0.141	-	Cooked rabbit
+3230	0.226	-	Big book of bangs
+3231	0.001	-	Symbol1
+3233	0.001	-	Symbol2
+3235	0.001	-	Symbol3
+3237	0.001	-	Symbol4
+3239	1	-	Bark
+3261	0.007	-	Goutweed
+3264	0.028	-	Ground thistle
+3265	0.056	-	Troll potion
+3267	0.001	-	Dirty robe
+3268	0.001	-	Fake man
+3269	0.055	-	Storeroom key
+3270	0.08	-	Alco-chunks
+3325	0.056	-	Vampire dust
+3327	2	-	Myre snelm
+3329	2	-	Blood'n'tar snelm
+3331	2	-	Ochre snelm
+3333	2	-	Bruise blue snelm
+3335	2	-	Broken bark snelm
+3337	2	-	Myre snelm
+3339	2	-	Blood'n'tar snelm
+3341	2	-	Ochre snelm
+3343	2	-	Bruise blue snelm
+3345	10	-	Blamish myre shell
+3347	10	-	Blamish red shell
+3349	10	-	Blamish ochre shell
+3351	10	-	Blamish blue shell
+3353	10	-	Blamish bark shell
+3355	10	-	Blamish myre shell
+3357	10	-	Blamish red shell
+3359	10	-	Blamish ochre shell
+3361	10	-	Blamish blue shell
+3363	2	-	Thin snail
+3365	2	-	Lean snail
+3367	2	-	Fat snail
+3369	3	-	Thin snail meat
+3371	4	-	Lean snail meat
+3373	5	-	Fat snail meat
+3375	1	-	Burnt snail
+3377	0.02	-	Sample bottle
+3379	2	-	Slimy eel
+3381	2	-	Cooked slimy eel
+3383	2	-	Burnt eel
+3385	0.907	-	Splitbark helm
+3387	4.535	-	Splitbark body
+3389	3.628	-	Splitbark legs
+3391	0.907	-	Splitbark gauntlets
+3393	0.907	-	Splitbark greaves
+3395	0.51	-	Diary
+3396	1.36	-	Loar remains
+3398	1.36	-	Phrin remains
+3400	1.36	-	Riyl remains
+3402	1.36	-	Asyn remains
+3404	1.36	-	Fiyr remains
+3406	0.056	-	Unfinished potion
+3408	0.035	-	Serum 207 (4)
+3410	0.03	-	Serum 207 (3)
+3412	0.025	-	Serum 207 (2)
+3414	0.02	-	Serum 207 (1)
+3416	0.035	-	Serum 207(p) (4)
+3417	0.03	-	Serum 207(p) (3)
+3418	0.025	-	Serum 207(p) (2)
+3419	0.02	-	Serum 207(p) (1)
+3420	1.36	-	Limestone brick
+3422	0.035	-	Olive oil(4)
+3424	0.03	-	Olive oil(3)
+3426	0.025	-	Olive oil(2)
+3428	0.02	-	Olive oil(1)
+3430	0.035	-	Sacred oil(4)
+3432	0.03	-	Sacred oil(3)
+3434	0.025	-	Sacred oil(2)
+3436	0.02	-	Sacred oil(1)
+3438	1.36	-	Pyre logs
+3440	1.814	-	Oak pyre logs
+3442	1.36	-	Willow pyre logs
+3444	1.36	-	Maple pyre logs
+3446	1.36	-	Yew pyre logs
+3448	1.36	-	Magic pyre logs
+3450	0.01	-	Bronze key red
+3451	0.01	-	Bronze key brown
+3452	0.01	-	Bronze key crimson
+3453	0.01	-	Bronze key black
+3454	0.01	-	Bronze key purple
+3455	0.01	-	Steel key red
+3456	0.01	-	Steel key brown
+3457	0.01	-	Steel key crimson
+3458	0.01	-	Steel key black
+3459	0.01	-	Steel key purple
+3460	0.01	-	Black key red
+3461	0.01	-	Black key brown
+3462	0.01	-	Black key crimson
+3463	0.01	-	Black key black
+3464	0.01	-	Black key purple
+3465	0.01	-	Silver key red
+3466	0.01	-	Silver key brown
+3467	0.01	-	Silver key crimson
+3468	0.01	-	Silver key black
+3469	0.01	-	Silver key purple
+3470	1	-	Fine cloth
+3472	9.071	-	Black plateskirt (t)
+3473	9.071	-	Black plateskirt (g)
+3474	10.432	-	Adam plateskirt (t)
+3475	10.432	-	Adam plateskirt (g)
+3476	9.071	-	Rune plateskirt (g)
+3477	9.071	-	Rune plateskirt (t)
+3478	9.071	-	Zamorak plateskirt
+3479	9.071	-	Saradomin skirt
+3480	9.071	-	Guthix plateskirt
+3481	9.979	-	Gilded platebody
+3483	9.071	-	Gilded platelegs
+3485	9.071	-	Gilded plateskirt
+3486	2.721	-	Gilded full helm
+3488	5.443	-	Gilded kiteshield
+3490	0.02	-	Clue scroll
+3491	0.02	-	Clue scroll
+3492	0.02	-	Clue scroll
+3493	0.02	-	Clue scroll
+3494	0.02	-	Clue scroll
+3495	0.02	-	Clue scroll
+3496	0.02	-	Clue scroll
+3497	0.02	-	Clue scroll
+3498	0.02	-	Clue scroll
+3499	0.02	-	Clue scroll
+3500	0.02	-	Clue scroll
+3501	0.02	-	Clue scroll
+3502	0.02	-	Clue scroll
+3503	0.02	-	Clue scroll
+3504	0.02	-	Clue scroll
+3505	0.02	-	Clue scroll
+3506	0.02	-	Clue scroll
+3507	0.02	-	Clue scroll
+3508	0.02	-	Clue scroll
+3509	0.02	-	Clue scroll
+3510	0.02	-	Clue scroll
+3512	0.02	-	Clue scroll
+3513	0.02	-	Clue scroll
+3514	0.02	-	Clue scroll
+3515	0.02	-	Clue scroll
+3516	0.02	-	Clue scroll
+3518	0.02	-	Clue scroll
+3520	0.02	-	Clue scroll
+3522	0.02	-	Clue scroll
+3524	0.02	-	Clue scroll
+3525	0.02	-	Clue scroll
+3526	0.02	-	Clue scroll
+3528	0.02	-	Clue scroll
+3530	0.02	-	Clue scroll
+3532	0.02	-	Clue scroll
+3534	0.02	-	Clue scroll
+3536	0.02	-	Clue scroll
+3538	0.02	-	Clue scroll
+3540	0.02	-	Clue scroll
+3542	0.02	-	Clue scroll
+3544	0.02	-	Clue scroll
+3546	0.02	-	Clue scroll
+3548	0.02	-	Clue scroll
+3550	0.02	-	Clue scroll
+3552	0.02	-	Clue scroll
+3554	0.02	-	Clue scroll
+3556	0.02	-	Clue scroll
+3558	0.02	-	Clue scroll
+3560	0.02	-	Clue scroll
+3562	0.02	-	Clue scroll
+3564	0.02	-	Clue scroll
+3565	0.1	-	Puzzle box
+3566	0.02	-	Clue scroll
+3567	0.1	-	Puzzle box
+3568	0.02	-	Clue scroll
+3569	0.1	-	Puzzle box
+3570	0.02	-	Clue scroll
+3571	0.1	-	Puzzle box
+3572	0.02	-	Clue scroll
+3573	0.02	-	Clue scroll
+3574	0.02	-	Clue scroll
+3575	0.02	-	Clue scroll
+3576	0.1	-	Puzzle box
+3577	0.02	-	Clue scroll
+3578	0.1	-	Puzzle box
+3579	0.02	-	Clue scroll
+3580	0.02	-	Clue scroll
+3582	0.02	-	Clue scroll
+3584	0.02	-	Clue scroll
+3586	0.02	-	Clue scroll
+3588	0.02	-	Clue scroll
+3590	0.02	-	Clue scroll
+3592	0.02	-	Clue scroll
+3594	0.02	-	Clue scroll
+3596	0.02	-	Clue scroll
+3598	0.02	-	Clue scroll
+3599	0.02	-	Clue scroll
+3601	0.02	-	Clue scroll
+3602	0.02	-	Clue scroll
+3604	0.02	-	Clue scroll
+3605	0.02	-	Clue scroll
+3606	0.01	-	Key
+3607	0.02	-	Clue scroll
+3608	0.01	-	Key
+3609	0.02	-	Clue scroll
+3610	0.02	-	Clue scroll
+3611	0.02	-	Clue scroll
+3612	0.02	-	Clue scroll
+3613	0.02	-	Clue scroll
+3614	0.02	-	Clue scroll
+3615	0.02	-	Clue scroll
+3616	0.02	-	Clue scroll
+3617	0.02	-	Clue scroll
+3618	0.02	-	Clue scroll
+3678	1.36	-	Flamtaer hammer
+3688	1.814	-	Unstrung lyre
+3689	1.814	-	Lyre
+3690	1.814	-	Enchanted lyre
+3691	1.814	-	Enchanted lyre(1)
+3692	1.814	-	Branch
+3695	1.36	-	Pet rock
+3696	0.015	-	Hunters' talisman
+3697	0.015	-	Hunters' talisman
+3698	0.028	-	Exotic flower
+3699	0.005	-	Fremennik ballad
+3700	0.34	-	Sturdy boots
+3701	0.51	-	Hunters map
+3702	0.014	-	Custom bow string
+3703	0.4	-	Unusual fish
+3704	0.51	-	Sea fishing map
+3705	0.005	-	Weather forecast
+3706	0.004	-	Champions token
+3707	0.45	-	Legendary cocktail
+3708	0.005	-	Fiscal statement
+3709	0.005	-	Promissory note
+3710	0.005	-	Warriors' contract
+3711	20	-	Keg of beer
+3712	20	-	Low alcohol keg
+3713	0.001	-	Strange object
+3714	0.001	-	Lit strange object
+3715	0.002	-	Red disk
+3716	0.002	-	Red disk
+3718	0.02	-	Magnet
+3719	0.002	-	Blue thread
+3720	0.056	-	Small pick
+3722	0.001	-	Full bucket
+3723	0.001	-	4/5ths full bucket
+3724	0.001	-	3/5ths full bucket
+3725	0.001	-	2/5ths full bucket
+3726	0.001	-	1/5ths full bucket
+3727	0.001	-	Empty bucket
+3728	0.001	-	Frozen bucket
+3729	0.001	-	Full jug
+3730	0.001	-	2/3rds full jug
+3731	0.001	-	1/3rds full jug
+3732	0.001	-	Empty jug
+3733	0.453	-	Frozen jug
+3734	0.001	-	Vase
+3735	0.001	-	Vase of water
+3736	0.001	-	Frozen vase
+3737	0.001	-	Vase lid
+3738	0.001	-	Sealed vase
+3739	0.001	-	Sealed vase
+3740	0.001	-	Sealed vase
+3741	0.001	-	Frozen key
+3743	0.002	-	Red disk
+3744	0.002	-	Wooden disk
+3745	0.01	-	Seer's key
+3746	0.001	-	Sticky red goop
+3748	2.721	-	Fremennik helm
+3749	2.721	-	Archer helm
+3751	2.721	-	Berserker helm
+3753	2.721	-	Warrior helm
+3755	2.721	-	Farseer helm
+3757	1.814	-	Fremennik blade
+3758	2.267	-	Fremennik shield
+3759	0.453	-	Fremennik cloak
+3761	0.453	-	Fremennik cloak
+3763	0.453	-	Fremennik cloak
+3765	0.453	-	Fremennik cloak
+3767	0.907	-	Fremennik shirt
+3769	0.907	-	Fremennik shirt
+3771	0.907	-	Fremennik shirt
+3773	0.907	-	Fremennik shirt
+3775	0.907	-	Fremennik shirt
+3777	0.453	-	Fremennik cloak
+3779	0.453	-	Fremennik cloak
+3781	0.453	-	Fremennik cloak
+3783	0.453	-	Fremennik cloak
+3785	0.453	-	Fremennik cloak
+3787	0.453	-	Fremennik cloak
+3789	0.453	-	Fremennik cloak
+3791	0.34	-	Fremennik boots
+3793	0.907	-	Fremennik robe
+3795	0.907	-	Fremennik skirt
+3797	0.453	-	Fremennik hat
+3799	0.453	-	Gloves
+3801	20	-	Keg of beer
+3803	0.55	-	Beer
+3805	0.05	-	Tankard
+3839	1	-	Damaged book
+3840	1	-	Holy book
+3841	1	-	Damaged book
+3842	1	-	Unholy book
+3843	1	-	Damaged book
+3844	1	-	Book of balance
+3845	0.51	-	Journal
+3846	0.51	-	Diary
+3847	0.51	-	Manual
+3848	0.01	-	Lighthouse key
+3849	5	-	Rusty casket
+3853	0.01	-	Games necklace(8)
+3855	0.01	-	Games necklace(7)
+3857	0.01	-	Games necklace(6)
+3859	0.01	-	Games necklace(5)
+3861	0.01	-	Games necklace(4)
+3863	0.01	-	Games necklace(3)
+3865	0.01	-	Games necklace(2)
+3867	0.01	-	Games necklace(1)
+3894	0.005	-	Awful anthem
+3895	0.005	-	Good anthem
+3896	0.005	-	Treaty
+3897	0.035	-	Giant nib
+3898	0.035	-	Giant pen
+3899	1.587	-	Iron sickle
+3901	1	-	Ghrim's book
+4002	0.2	-	Spare controls
+4004	0.02	-	Gnome royal seal
+4005	0.02	-	Narnode's orders
+4006	0.2	-	Monkey dentures
+4007	1.814	-	Enchanted bar
+4008	0.007	-	Eye of gnome
+4010	0.007	-	Monkey magic
+4012	0.007	-	Monkey nuts
+4014	0.15	-	Monkey bar
+4016	0.25	-	Banana stew
+4018	9.525	-	Monkey wrench
+4020	0.007	-	M'amulet mould
+4021	1.36	-	M'speak amulet
+4022	1.36	-	M'speak amulet
+4023	0.085	-	Monkey talisman
+4024	0.085	-	Monkey greegree
+4025	0.085	-	Monkey greegree
+4026	0.085	-	Monkey greegree
+4027	0.085	-	Monkey greegree
+4028	0.085	-	Monkey greegree
+4029	0.085	-	Monkey greegree
+4030	0.085	-	Monkey greegree
+4031	0.085	-	Monkey greegree
+4033	15	-	Monkey
+4034	0.5	-	Monkey skull
+4035	0.085	-	10th squad sigil
+4037	2.267	-	Saradomin banner
+4039	2.267	-	Zamorak banner
+4041	0.001	-	Hooded cloak
+4042	0.001	-	Hooded cloak
+4043	5	-	Rock
+4045	0.035	-	Explosive potion
+4047	1.36	-	Climbing rope
+4049	0.001	-	Bandages
+4051	0.001	-	Toolbox
+4053	5	-	Barricade
+4055	0.51	-	Castlewars manual
+4068	1.587	-	Decorative sword
+4069	8.618	-	Decorative armour
+4070	9.071	-	Decorative armour
+4071	1.36	-	Decorative helm
+4072	4.535	-	Decorative shield
+4073	0.035	-	Damp tinderbox
+4075	0.056	-	Glowing fungus
+4077	0.01	-	Crystal-mine key
+4078	0.01	-	Zealot's key
+4079	0.01	-	Yo-yo
+4081	0.007	-	Salve amulet
+4082	0.007	-	Salve shard
+4083	0.018	-	Sled
+4084	0.018	-	Sled
+4085	0.025	-	Wax
+4086	0.028	-	Trollweiss
+4087	9.071	-	Dragon platelegs
+4089	0.453	-	Mystic hat
+4091	2.721	-	Mystic robe top
+4093	1.814	-	Mystic robe bottom
+4095	0.453	-	Mystic gloves
+4097	0.453	-	Mystic boots
+4099	0.453	-	Mystic hat
+4101	2.721	-	Mystic robe top
+4103	1.814	-	Mystic robe bottom
+4105	0.453	-	Mystic gloves
+4107	0.453	-	Mystic boots
+4109	0.453	-	Mystic hat
+4111	2.721	-	Mystic robe top
+4113	1.814	-	Mystic robe bottom
+4115	0.453	-	Mystic gloves
+4117	0.453	-	Mystic boots
+4119	1.36	-	Bronze boots
+4121	1.36	-	Iron boots
+4123	1.36	-	Steel boots
+4125	1.36	-	Black boots
+4127	1.36	-	Mithril boots
+4129	1.36	-	Adamant boots
+4131	1.36	-	Rune boots
+4151	0.453	-	Abyssal whip
+4153	4.535	-	Granite maul
+4155	0.002	-	Enchanted gem
+4156	2.267	-	Mirror shield
+4158	2.267	-	Leaf-bladed spear
+4162	2.267	-	Rock hammer
+4164	0.113	-	Facemask
+4166	0.113	-	Earmuffs
+4168	0.001	-	Nose peg
+4170	1.814	-	Slayer's staff
+4179	0.01	-	Stick
+4181	0.001	-	Mouth grip
+4183	0.01	-	Star amulet
+4184	0.005	-	Cavern key
+4185	0.005	-	Tower key
+4186	0.005	-	Shed key
+4187	0.005	-	Marble amulet
+4188	0.005	-	Obsidian amulet
+4189	0.1	-	Garden cane
+4190	0.8	-	Garden brush
+4191	0.9	-	Extended brush
+4192	1	-	Extended brush
+4193	1.1	-	Extended brush
+4194	19.05	-	Torso
+4195	6.35	-	Arms
+4196	6.35	-	Legs
+4197	2.721	-	Decapitated head
+4198	3.628	-	Decapitated head
+4199	0.907	-	Pickled brain
+4200	0.05	-	Conductor mould
+4201	3.628	-	Conductor
+4202	0.005	-	Ring of charos
+4203	0.01	-	Journal
+4204	0.001	-	Letter
+4205	0.014	-	Consecration seed
+4206	0.014	-	Consecration seed
+4207	0.014	-	Crystal seed
+4209	0.51	-	Cadarn lineage
+4212	2	-	New crystal bow
+4214	2	-	Crystal bow full
+4215	2	-	Crystal bow 9/10
+4216	2	-	Crystal bow 8/10
+4217	2	-	Crystal bow 7/10
+4218	2	-	Crystal bow 6/10
+4219	2	-	Crystal bow 5/10
+4220	2	-	Crystal bow 4/10
+4221	2	-	Crystal bow 3/10
+4222	2	-	Crystal bow 2/10
+4223	2	-	Crystal bow 1/10
+4224	2.7	-	New crystal shield
+4225	2.7	-	Crystal shield full
+4226	2.7	-	Crystal shield 9/10
+4227	2.7	-	Crystal shield 8/10
+4228	2.7	-	Crystal shield 7/10
+4229	2.7	-	Crystal shield 6/10
+4230	2.7	-	Crystal shield 5/10
+4231	2.7	-	Crystal shield 4/10
+4232	2.7	-	Crystal shield 3/10
+4233	2.7	-	Crystal shield 2/10
+4234	2.7	-	Crystal shield 1/10
+4236	2.267	-	Oak longbow
+4237	0.907	-	Nettle-water
+4238	0.453	-	Puddle of slime
+4239	0.907	-	Nettle tea
+4240	0.907	-	Nettle tea
+4241	0.007	-	Nettles
+4242	0.15	-	Cup of tea
+4243	0.15	-	Cup of tea
+4244	0.05	-	Porcelain cup
+4245	0.15	-	Cup of tea
+4246	0.15	-	Cup of tea
+4247	0.907	-	Mystical robes
+4248	1.814	-	Book of haricanto
+4249	0.51	-	Translation manual
+4250	0.01	-	Ghostspeak amulet
+4251	0.035	-	Ectophial
+4252	0.035	-	Ectophial
+4253	0.01	-	Model ship
+4254	0.01	-	Model ship
+4255	1.5	-	Bonemeal
+4256	1.5	-	Bonemeal
+4257	1.5	-	Bonemeal
+4258	1.5	-	Bonemeal
+4259	1.5	-	Bonemeal
+4260	1.5	-	Bonemeal
+4261	1.5	-	Bonemeal
+4262	1.5	-	Bonemeal
+4263	1.5	-	Bonemeal
+4264	1.5	-	Bonemeal
+4265	1.5	-	Bonemeal
+4266	1.5	-	Bonemeal
+4267	1.5	-	Bonemeal
+4268	1.5	-	Bonemeal
+4269	1.5	-	Bonemeal
+4270	1.5	-	Bonemeal
+4271	1.5	-	Bonemeal
+4272	0.01	-	Bone key
+4273	0.01	-	Chest key
+4274	0.01	-	Map scrap
+4275	0.01	-	Map scrap
+4276	0.01	-	Map scrap
+4277	0.01	-	Treasure map
+4283	0.001	-	Petition form
+4284	1	-	Bedsheet
+4285	1	-	Bedsheet
+4286	3	-	Bucket of slime
+4287	0.283	-	Raw beef
+4289	0.17	-	Raw chicken
+4291	0.141	-	Cooked chicken
+4293	0.283	-	Cooked meat
+4298	0.907	-	Ham shirt
+4300	0.907	-	Ham robe
+4302	0.453	-	Ham hood
+4304	0.453	-	Ham cloak
+4306	0.01	-	H.a.m logo
+4308	0.453	-	Gloves
+4310	0.34	-	Boots
+4313	0.51	-	Crystal of seren
+4315	0.453	-	Team-1 cape
+4317	0.453	-	Team-2 cape
+4319	0.453	-	Team-3 cape
+4321	0.453	-	Team-4 cape
+4323	0.453	-	Team-5 cape
+4325	0.453	-	Team-6 cape
+4327	0.453	-	Team-7 cape
+4329	0.453	-	Team-8 cape
+4331	0.453	-	Team-9 cape
+4333	0.453	-	Team-10 cape
+4335	0.453	-	Team-11 cape
+4337	0.453	-	Team-12 cape
+4339	0.453	-	Team-13 cape
+4341	0.453	-	Team-14 cape
+4343	0.453	-	Team-15 cape
+4345	0.453	-	Team-16 cape
+4347	0.453	-	Team-17 cape
+4349	0.453	-	Team-18 cape
+4351	0.453	-	Team-19 cape
+4353	0.453	-	Team-20 cape
+4355	0.453	-	Team-21 cape
+4357	0.453	-	Team-22 cape
+4359	0.453	-	Team-23 cape
+4361	0.453	-	Team-24 cape
+4363	0.453	-	Team-25 cape
+4365	0.453	-	Team-26 cape
+4367	0.453	-	Team-27 cape
+4369	0.453	-	Team-28 cape
+4371	0.453	-	Team-29 cape
+4373	0.453	-	Team-30 cape
+4375	0.453	-	Team-31 cape
+4377	0.453	-	Team-32 cape
+4379	0.453	-	Team-33 cape
+4381	0.453	-	Team-34 cape
+4383	0.453	-	Team-35 cape
+4385	0.453	-	Team-36 cape
+4387	0.453	-	Team-37 cape
+4389	0.453	-	Team-38 cape
+4391	0.453	-	Team-39 cape
+4393	0.453	-	Team-40 cape
+4395	0.453	-	Team-41 cape
+4397	0.453	-	Team-42 cape
+4399	0.453	-	Team-43 cape
+4401	0.453	-	Team-44 cape
+4403	0.453	-	Team-45 cape
+4405	0.453	-	Team-46 cape
+4407	0.453	-	Team-47 cape
+4409	0.453	-	Team-48 cape
+4411	0.453	-	Team-49 cape
+4413	0.453	-	Team-50 cape
+4415	1.36	-	Blunt axe
+4416	0.15	-	Herbal tincture
+4417	0.05	-	Guthix rest(4)
+4419	0.05	-	Guthix rest(3)
+4421	0.05	-	Guthix rest(2)
+4423	0.05	-	Guthix rest(1)
+4425	10	-	Stodgy mattress
+4426	15	-	Comfy mattress
+4427	1	-	Iron oxide
+4428	0.01	-	Animate rock scroll
+4429	0.001	-	Broken vane part
+4430	0.001	-	Directionals
+4431	0.001	-	Broken vane part
+4432	0.001	-	Ornament
+4433	0.001	-	Broken vane part
+4434	0.001	-	Weathervane pillar
+4435	0.03	-	Weather report
+4436	0.595	-	Airtight pot
+4438	0.198	-	Unfired pot lid
+4440	0.198	-	Pot lid
+4442	0.001	-	Breathing salts
+4443	1	-	Chicken cage
+4444	1.36	-	Sharpened axe
+4445	1.36	-	Red mahogany log
+4446	0.001	-	Steel key ring
+4447	0.1	-	Antique lamp
+4456	0.907	-	Bowl of hot water
+4458	0.05	-	Cup of water
+4460	0.05	-	Cup of hot water
+4462	0.05	-	Ruined herb tea
+4464	0.05	-	Herb tea mix
+4466	0.05	-	Herb tea mix
+4468	0.05	-	Herb tea mix
+4470	0.05	-	Herb tea mix
+4472	0.05	-	Herb tea mix
+4474	0.05	-	Herb tea mix
+4476	0.05	-	Herb tea mix
+4478	0.05	-	Herb tea mix
+4480	0.05	-	Herb tea mix
+4482	0.05	-	Herb tea mix
+4484	0.3	-	Safety guarantee
+4485	0.75	-	White pearl
+4486	0.025	-	White pearl seed
+4487	1.25	-	Half a rock
+4488	1	-	Corpse of woman
+4489	0.1	-	Asleif's necklace
+4490	0.03	-	Mud
+4492	1	-	Rock
+4494	0.01	-	Pole
+4496	0.01	-	Broken pole
+4500	0.01	-	Pole
+4502	0.453	-	Bearhead
+4503	1.587	-	Decorative sword
+4504	8.618	-	Decorative armour
+4505	9.071	-	Decorative armour
+4506	1.36	-	Decorative helm
+4507	4.535	-	Decorative shield
+4508	1.587	-	Decorative sword
+4509	8.618	-	Decorative armour
+4510	9.071	-	Decorative armour
+4511	1.36	-	Decorative helm
+4512	4.535	-	Decorative shield
+4513	0.453	-	Castlewars hood
+4514	0.453	-	Castlewars cloak
+4515	0.453	-	Castlewars hood
+4516	0.453	-	Castlewars cloak
+4517	0.453	-	Giant frog legs
+4522	0.453	-	Oil lamp
+4524	0.453	-	Oil lamp
+4525	0.453	-	Oil lamp
+4527	0.907	-	Candle lantern
+4529	0.907	-	Candle lantern
+4531	0.907	-	Candle lantern
+4532	0.907	-	Candle lantern
+4534	0.907	-	Candle lantern
+4535	0.907	-	Oil lantern
+4537	0.907	-	Oil lantern
+4539	0.907	-	Oil lantern
+4540	0.453	-	Oil lantern frame
+4542	0.028	-	Lantern lens
+4544	1.36	-	Bullseye lantern
+4546	1.36	-	Bullseye lantern
+4548	1.36	-	Bullseye lantern
+4550	1.36	-	Bullseye lantern
+4551	2.267	-	Spiny helmet
+4558	0.01	-	Blue sweets
+4559	0.01	-	Deep blue sweets
+4560	0.01	-	White sweets
+4561	0.01	-	Purple sweets
+4562	0.01	-	Red sweets
+4563	0.01	-	Green sweets
+4564	0.01	-	Pink sweets
+4565	0.1	-	Basket of eggs
+4566	0.453	-	Rubber chicken
+4567	31.751	-	Gold helmet
+4568	0.08	-	Dwarven lore
+4569	0.002	-	Book page 1
+4570	0.002	-	Book page 2
+4571	0.002	-	Book page 3
+4572	0.002	-	Pages
+4573	0.002	-	Pages
+4574	0.002	-	Base schematics
+4575	0.004	-	Schematic
+4576	0.004	-	Schematics
+4577	0.004	-	Schematics
+4578	0.014	-	Schematic
+4579	20	-	Cannon ball
+4580	2.267	-	Black spear
+4582	2.267	-	Black spear(p)
+4584	2.267	-	Black spear(kp)
+4585	9.071	-	Dragon plateskirt
+4587	1.814	-	Dragon scimitar
+4589	0.01	-	Keys
+4590	0.01	-	Jewels
+4591	0.07	-	Karidian headpiece
+4593	0.03	-	Fake beard
+4595	0.1	-	Karidian disguise
+4597	0.02	-	Note
+4598	0.02	-	Note
+4599	1.814	-	Oak-blackjack
+4600	1.814	-	Willow-blackjack
+4601	0.4	-	Ugthanki dung
+4602	0.4	-	Ugthanki dung
+4603	0.02	-	Receipt
+4604	0.2	-	Hag's poison
+4605	0.1	-	Snake charm
+4606	0.5	-	Snake basket
+4607	1	-	Snake basket full
+4608	0.25	-	Super kebab
+4610	0.1	-	Red hot sauce
+4611	0.04	-	Desert disguise
+4613	0.05	-	Spinning plate
+4614	0.05	-	Broken plate
+4615	0.005	-	Letter
+4616	1	-	Varmen's notes
+4617	0.01	-	Display cabinet key
+4618	0.5	-	Statuette
+4619	0.01	-	Strange implement
+4620	0.01	-	Black mushroom
+4621	0.002	-	Phoenix feather
+4622	0.01	-	Black mushroom ink
+4623	0.016	-	Phoenix quill pen
+4624	0.02	-	Golem program
+4627	0.55	-	Bandit's brew
+4653	0.028	-	Fire
+4654	0.51	-	Etchings
+4655	0.51	-	Translation
+4656	0.01	-	Warm key
+4657	0.004	-	Ring of visibility
+4658	0.453	-	Silver pot
+4659	0.453	-	Blessed pot
+4660	0.453	-	Silver pot
+4661	0.453	-	Blessed pot
+4662	0.453	-	Silver pot
+4663	0.453	-	Blessed pot
+4664	0.453	-	Silver pot
+4665	0.453	-	Blessed pot
+4666	0.453	-	Silver pot
+4667	0.453	-	Blessed pot
+4668	0.007	-	Garlic powder
+4670	0.001	-	Blood diamond
+4671	0.001	-	Ice diamond
+4672	0.001	-	Smoke diamond
+4673	0.001	-	Shadow diamond
+4674	0.01	-	Gilded cross
+4675	2.267	-	Ancient staff
+4677	1.36	-	Catspeak amulet
+4678	0.1	-	Canopic jar
+4679	0.1	-	Canopic jar
+4680	0.1	-	Canopic jar
+4681	0.1	-	Canopic jar
+4682	2.267	-	Holy symbol
+4683	2.267	-	Unholy symbol
+4684	0.907	-	Linen
+4686	0.51	-	Embalming manual
+4687	2.5	-	Bucket of sap
+4689	0.5	-	Pile of salt
+4691	0.8	-	Sphinx's token
+4692	0.02	-	Gold leaf
+4693	3	-	Full bucket
+4700	1.36	-	Sapphire lantern
+4701	1.36	-	Sapphire lantern
+4702	1.36	-	Sapphire lantern
+4703	2.267	-	Magic stone
+4704	1.814	-	Stone bowl
+4707	0.51	-	Crumbling tome
+4708	0.907	-	Ahrims hood
+4710	2.267	-	Ahrims staff
+4712	4.535	-	Ahrims robetop
+4714	11.339	-	Ahrims robeskirt
+4716	1.814	-	Dharoks helm
+4718	3.175	-	Dharoks greataxe
+4720	9.979	-	Dharoks platebody
+4722	9.071	-	Dharoks platelegs
+4724	2.721	-	Guthans helm
+4726	2.267	-	Guthans warspear
+4728	9.979	-	Guthans platebody
+4730	8.164	-	Guthans chainskirt
+4732	0.907	-	Karils coif
+4734	3.628	-	Karils crossbow
+4736	6.803	-	Karils leathertop
+4738	5.443	-	Karils leatherskirt
+4745	2.721	-	Torags helm
+4747	3.628	-	Torags hammers
+4749	9.979	-	Torags platebody
+4751	9.071	-	Torags platelegs
+4753	1.36	-	Veracs helm
+4755	2.267	-	Veracs flail
+4757	4.989	-	Veracs brassard
+4759	4.535	-	Veracs plateskirt
+4808	0.001	-	Black prism
+4809	0.005	-	Torn page
+4810	0.02	-	Ruined backpack
+4811	0.001	-	Dragon inn tankard
+4812	0.8	-	Zogre bones
+4814	0.02	-	Sithik portrait
+4815	0.02	-	Sithik portrait
+4816	0.02	-	Signed portrait
+4817	1	-	Book of portraiture
+4818	0.8	-	Ogre artefact
+4825	5	-	Unstrung comp bow
+4827	1.814	-	Comp ogre bow
+4829	1	-	Book of 'h.a.m'
+4830	0.8	-	Fayrg bones
+4832	0.8	-	Raurg bones
+4834	0.8	-	Ourg bones
+4836	0.001	-	Strange potion
+4837	1	-	Necromancy book
+4838	0.15	-	Cup of tea
+4839	0.055	-	Ogre gate key
+4840	0.03	-	Unfinished potion
+4842	0.035	-	Relicym's balm(4)
+4844	0.03	-	Relicym's balm(3)
+4846	0.025	-	Relicym's balm(2)
+4848	0.02	-	Relicym's balm(1)
+4850	0.055	-	Ogre coffin key
+4852	1.5	-	Bonemeal
+4853	1.5	-	Bonemeal
+4854	1.5	-	Bonemeal
+4855	1.5	-	Bonemeal
+4856	0.907	-	Ahrims hood 100
+4857	0.907	-	Ahrims hood 75
+4858	0.907	-	Ahrims hood 50
+4859	0.907	-	Ahrims hood 25
+4860	0.907	-	Ahrims hood 0
+4862	2.267	-	Ahrims staff 100
+4863	2.267	-	Ahrims staff 75
+4864	2.267	-	Ahrims staff 50
+4865	2.267	-	Ahrims staff 25
+4866	2.267	-	Ahrims staff 0
+4868	4.535	-	Ahrims top 100
+4869	4.535	-	Ahrims top 75
+4870	4.535	-	Ahrims top 50
+4871	4.535	-	Ahrims top 25
+4872	4.535	-	Ahrims top 0
+4874	11.339	-	Ahrims skirt 100
+4875	11.339	-	Ahrims skirt 75
+4876	11.339	-	Ahrims skirt 50
+4877	11.339	-	Ahrims skirt 25
+4878	11.339	-	Ahrims skirt 0
+4880	1.814	-	Dharoks helm 100
+4881	1.814	-	Dharoks helm 75
+4882	1.814	-	Dharoks helm 50
+4883	1.814	-	Dharoks helm 25
+4884	1.814	-	Dharoks helm 0
+4886	3.175	-	Dharoks axe 100
+4887	3.175	-	Dharoks axe 75
+4888	3.175	-	Dharoks axe 50
+4889	3.175	-	Dharoks axe 25
+4890	3.175	-	Dharoks axe 0
+4892	9.979	-	Dharoks body 100
+4893	9.979	-	Dharoks body 75
+4894	9.979	-	Dharoks body 50
+4895	9.979	-	Dharoks body 25
+4896	9.979	-	Dharoks body 0
+4898	9.071	-	Dharoks legs 100
+4899	9.071	-	Dharoks legs 75
+4900	9.071	-	Dharoks legs 50
+4901	9.071	-	Dharoks legs 25
+4902	9.071	-	Dharoks legs 0
+4904	2.721	-	Guthans helm 100
+4905	2.721	-	Guthans helm 75
+4906	2.721	-	Guthans helm 50
+4907	2.721	-	Guthans helm 25
+4908	2.721	-	Guthans helm 0
+4910	2.267	-	Guthans spear 100
+4911	2.267	-	Guthans spear 75
+4912	2.267	-	Guthans spear 50
+4913	2.267	-	Guthans spear 25
+4914	2.267	-	Guthans spear 0
+4916	9.979	-	Guthans body 100
+4917	9.979	-	Guthans body 75
+4918	9.979	-	Guthans body 50
+4919	9.979	-	Guthans body 25
+4920	9.979	-	Guthans body 0
+4922	8.164	-	Guthans skirt 100
+4923	8.164	-	Guthans skirt 75
+4924	8.164	-	Guthans skirt 50
+4925	8.164	-	Guthans skirt 25
+4926	8.164	-	Guthans skirt 0
+4928	0.907	-	Karils coif 100
+4929	0.907	-	Karils coif 75
+4930	0.907	-	Karils coif 50
+4931	0.907	-	Karils coif 25
+4932	0.907	-	Karils coif 0
+4934	3.628	-	Karils x-bow 100
+4935	3.628	-	Karils x-bow 75
+4936	3.628	-	Karils x-bow 50
+4937	3.628	-	Karils x-bow 25
+4938	3.628	-	Karils x-bow 0
+4940	6.803	-	Karils top 100
+4941	6.803	-	Karils top 75
+4942	6.803	-	Karils top 50
+4943	6.803	-	Karils top 25
+4944	6.803	-	Karils top 0
+4946	5.443	-	Karils skirt 100
+4947	5.443	-	Karils skirt 75
+4948	5.443	-	Karils skirt 50
+4949	5.443	-	Karils skirt 25
+4950	5.443	-	Karils skirt 0
+4952	2.721	-	Torags helm 100
+4953	2.721	-	Torags helm 75
+4954	2.721	-	Torags helm 50
+4955	2.721	-	Torags helm 25
+4956	2.721	-	Torags helm 0
+4958	3.628	-	Torags hammer 100
+4959	3.628	-	Torags hammer 75
+4960	3.628	-	Torags hammer 50
+4961	3.628	-	Torags hammer 25
+4962	3.628	-	Torags hammer 0
+4964	9.979	-	Torags body 100
+4965	9.979	-	Torags body 75
+4966	9.979	-	Torags body 50
+4967	9.979	-	Torags body 25
+4968	9.979	-	Torags body 0
+4970	9.071	-	Torags legs 100
+4971	9.071	-	Torags legs 75
+4972	9.071	-	Torags legs 50
+4973	9.071	-	Torags legs 25
+4974	9.071	-	Torags legs 0
+4976	1.36	-	Veracs helm 100
+4977	1.36	-	Veracs helm 75
+4978	1.36	-	Veracs helm 50
+4979	1.36	-	Veracs helm 25
+4980	1.36	-	Veracs helm 0
+4982	2.267	-	Veracs flail 100
+4983	2.267	-	Veracs flail 75
+4984	2.267	-	Veracs flail 50
+4985	2.267	-	Veracs flail 25
+4986	2.267	-	Veracs flail 0
+4988	4.989	-	Veracs top 100
+4989	4.989	-	Veracs top 75
+4990	4.989	-	Veracs top 50
+4991	4.989	-	Veracs top 25
+4992	4.989	-	Veracs top 0
+4994	4.535	-	Veracs skirt 100
+4995	4.535	-	Veracs skirt 75
+4996	4.535	-	Veracs skirt 50
+4997	4.535	-	Veracs skirt 25
+4998	4.535	-	Veracs skirt 0
+5001	0.5	-	Raw cave eel
+5002	0.55	-	Burnt cave eel
+5003	0.5	-	Cave eel
+5004	0.5	-	Frog spawn
+5008	0.002	-	Brooch
+5009	1	-	Goblin symbol book
+5010	0.01	-	Key
+5011	0.05	-	Silverware
+5012	0.028	-	Peace treaty
+5013	0.907	-	Mining helmet
+5014	0.907	-	Mining helmet
+5016	1.36	-	Bone spear
+5018	0.907	-	Bone club
+5020	0.001	-	Minecart ticket
+5021	0.001	-	Minecart ticket
+5022	0.001	-	Minecart ticket
+5023	0.001	-	Minecart ticket
+5024	0.07	-	Woven top
+5026	0.07	-	Woven top
+5028	0.07	-	Woven top
+5030	0.07	-	Shirt
+5032	0.07	-	Shirt
+5034	0.07	-	Shirt
+5036	1	-	Trousers
+5038	1	-	Trousers
+5040	1	-	Trousers
+5042	0.1	-	Shorts
+5044	0.1	-	Shorts
+5046	0.1	-	Shorts
+5048	0.08	-	Skirt
+5050	0.08	-	Skirt
+5052	0.08	-	Skirt
+5054	10	-	Dwarf
+5056	2	-	Dwarven battleaxe
+5057	2	-	Dwarven battleaxe
+5058	2	-	Dwarven battleaxe
+5059	2	-	Dwarven battleaxe
+5060	2	-	Dwarven battleaxe
+5061	2	-	Dwarven battleaxe
+5062	0.5	-	Left boot
+5063	0.5	-	Right boot
+5064	1	-	Exquisite boots
+5065	0.08	-	Book on costumes
+5066	0.002	-	Meeting notes
+5067	0.05	-	Exquisite clothes
+5070	0.002	-	Bird nest
+5071	0.002	-	Bird nest
+5072	0.002	-	Bird nest
+5073	0.002	-	Bird nest
+5074	0.002	-	Bird nest
+5075	0.002	-	Bird nest
+5076	0.002	-	Bird's egg
+5077	0.002	-	Bird's egg
+5078	0.002	-	Bird's egg
+5325	0.056	-	Gardening trowel
+5327	0.907	-	Spade handle
+5328	0.907	-	Spade head
+5329	0.453	-	Secateurs
+5331	0.1	-	Watering can
+5333	0.2	-	Watering can(1)
+5334	0.3	-	Watering can(2)
+5335	0.4	-	Watering can(3)
+5336	0.5	-	Watering can(4)
+5337	0.6	-	Watering can(5)
+5338	0.7	-	Watering can(6)
+5339	0.8	-	Watering can(7)
+5340	0.9	-	Watering can(8)
+5341	1.36	-	Rake
+5343	0.002	-	Seed dibber
+5345	0.34	-	Gardening boots
+5347	0.453	-	Rake handle
+5348	0.907	-	Rake head
+5350	0.907	-	Plant pot
+5352	0.907	-	Unfired plant pot
+5354	0.907	-	Plant pot
+5358	0.907	-	Oak seedling
+5359	0.907	-	Willow seedling
+5360	0.907	-	Maple seedling
+5361	0.907	-	Yew seedling
+5362	0.907	-	Magic seedling
+5363	0.907	-	Spirit seedling
+5364	0.907	-	Oak seedling
+5365	0.907	-	Willow seedling
+5366	0.907	-	Maple seedling
+5367	0.907	-	Yew seedling
+5368	0.907	-	Magic seedling
+5369	0.907	-	Spirit seedling
+5370	0.907	-	Oak sapling
+5371	0.907	-	Willow sapling
+5372	0.907	-	Maple sapling
+5373	0.907	-	Yew sapling
+5374	0.907	-	Magic sapling
+5375	0.907	-	Spirit sapling
+5376	0.028	-	Basket
+5378	0.056	-	Apples(1)
+5380	0.085	-	Apples(2)
+5382	0.113	-	Apples(3)
+5384	0.141	-	Apples(4)
+5386	0.17	-	Apples(5)
+5388	0.056	-	Oranges(1)
+5390	0.085	-	Oranges(2)
+5392	0.113	-	Oranges(3)
+5394	0.141	-	Oranges(4)
+5396	0.17	-	Oranges(5)
+5398	0.056	-	Strawberries(1)
+5400	0.085	-	Strawberries(2)
+5402	0.113	-	Strawberries(3)
+5404	0.141	-	Strawberries(4)
+5406	0.17	-	Strawberries(5)
+5408	0.056	-	Bananas(1)
+5410	0.085	-	Bananas(2)
+5412	0.113	-	Bananas(3)
+5414	0.141	-	Bananas(4)
+5416	0.17	-	Bananas(5)
+5418	0.453	-	Empty sack
+5420	0.907	-	Potatoes(1)
+5422	1.36	-	Potatoes(2)
+5424	1.814	-	Potatoes(3)
+5426	2.267	-	Potatoes(4)
+5428	2.721	-	Potatoes(5)
+5430	3.175	-	Potatoes(6)
+5432	3.628	-	Potatoes(7)
+5434	4.082	-	Potatoes(8)
+5436	4.535	-	Potatoes(9)
+5438	4.989	-	Potatoes(10)
+5440	0.907	-	Onions(1)
+5442	1.36	-	Onions(2)
+5444	1.814	-	Onions(3)
+5446	2.267	-	Onions(4)
+5448	2.721	-	Onions(5)
+5450	3.175	-	Onions(6)
+5452	3.628	-	Onions(7)
+5454	4.082	-	Onions(8)
+5456	4.535	-	Onions(9)
+5458	4.989	-	Onions(10)
+5460	0.907	-	Cabbages(1)
+5462	1.36	-	Cabbages(2)
+5464	1.814	-	Cabbages(3)
+5466	2.267	-	Cabbages(4)
+5468	2.721	-	Cabbages(5)
+5470	3.175	-	Cabbages(6)
+5472	3.628	-	Cabbages(7)
+5474	4.082	-	Cabbages(8)
+5476	4.535	-	Cabbages(9)
+5478	4.989	-	Cabbages(10)
+5480	0.907	-	Apple seedling
+5481	0.907	-	Banana seedling
+5482	0.907	-	Orange seedling
+5483	0.907	-	Curry seedling
+5484	0.907	-	Pineapple seedling
+5485	0.907	-	Papaya seedling
+5486	0.907	-	Palm seedling
+5487	0.907	-	Calquat seedling
+5488	0.907	-	Apple seedling
+5489	0.907	-	Banana seedling
+5490	0.907	-	Orange seedling
+5491	0.907	-	Curry seedling
+5492	0.907	-	Pineapple seedling
+5493	0.907	-	Papaya seedling
+5494	0.907	-	Palm seedling
+5495	0.907	-	Calquat seedling
+5496	0.907	-	Apple sapling
+5497	0.907	-	Banana sapling
+5498	0.907	-	Orange sapling
+5499	0.907	-	Curry sapling
+5500	0.907	-	Pineapple sapling
+5501	0.907	-	Papaya sapling
+5502	0.907	-	Palm sapling
+5503	0.907	-	Calquat sapling
+5504	0.028	-	Strawberry
+5506	0.07	-	Old man's message
+5507	0.07	-	Strange book
+5508	0.07	-	Book of folklore
+5509	1	-	Small pouch
+5510	1	-	Medium pouch
+5511	1	-	Medium pouch
+5512	1	-	Large pouch
+5513	1	-	Large pouch
+5514	1	-	Giant pouch
+5515	1	-	Giant pouch
+5516	0.015	-	Elemental talisman
+5518	1	-	Scrying orb
+5519	0.05	-	Scrying orb
+5520	0.01	-	Abyssal book
+5521	0.01	-	Binding necklace
+5523	1	-	Tiara mould
+5525	1	-	Tiara
+5527	1	-	Air tiara
+5529	1	-	Mind tiara
+5531	1	-	Water tiara
+5533	1	-	Body tiara
+5535	1	-	Earth tiara
+5537	1	-	Fire tiara
+5539	1	-	Cosmic tiara
+5541	1	-	Nature tiara
+5543	1	-	Chaos tiara
+5545	1	-	Law tiara
+5547	1	-	Death tiara
+5553	0.453	-	Rogue top
+5554	0.453	-	Rogue mask
+5555	0.453	-	Rogue trousers
+5556	0.453	-	Rogue gloves
+5557	0.453	-	Rogue boots
+5560	0.453	-	Stethoscope
+5561	0.002	-	Mystic jewel
+5562	0.453	-	Gear
+5563	0.453	-	Gear
+5564	0.453	-	Gear
+5565	0.453	-	Gear
+5566	0.453	-	Gear
+5567	0.453	-	Gear
+5568	0.453	-	Tile
+5569	0.453	-	Tiles
+5570	0.453	-	Tiles
+5571	0.453	-	Tiles
+5574	2.267	-	Initiate helm
+5575	8.618	-	Initiate platemail
+5576	7.711	-	Initiate platelegs
+5577	0.056	-	Cupric sulfate
+5578	0.056	-	Acetic acid
+5579	0.056	-	Gypsum
+5580	0.056	-	Sodium chloride
+5581	0.056	-	Nitrous oxide
+5582	0.056	-	Vial of liquid
+5583	0.056	-	Tin ore powder
+5584	0.056	-	Cupric ore powder
+5585	0.01	-	Bronze key
+5586	1.814	-	Metal spade
+5587	1.814	-	Metal spade
+5588	0.51	-	Alchemical notes
+5589	0.056	-	??? mixture
+5590	0.056	-	??? mixture
+5591	0.056	-	??? mixture
+5592	0.1	-	Tin
+5593	0.101	-	Tin
+5594	0.101	-	Tin
+5595	0.101	-	Tin
+5596	0.101	-	Tin
+5597	0.101	-	Tin
+5598	0.101	-	Tin
+5599	0.101	-	Tin
+5600	0.101	-	Tin
+5601	0.453	-	Chisel
+5602	0.005	-	Bronze wire
+5603	0.113	-	Shears
+5604	0.02	-	Magnet
+5605	0.02	-	Knife
+5606	0.005	-	Makeover voucher
+5607	5	-	Grain
+5608	5	-	Fox
+5614	0.005	-	Magic carpet
+5615	1.5	-	Bonemeal
+5668	0.453	-	Iron dagger(+)
+5670	0.453	-	Bronze dagger(+)
+5672	0.453	-	Steel dagger(+)
+5674	0.396	-	Mithril dagger(+)
+5676	0.51	-	Adamant dagger(+)
+5678	0.453	-	Rune dagger(+)
+5680	0.453	-	Dragon dagger(+)
+5682	0.453	-	Black dagger(+)
+5684	0.453	-	Poisoned dagger(+)
+5686	0.453	-	Iron dagger(s)
+5688	0.453	-	Bronze dagger(s)
+5690	0.453	-	Steel dagger(s)
+5692	0.396	-	Mithril dagger(s)
+5694	0.51	-	Adamant dagger(s)
+5696	0.453	-	Rune dagger(s)
+5698	0.453	-	Dragon dagger(s)
+5700	0.453	-	Black dagger(s)
+5702	0.453	-	Poisoned dagger(s)
+5704	2.267	-	Bronze spear(+)
+5706	2.267	-	Iron spear(+)
+5708	2.267	-	Steel spear(+)
+5710	1.814	-	Mithril spear(+)
+5712	2.721	-	Adamant spear(+)
+5714	2.267	-	Rune spear(+)
+5716	2.267	-	Dragon spear(+)
+5718	2.267	-	Bronze spear(s)
+5720	2.267	-	Iron spear(s)
+5722	2.267	-	Steel spear(s)
+5724	1.814	-	Mithril spear(s)
+5726	2.721	-	Adamant spear(s)
+5728	2.267	-	Rune spear(s)
+5730	2.267	-	Dragon spear(s)
+5732	0.001	-	Stool
+5733	1.814	-	Rotten potato
+5734	2.267	-	Black spear(+)
+5736	2.267	-	Black spear(s)
+5739	0.55	-	Asgarnian ale(m)
+5741	0.55	-	Mature wmb
+5743	0.55	-	Greenman's ale(m)
+5745	0.55	-	Dragon bitter(m)
+5747	0.55	-	Dwarven stout(m)
+5749	0.55	-	Moonlight mead(m)
+5751	0.55	-	Axeman's folly
+5753	0.55	-	Axeman's folly(m)
+5755	0.55	-	Chef's delight
+5757	0.55	-	Chef's delight(m)
+5759	0.55	-	Slayer's respite
+5761	0.55	-	Slayer's respite(m)
+5763	0.55	-	Cider
+5765	0.55	-	Mature cider
+5767	2.834	-	Ale yeast
+5769	0.028	-	Calquat keg
+5771	0.028	-	Dwarven stout(1)
+5773	0.028	-	Dwarven stout(2)
+5775	0.028	-	Dwarven stout(3)
+5777	0.028	-	Dwarven stout(4)
+5779	0.028	-	Asgarnian ale(1)
+5781	0.028	-	Asgarnian ale(2)
+5783	0.028	-	Asgarnian ale(3)
+5785	0.028	-	Asgarnian ale(4)
+5787	0.028	-	Greenmans ale(1)
+5789	0.028	-	Greenmans ale(2)
+5791	0.028	-	Greenmans ale(3)
+5793	0.028	-	Greenmans ale(4)
+5795	0.028	-	Mind bomb(1)
+5797	0.028	-	Mind bomb(2)
+5799	0.028	-	Mind bomb(3)
+5801	0.028	-	Mind bomb(4)
+5803	0.028	-	Dragon bitter(1)
+5805	0.028	-	Dragon bitter(2)
+5807	0.028	-	Dragon bitter(3)
+5809	0.028	-	Dragon bitter(4)
+5811	0.028	-	Moonlight mead(1)
+5813	0.028	-	Moonlight mead(2)
+5815	0.028	-	Moonlight mead(3)
+5817	0.028	-	Moonlight mead(4)
+5819	0.028	-	Axeman's folly(1)
+5821	0.028	-	Axeman's folly(2)
+5823	0.028	-	Axeman's folly(3)
+5825	0.028	-	Axeman's folly(4)
+5827	0.028	-	Chef's delight(1)
+5829	0.028	-	Chef's delight(2)
+5831	0.028	-	Chef's delight(3)
+5833	0.028	-	Chef's delight(4)
+5835	0.028	-	Slayer's respite(1)
+5837	0.028	-	Slayer's respite(2)
+5839	0.028	-	Slayer's respite(3)
+5841	0.028	-	Slayer's respite(4)
+5843	0.028	-	Cider(1)
+5845	0.028	-	Cider(2)
+5847	0.028	-	Cider(3)
+5849	0.028	-	Cider(4)
+5851	0.028	-	Dwarven stout(m1)
+5853	0.028	-	Dwarven stout(m2)
+5855	0.028	-	Dwarven stout(m3)
+5857	0.028	-	Dwarven stout(m4)
+5859	0.028	-	Asgarnian ale(m1)
+5861	0.028	-	Asgarnian ale(m2)
+5863	0.028	-	Asgarnian ale(m3)
+5865	0.028	-	Asgarnian ale(m4)
+5867	0.028	-	Greenmans ale(m1)
+5869	0.028	-	Greenmans ale(m2)
+5871	0.028	-	Greenmans ale(m3)
+5873	0.028	-	Greenmans ale(m4)
+5875	0.028	-	Mind bomb(m1)
+5877	0.028	-	Mind bomb(m2)
+5879	0.028	-	Mind bomb(m3)
+5881	0.028	-	Mind bomb(m4)
+5883	0.028	-	Dragon bitter(m1)
+5885	0.028	-	Dragon bitter(m2)
+5887	0.028	-	Dragon bitter(m3)
+5889	0.028	-	Dragon bitter(m4)
+5891	0.028	-	M'light mead(m1)
+5893	0.028	-	M'light mead(m2)
+5895	0.028	-	M'light mead(m3)
+5897	0.028	-	M'light mead(m4)
+5899	0.028	-	Axeman's folly(m1)
+5901	0.028	-	Axeman's folly(m2)
+5903	0.028	-	Axeman's folly(m3)
+5905	0.028	-	Axeman's folly(m4)
+5907	0.028	-	Chef's delight(m1)
+5909	0.028	-	Chef's delight(m2)
+5911	0.028	-	Chef's delight(m3)
+5913	0.028	-	Chef's delight(m4)
+5915	0.028	-	Slayer respite(m1)
+5917	0.028	-	Slayer respite(m2)
+5919	0.028	-	Slayer respite(m3)
+5921	0.028	-	Slayer respite(m4)
+5923	0.028	-	Cider(m1)
+5925	0.028	-	Cider(m2)
+5927	0.028	-	Cider(m3)
+5929	0.028	-	Cider(m4)
+5931	0.226	-	Jute fibre
+5933	0.907	-	Willow branch
+5935	0.035	-	Coconut milk
+5936	0.035	-	Unfinished potion
+5937	0.035	-	Weapon poison(+)
+5939	0.035	-	Unfinished potion
+5940	0.035	-	Weapon poison(s)
+5942	0.035	-	Unfinished potion
+5943	0.035	-	Antidote+(4)
+5945	0.035	-	Antidote+(3)
+5947	0.035	-	Antidote+(2)
+5949	0.035	-	Antidote+(1)
+5951	0.035	-	Unfinished potion
+5952	0.035	-	Antidote++(4)
+5954	0.035	-	Antidote++(3)
+5956	0.035	-	Antidote++(2)
+5958	0.035	-	Antidote++(1)
+5960	0.056	-	Tomatoes(1)
+5962	0.085	-	Tomatoes(2)
+5964	0.113	-	Tomatoes(3)
+5966	0.141	-	Tomatoes(4)
+5968	0.17	-	Tomatoes(5)
+5970	0.028	-	Curry leaf
+5972	0.028	-	Papaya fruit
+5974	0.028	-	Coconut
+5976	0.028	-	Coconut
+5978	0.028	-	Coconut shell
+5980	0.028	-	Calquat fruit
+5982	0.113	-	Watermelon
+5984	0.028	-	Watermelon slice
+5986	0.028	-	Sweetcorn
+5988	0.028	-	Sweetcorn
+5990	0.028	-	Burnt sweetcorn
+5994	0.028	-	Hammerstone hops
+5996	0.028	-	Asgarnian hops
+5998	0.028	-	Yanillian hops
+6000	0.028	-	Krandorian hops
+6002	0.028	-	Wildblood hops
+6004	0.028	-	Mushroom
+6006	0.028	-	Barley
+6008	0.028	-	Barley malt
+6010	0.028	-	Marigolds
+6012	0.028	-	Nasturtiums
+6014	0.028	-	Rosemary
+6016	0.028	-	Cactus spine
+6018	0.007	-	Poisonivy berries
+6020	0.028	-	Leaves
+6022	0.028	-	Leaves
+6024	0.028	-	Leaves
+6026	0.028	-	Leaves
+6028	0.028	-	Leaves
+6030	0.028	-	Leaves
+6032	3	-	Compost
+6034	3	-	Super compost
+6036	0.035	-	Plant cure
+6038	0.014	-	Magic string
+6040	0.007	-	Amulet of nature
+6041	0.007	-	Emerald amulet
+6043	0.001	-	Oak roots
+6045	0.001	-	Willow roots
+6047	0.001	-	Maple roots
+6049	0.001	-	Yew roots
+6051	0.001	-	Magic roots
+6053	0.001	-	Spirit roots
+6055	0.007	-	Weeds
+6057	0.113	-	Hay sack
+6058	0.113	-	Hay sack
+6059	0.113	-	Scarecrow
+6064	2.721	-	Bloody mourner top
+6065	2.721	-	Mourner top
+6066	2.267	-	Mourner trousers
+6067	2.267	-	Mourner trousers
+6068	0.226	-	Mourner gloves
+6069	1.36	-	Mourner boots
+6070	2.267	-	Mourner cloak
+6071	0.01	-	Mourner letter
+6072	0.113	-	Tegid's soap
+6073	0.51	-	Prifddinas' history
+6075	0.51	-	Eastern discovery
+6077	0.51	-	Eastern settlement
+6079	0.51	-	The great divide
+6081	4	-	Broken device
+6082	4	-	Fixed device
+6083	0.01	-	Tarnished key
+6084	0.01	-	Worn key
+6085	0.538	-	Red dye bellows
+6086	0.538	-	Blue dye bellows
+6087	0.538	-	Yellow dye bellows
+6088	0.538	-	Green dye bellows
+6089	0.75	-	Blue toad
+6090	0.75	-	Red toad
+6091	0.75	-	Yellow toad
+6093	15	-	Rotten apples
+6094	15	-	Apple barrel
+6095	32	-	Naphtha apple mix
+6096	32	-	Toxic naphtha
+6097	0.001	-	Sieve
+6098	0.056	-	Toxic powder
+6099	0.001	-	Teleport crystal (4)
+6100	0.001	-	Teleport crystal (3)
+6101	0.001	-	Teleport crystal (2)
+6102	0.001	-	Teleport crystal (1)
+6103	0.001	-	Tiny elf crystal
+6104	0.01	-	New key
+6106	0.001	-	Ghostly boots
+6107	0.001	-	Ghostly robe
+6108	0.001	-	Ghostly robe
+6109	0.001	-	Ghostly hood
+6110	0.001	-	Ghostly gloves
+6111	0.001	-	Ghostly cloak
+6113	0.028	-	Kelda hops
+6118	0.55	-	Kelda stout
+6121	0.001	-	Letter
+6122	0.001	-	A chair
+6123	0.001	-	Beer glass
+6125	1.814	-	Enchanted lyre(2)
+6126	1.814	-	Enchanted lyre(3)
+6127	1.814	-	Enchanted lyre(4)
+6128	2.721	-	Rock-shell helm
+6129	9.979	-	Rock-shell plate
+6130	9.071	-	Rock-shell legs
+6131	2.721	-	Spined helm
+6133	6.803	-	Spined body
+6135	5.443	-	Spined chaps
+6139	4.989	-	Skeletal top
+6141	4.082	-	Skeletal bottoms
+6143	3.175	-	Spined boots
+6145	3.175	-	Rock-shell boots
+6147	3.175	-	Skeletal boots
+6149	3.175	-	Spined gloves
+6151	3.175	-	Rock-shell gloves
+6153	3.175	-	Skeletal gloves
+6155	3.175	-	Dagannoth hide
+6157	3.175	-	Rock-shell chunk
+6159	3.175	-	Rock-shell shard
+6161	3.175	-	Rock-shell splinter
+6163	3.175	-	Skull piece
+6165	3.175	-	Ribcage piece
+6167	3.175	-	Fibula piece
+6169	3.175	-	Circular hide
+6171	3.175	-	Flattened hide
+6173	3.175	-	Stretched hide
+6178	10	-	Raw pheasant
+6179	10	-	Raw pheasant
+6180	2.267	-	Lederhosen top
+6181	2.267	-	Lederhosen shorts
+6182	2.267	-	Lederhosen hat
+6183	0.01	-	Frog token
+6184	2.721	-	Prince tunic
+6185	2.267	-	Prince leggings
+6186	2.721	-	Princess blouse
+6187	2.267	-	Princess skirt
+6188	0.453	-	Frog mask
+6199	1	-	Mystery box
+6200	0.7	-	Raw fishlike thing
+6202	0.7	-	Fishlike thing
+6204	0.7	-	Raw fishlike thing
+6206	0.7	-	Fishlike thing
+6209	4.535	-	Small fishing net
+6211	1.36	-	Teak pyre logs
+6213	1.36	-	Mahogany pyre log
+6215	5.443	-	Broodoo shield (10)
+6217	5.443	-	Broodoo shield (9)
+6219	5.443	-	Broodoo shield (8)
+6221	5.443	-	Broodoo shield (7)
+6223	5.443	-	Broodoo shield (6)
+6225	5.443	-	Broodoo shield (5)
+6227	5.443	-	Broodoo shield (4)
+6229	5.443	-	Broodoo shield (3)
+6231	5.443	-	Broodoo shield (2)
+6233	5.443	-	Broodoo shield (1)
+6235	5.443	-	Broodoo shield
+6237	5.443	-	Broodoo shield (10)
+6239	5.443	-	Broodoo shield (9)
+6241	5.443	-	Broodoo shield (8)
+6243	5.443	-	Broodoo shield (7)
+6245	5.443	-	Broodoo shield (6)
+6247	5.443	-	Broodoo shield (5)
+6249	5.443	-	Broodoo shield (4)
+6251	5.443	-	Broodoo shield (3)
+6253	5.443	-	Broodoo shield (2)
+6255	5.443	-	Broodoo shield (1)
+6257	5.443	-	Broodoo shield
+6259	5.443	-	Broodoo shield (10)
+6261	5.443	-	Broodoo shield (9)
+6263	5.443	-	Broodoo shield (8)
+6265	5.443	-	Broodoo shield (7)
+6267	5.443	-	Broodoo shield (6)
+6269	5.443	-	Broodoo shield (5)
+6271	5.443	-	Broodoo shield (4)
+6273	5.443	-	Broodoo shield (3)
+6275	5.443	-	Broodoo shield (2)
+6277	5.443	-	Broodoo shield (1)
+6279	5.443	-	Broodoo shield
+6281	0.1	-	Thatch spar light
+6283	0.1	-	Thatch spar med
+6285	0.1	-	Thatch spar dense
+6287	0.5	-	Snake hide
+6289	0.5	-	Snakeskin
+6291	0.8	-	Spider carcass
+6293	0.9	-	Spider on stick
+6295	0.9	-	Spider on shaft
+6297	0.65	-	Spider on stick
+6299	0.9	-	Spider on shaft
+6301	0.25	-	Burnt spider
+6303	0.25	-	Spider on shaft
+6311	0.2	-	Gout tuber
+6313	1.36	-	Opal machete
+6315	1.36	-	Jade machete
+6317	1.36	-	Red topaz machete
+6322	6.803	-	Snakeskin body
+6324	3.628	-	Snakeskin chaps
+6326	0.907	-	Snakeskin bandana
+6328	0.34	-	Snakeskin boots
+6330	0.283	-	Snakeskin v'brace
+6332	1.36	-	Mahogany logs
+6333	1.36	-	Teak logs
+6335	2	-	Tribal mask
+6337	2	-	Tribal mask
+6339	2	-	Tribal mask
+6341	1	-	Tribal top
+6343	2	-	Villager robe
+6345	0.907	-	Villager hat
+6347	0.68	-	Villager armband
+6349	0.68	-	Villager sandals
+6351	1	-	Tribal top
+6353	2	-	Villager robe
+6355	0.907	-	Villager hat
+6357	0.68	-	Villager sandals
+6359	0.68	-	Villager armband
+6361	1	-	Tribal top
+6363	2	-	Villager robe
+6365	0.907	-	Villager hat
+6367	0.68	-	Villager sandals
+6369	0.68	-	Villager armband
+6371	1	-	Tribal top
+6373	2	-	Villager robe
+6375	0.907	-	Villager hat
+6377	0.68	-	Villager sandals
+6379	0.68	-	Villager armband
+6382	0.005	-	Fez
+6384	0.005	-	Desert top
+6386	0.005	-	Desert robes
+6388	0.005	-	Desert top
+6390	0.005	-	Desert legs
+6392	0.005	-	Menap headgear
+6394	0.005	-	Menaphite top
+6396	0.005	-	Menaphite robe
+6398	0.005	-	Menap action kilt
+6400	0.005	-	Menap headgear
+6402	0.005	-	Menaphite top
+6404	0.005	-	Menaphite robe
+6406	0.005	-	Menap action kilt
+6408	1.814	-	Oak blackjack(a)
+6410	1.814	-	Oak blackjack(d)
+6412	1.814	-	Willow blackjack(a)
+6414	1.814	-	Willow blackjack(d)
+6416	1.814	-	Maple blackjack
+6418	1.814	-	Maple blackjack(a)
+6420	1.814	-	Maple blackjack(d)
+6448	1.814	-	Spadeful of coke
+6461	0.001	-	White tree shoot
+6462	0.907	-	White tree shoot
+6463	0.907	-	White tree shoot
+6464	0.907	-	White tree sapling
+6465	0.005	-	Ring of charos(u)
+6466	0.453	-	Rune shards
+6467	0.002	-	Rune dust
+6468	0.035	-	Plant cure
+6469	0.028	-	White tree fruit
+6470	0.035	-	Compost potion(4)
+6472	0.03	-	Compost potion(3)
+6474	0.025	-	Compost potion(2)
+6476	0.02	-	Compost potion(1)
+6478	0.08	-	Trolley
+6479	0.001	-	List
+6523	1.814	-	Toktz-xil-ak
+6524	3.628	-	Toktz-ket-xil
+6525	0.453	-	Toktz-xil-ek
+6526	1.814	-	Toktz-mej-tal
+6527	1.814	-	Tzhaar-ket-em
+6528	3.628	-	Tzhaar-ket-om
+6541	0.1	-	Mouse toy
+6542	2	-	Present
+6543	0.1	-	Antique lamp
+6544	1.36	-	Catspeak amulet(e)
+6545	0.005	-	Chores
+6546	0.005	-	Recipe
+6547	0.3	-	Doctors hat
+6548	0.2	-	Nurse hat
+6549	0.015	-	Lazy cat
+6550	0.015	-	Lazy cat
+6551	0.015	-	Lazy cat
+6552	0.015	-	Lazy cat
+6553	0.015	-	Lazy cat
+6554	0.015	-	Lazy cat
+6555	0.015	-	Wily cat
+6556	0.015	-	Wily cat
+6557	0.015	-	Wily cat
+6558	0.015	-	Wily cat
+6559	0.015	-	Wily cat
+6560	0.015	-	Wily cat
+6561	0.55	-	Ahab's beer
+6562	2.267	-	Mud battlestaff
+6563	2.267	-	Mystic mud staff
+6568	1.814	-	Obsidian cape
+6570	1.814	-	Fire cape
+6571	0.003	-	Uncut onyx
+6573	0.002	-	Onyx
+6575	0.006	-	Onyx ring
+6577	0.01	-	Onyx necklace
+6579	0.004	-	Onyx amulet
+6581	0.007	-	Onyx amulet
+6583	0.006	-	Ring of stone
+6585	0.01	-	Amulet of fury
+6587	0.907	-	White claws
+6589	2.721	-	White battleaxe
+6591	0.453	-	White dagger
+6593	0.453	-	White dagger(p)
+6595	0.453	-	White dagger(+)
+6597	0.453	-	White dagger(s)
+6599	3.175	-	White halberd
+6601	1.814	-	White mace
+6603	2.267	-	Magic staff
+6605	1.814	-	White sword
+6607	1.814	-	White longsword
+6609	3.628	-	White 2h sword
+6611	1.814	-	White scimitar
+6613	1.814	-	White warhammer
+6615	6.803	-	White chainbody
+6617	9.979	-	White platebody
+6619	1.36	-	White boots
+6621	1.814	-	White med helm
+6623	2.721	-	White full helm
+6625	9.071	-	White platelegs
+6627	8.164	-	White plateskirt
+6629	0.226	-	White gloves
+6631	3.628	-	White sq shield
+6633	5.443	-	White kiteshield
+6635	0.001	-	Commorb
+6636	0.001	-	Solus's hat
+6639	0.01	-	Hand mirror
+6648	0.028	-	Item list
+6649	0.226	-	Edern's journal
+6654	2.721	-	Camo top
+6655	2.267	-	Camo bottoms
+6656	2.267	-	Camo helmet
+6662	0.907	-	Broken fishing rod
+6663	0.056	-	Forlorn boot
+6665	0.453	-	Mudskipper hat
+6666	0.34	-	Flippers
+6675	0.028	-	An empty box
+6677	0.028	-	Guam in a box
+6679	0.028	-	Seaweed in a box
+6681	0.056	-	Ground guam
+6683	0.056	-	Ground seaweed
+6693	0.002	-	Crushed nest
+6697	0.2	-	Pat of butter
+6699	0.5	-	Burnt potato
+6701	0.5	-	Baked potato
+6703	0.5	-	Potato with butter
+6705	0.5	-	Potato with cheese
+6707	0.007	-	Camulet
+6708	0.226	-	Slayer gloves
+6711	0.007	-	Blindweed
+6712	3	-	Bucket of water
+6713	0.005	-	Wrench
+6714	0.005	-	Holy wrench
+6715	3	-	Sluglings
+6716	0.001	-	Karamthulhu
+6717	0.001	-	Karamthulhu
+6718	0.8	-	Fever spider body
+6719	0.007	-	Unsanitary swill
+6720	0.226	-	Slayer gloves
+6721	2.267	-	Rusty scimitar
+6722	2.721	-	Zombie head
+6724	1.36	-	Seercull
+6728	1.5	-	Bonemeal
+6729	1.5	-	Dagannoth bones
+6731	0.004	-	Seers ring
+6733	0.004	-	Archers ring
+6735	0.004	-	Warrior ring
+6737	0.004	-	Berserker ring
+6739	1.36	-	Dragon axe
+6741	0.907	-	Broken axe
+6743	0.1	-	Dragon axe head
+6745	1.814	-	Silverlight
+6746	1.814	-	Darklight
+6747	0.453	-	Demonic sigil mould
+6748	1.814	-	Demonic sigil
+6749	0.453	-	Demonic tome
+6750	0.907	-	Black desert shirt
+6752	0.907	-	Black desert robe
+6754	0.01	-	Enchanted key
+6755	0.02	-	Journal
+6756	0.005	-	Letter
+6757	0.005	-	Letter
+6758	0.005	-	Scroll
+6759	0.03	-	Chest
+6760	2.267	-	Guthix mjolnir
+6762	2.267	-	Saradomin mjolnir
+6764	2.267	-	Zamorak mjolnir
+6766	0.035	-	Cat antipoison
+6767	0.04	-	Book
+6768	0.2	-	Poisoned cheese
+6769	0.02	-	Music scroll
+6770	0.02	-	Directions
+6771	0.6	-	Pot of weeds
+6772	0.5	-	Smouldering pot
+6773	2.267	-	Rat pole
+6774	2.267	-	Rat pole
+6775	2.267	-	Rat pole
+6776	2.267	-	Rat pole
+6777	2.267	-	Rat pole
+6778	2.267	-	Rat pole
+6779	2.267	-	Rat pole
+6785	0.001	-	Statuette
+6786	0.005	-	Robe of elidinis
+6787	0.005	-	Robe of elidinis
+6788	0.005	-	Torn robe
+6789	0.005	-	Torn robe
+6790	0.226	-	Shoes
+6791	0.001	-	Sole
+6792	0.01	-	Ancestral key
+6793	0.005	-	Ballad
+6794	0.001	-	Choc-ice
+6796	0.1	-	Lamp
+6797	0.1	-	Watering can
+6798	0.001	-	Champion scroll
+6799	0.001	-	Champion scroll
+6800	0.001	-	Champion scroll
+6802	0.001	-	Champion scroll
+6803	0.001	-	Champion scroll
+6805	0.001	-	Champion scroll
+6806	0.001	-	Champion scroll
+6809	15.875	-	Granite legs
+6810	0.5	-	Bonemeal
+6812	0.5	-	Wyvern bones
+6814	3	-	Fur
+6817	3.175	-	Slender blade
+6818	3.175	-	Bow-sword
+6820	0.001	-	Relic
+6821	1	-	Orb
+6822	0.2	-	Star bauble
+6823	0.2	-	Star bauble
+6824	0.2	-	Star bauble
+6825	0.2	-	Star bauble
+6826	0.2	-	Star bauble
+6827	0.2	-	Star bauble
+6828	0.2	-	Box bauble
+6829	0.2	-	Box bauble
+6830	0.2	-	Box bauble
+6831	0.2	-	Box bauble
+6832	0.2	-	Box bauble
+6834	0.2	-	Diamond bauble
+6835	0.2	-	Diamond bauble
+6836	0.2	-	Diamond bauble
+6837	0.2	-	Diamond bauble
+6838	0.2	-	Diamond bauble
+6839	0.2	-	Diamond bauble
+6840	0.2	-	Tree bauble
+6841	0.2	-	Tree bauble
+6842	0.2	-	Tree bauble
+6843	0.2	-	Tree bauble
+6844	0.2	-	Tree bauble
+6845	0.2	-	Tree bauble
+6846	0.2	-	Bell bauble
+6847	0.2	-	Bell bauble
+6848	0.2	-	Bell bauble
+6849	0.2	-	Bell bauble
+6851	0.2	-	Bell bauble
+6852	0.907	-	Puppet box
+6853	1	-	Bauble box
+6854	6.35	-	Puppet box
+6855	2	-	Bauble box
+6856	0.25	-	Bobble hat
+6857	0.25	-	Bobble scarf
+6858	0.25	-	Jester hat
+6859	0.25	-	Jester scarf
+6860	0.25	-	Tri-jester hat
+6861	0.25	-	Tri-jester scarf
+6862	0.25	-	Woolly hat
+6863	0.25	-	Woolly scarf
+6864	0.2	-	Marionette handle
+6865	0.907	-	Blue marionette
+6866	0.907	-	Green marionette
+6867	0.907	-	Red marionette
+6868	0.907	-	Blue marionette
+6869	0.907	-	Green marionette
+6870	0.907	-	Red marionette
+6871	0.907	-	Red marionette
+6872	0.907	-	Red marionette
+6873	0.907	-	Red marionette
+6874	0.907	-	Red marionette
+6875	0.907	-	Blue marionette
+6876	0.907	-	Blue marionette
+6877	0.907	-	Blue marionette
+6878	0.907	-	Blue marionette
+6879	0.907	-	Green marionette
+6880	0.907	-	Green marionette
+6881	0.907	-	Green marionette
+6882	0.907	-	Green marionette
+6883	0.01	-	Peach
+6885	0.001	-	Progress hat
+6886	0.001	-	Progress hat
+6887	0.001	-	Progress hat
+6889	1	-	Mage's book
+6891	1	-	Arena book
+6893	0.34	-	Leather boots
+6894	5.896	-	Adamant kiteshield
+6895	2.267	-	Adamant med helm
+6896	0.002	-	Emerald
+6897	1.814	-	Rune longsword
+6903	0.002	-	Dragonstone
+6904	0.001	-	Animals' bones
+6905	0.001	-	Animals' bones
+6906	0.001	-	Animals' bones
+6907	0.001	-	Animals' bones
+6908	0.283	-	Beginner wand
+6910	0.255	-	Apprentice wand
+6912	0.226	-	Teacher wand
+6914	0.198	-	Master wand
+6916	2.267	-	Infinity top
+6918	0.453	-	Infinity hat
+6920	0.453	-	Infinity boots
+6922	0.453	-	Infinity gloves
+6924	1.814	-	Infinity bottoms
+6945	0.5	-	Sandy hand
+6946	0.5	-	Beer soaked hand
+6947	0.02	-	Bert's rota
+6948	0.02	-	Sandy's rota
+6949	0.02	-	A magic scroll
+6950	0.02	-	Magical orb
+6951	0.02	-	Magical orb (a)
+6952	0.05	-	Truth serum
+6953	0.05	-	Bottled water
+6954	0.05	-	Redberry juice
+6955	0.05	-	Pink dye
+6956	0.05	-	Rose tinted lens
+6957	3.628	-	Wizard's head
+6958	0.001	-	Sand
+6959	0.453	-	Cape
+6961	0.02	-	Baguette
+6962	0.02	-	Triangle sandwich
+6963	0.02	-	Roll
+6965	0.02	-	Square sandwich
+6966	0.01	-	Prison key
+6970	11.339	-	Pyramid top
+6971	1	-	Sandstone (1kg)
+6973	2	-	Sandstone (2kg)
+6975	5	-	Sandstone (5kg)
+6977	10	-	Sandstone (10kg)
+6979	0.5	-	Granite (500g)
+6981	2	-	Granite (2kg)
+6983	5	-	Granite (5kg)
+6985	20	-	Sandstone (20kg)
+6986	32	-	Sandstone (32kg)
+6987	30	-	Sandstone body
+6988	23	-	Sandstone base
+6989	0.5	-	Stone head
+6990	0.5	-	Stone head
+6991	0.5	-	Stone head
+6992	0.5	-	Stone head
+6993	0.5	-	Z sigil
+6994	0.5	-	M sigil
+6995	0.5	-	R sigil
+6996	0.5	-	K sigil
+6997	9	-	Stone left arm
+6998	9	-	Stone right arm
+6999	9	-	Stone left leg
+7000	9	-	Stone right leg
+7001	0.5	-	Camel mould (p)
+7002	0.5	-	Stone head
+7003	0.5	-	Camel mask
+7051	2.267	-	Unlit bug lantern
+7053	2.267	-	Lit bug lantern
+7054	0.5	-	Chilli potato
+7056	0.5	-	Egg potato
+7058	0.5	-	Mushroom potato
+7060	0.5	-	Tuna potato
+7062	0.5	-	Chilli con carne
+7064	0.5	-	Egg and tomato
+7066	0.5	-	Mushroom & onion
+7068	0.5	-	Tuna and corn
+7070	0.5	-	Minced meat
+7072	0.5	-	Spicy sauce
+7074	0.5	-	Chopped garlic
+7076	0.5	-	Uncooked egg
+7078	0.5	-	Scrambled egg
+7080	0.5	-	Sliced mushrooms
+7082	0.5	-	Fried mushrooms
+7084	0.5	-	Fried onions
+7086	0.5	-	Chopped tuna
+7088	0.5	-	Sweetcorn
+7090	0.5	-	Burnt egg
+7092	0.5	-	Burnt onion
+7094	0.5	-	Burnt mushroom
+7108	0.001	-	Gunpowder
+7109	0.007	-	Fuse
+7110	1	-	Stripy pirate shirt
+7112	1	-	Pirate bandanna
+7114	4	-	Pirate boots
+7116	1	-	Pirate leggings
+7118	0.005	-	Cannister
+7119	20	-	Cannon ball
+7120	2	-	Ramrod
+7121	0.02	-	Repair plank
+7122	1	-	Stripy pirate shirt
+7124	1	-	Pirate bandanna
+7126	1	-	Pirate leggings
+7128	1	-	Stripy pirate shirt
+7130	1	-	Pirate bandanna
+7132	1	-	Pirate leggings
+7134	1	-	Stripy pirate shirt
+7136	1	-	Pirate bandanna
+7138	1	-	Pirate leggings
+7140	1.814	-	Lucky cutlass
+7141	1.814	-	Harry's cutlass
+7142	1.814	-	Rapier
+7143	0.005	-	Plunder
+7144	0.001	-	Book o' piracy
+7145	32	-	Cannon barrel
+7146	32	-	Broken cannon
+7147	0.005	-	Cannon balls
+7148	0.005	-	Repair plank
+7149	0.005	-	Cannister
+7155	1.36	-	Rope
+7156	0.035	-	Tinderbox
+7157	0.907	-	Braindeath 'rum'
+7158	3.628	-	Dragon 2h sword
+7159	1.36	-	Slayer boots
+7162	0.001	-	Pie recipe book
+7222	0.3	-	Burnt rabbit
+7223	0.3	-	Roast rabbit
+7224	1.8	-	Skewered rabbit
+7225	1.5	-	Iron spit
+7226	1	-	Burnt chompy
+7228	1	-	Cooked chompy
+7230	2.5	-	Skewered chompy
+7236	0.02	-	Clue scroll
+7238	0.02	-	Clue scroll
+7239	0.02	-	Clue scroll
+7241	0.02	-	Clue scroll
+7243	0.02	-	Clue scroll
+7245	0.02	-	Clue scroll
+7247	0.02	-	Clue scroll
+7248	0.02	-	Clue scroll
+7249	0.02	-	Clue scroll
+7250	0.02	-	Clue scroll
+7251	0.02	-	Clue scroll
+7252	0.02	-	Clue scroll
+7253	0.02	-	Clue scroll
+7254	0.02	-	Clue scroll
+7256	0.02	-	Clue scroll
+7258	0.02	-	Clue scroll
+7260	0.02	-	Clue scroll
+7262	0.02	-	Clue scroll
+7264	0.02	-	Clue scroll
+7266	0.02	-	Clue scroll
+7268	0.02	-	Clue scroll
+7269	0.02	-	Challenge scroll
+7270	0.02	-	Clue scroll
+7271	0.02	-	Challenge scroll
+7272	0.02	-	Clue scroll
+7273	0.02	-	Challenge scroll
+7274	0.02	-	Clue scroll
+7275	0.02	-	Challenge scroll
+7276	0.02	-	Clue scroll
+7277	0.02	-	Challenge scroll
+7278	0.02	-	Clue scroll
+7279	0.02	-	Challenge scroll
+7280	0.02	-	Clue scroll
+7281	0.02	-	Challenge scroll
+7282	0.02	-	Clue scroll
+7283	0.02	-	Challenge scroll
+7284	0.02	-	Clue scroll
+7285	0.02	-	Challenge scroll
+7286	0.02	-	Clue scroll
+7288	0.02	-	Clue scroll
+7290	0.02	-	Clue scroll
+7292	0.02	-	Clue scroll
+7294	0.02	-	Clue scroll
+7296	0.02	-	Clue scroll
+7297	0.01	-	Key
+7298	0.02	-	Clue scroll
+7299	0.01	-	Key
+7300	0.02	-	Clue scroll
+7301	0.02	-	Clue scroll
+7302	0.01	-	Key
+7303	0.02	-	Clue scroll
+7304	0.02	-	Clue scroll
+7305	0.02	-	Clue scroll
+7307	0.02	-	Clue scroll
+7309	0.02	-	Clue scroll
+7311	0.02	-	Clue scroll
+7313	0.02	-	Clue scroll
+7315	0.02	-	Clue scroll
+7317	0.02	-	Clue scroll
+7319	0.01	-	Red boater
+7321	0.01	-	Orange boater
+7323	0.01	-	Green boater
+7325	0.01	-	Blue boater
+7327	0.01	-	Black boater
+7332	5.443	-	Black kiteshield(h)
+7334	5.896	-	Adam kiteshield(h)
+7336	5.443	-	Rune kiteshield(h)
+7338	5.443	-	Black kiteshield(h)
+7340	5.896	-	Adam kiteshield(h)
+7342	5.443	-	Rune kiteshield(h)
+7344	5.443	-	Black kiteshield(h)
+7346	5.896	-	Adam kiteshield(h)
+7348	5.443	-	Rune kiteshield(h)
+7350	5.443	-	Black kiteshield(h)
+7352	5.896	-	Adam kiteshield(h)
+7354	5.443	-	Rune kiteshield(h)
+7356	5.443	-	Black kiteshield(h)
+7358	5.896	-	Adam kiteshield(h)
+7360	5.443	-	Rune kiteshield(h)
+7362	5.443	-	Studded body (g)
+7364	5.443	-	Studded body (t)
+7366	4.535	-	Studded chaps (g)
+7368	4.535	-	Studded chaps (t)
+7370	6.803	-	D-hide body(g)
+7372	6.803	-	D-hide body (t)
+7374	6.803	-	D-hide body (g)
+7376	6.803	-	D-hide body (t)
+7378	5.443	-	D-hide chaps (g)
+7380	5.443	-	D-hide chaps (t)
+7382	5.443	-	D-hide chaps (g)
+7384	5.443	-	D-hide chaps (t)
+7386	0.907	-	Blue skirt (g)
+7388	0.907	-	Blue skirt (t)
+7390	0.907	-	Wizard robe (g)
+7392	0.907	-	Wizard robe (t)
+7394	0.453	-	Wizard hat (g)
+7396	0.453	-	Wizard hat (t)
+7398	1.814	-	Enchanted robe
+7399	2.721	-	Enchanted top
+7400	0.453	-	Enchanted hat
+7404	2	-	Red logs
+7405	2	-	Green logs
+7406	2	-	Blue logs
+7408	0.08	-	Draynor skull
+7409	0.453	-	Magic secateurs
+7410	0.453	-	Queen's secateurs
+7413	0.002	-	Bird nest
+7414	0.02	-	Paddle
+7416	0.001	-	Mole claw
+7418	0.001	-	Mole skin
+7421	2	-	Fungicide spray 10
+7422	2	-	Fungicide spray 9
+7423	2	-	Fungicide spray 8
+7424	2	-	Fungicide spray 7
+7425	2	-	Fungicide spray 6
+7426	2	-	Fungicide spray 5
+7427	2	-	Fungicide spray 4
+7428	2	-	Fungicide spray 3
+7429	2	-	Fungicide spray 2
+7430	2	-	Fungicide spray 1
+7431	2	-	Fungicide spray 0
+7432	0.1	-	Fungicide
+7433	0.453	-	Wooden spoon
+7435	0.453	-	Egg whisk
+7437	1.814	-	Spork
+7439	3.628	-	Spatula
+7441	1.587	-	Frying pan
+7443	2.041	-	Skewer
+7445	1.814	-	Rolling pin
+7447	0.453	-	Kitchen knife
+7449	1.814	-	Meat tenderiser
+7451	1.814	-	Cleaver
+7453	0.226	-	Gloves
+7454	0.226	-	Gloves
+7455	0.226	-	Gloves
+7456	0.226	-	Gloves
+7457	0.226	-	Gloves
+7458	0.226	-	Gloves
+7459	0.226	-	Gloves
+7460	0.226	-	Gloves
+7461	0.226	-	Gloves
+7462	0.226	-	Gloves
+7463	0.5	-	Cornflour
+7464	0.07	-	Book on chickens
+7465	0.003	-	Vanilla pod
+7466	0.003	-	Cornflour
+7468	1.36	-	Pot of cornflour
+7470	1.36	-	Cornflour mixture
+7471	1.36	-	Milky mixture
+7472	0.003	-	Cinnamon
+7473	0.3	-	Brulee
+7474	0.3	-	Brulee
+7475	0.3	-	Brulee
+7476	0.3	-	Brulee supreme
+7477	0.08	-	Evil chicken's egg
+7478	0.01	-	Dragon token
+7479	1.5	-	Spicy stew
+7480	0.001	-	Red spice (4)
+7481	0.001	-	Red spice (3)
+7482	0.001	-	Red spice (2)
+7483	0.001	-	Red spice (1)
+7484	0.001	-	Orange spice (4)
+7485	0.001	-	Orange spice (3)
+7486	0.001	-	Orange spice (2)
+7487	0.001	-	Orange spice (1)
+7488	0.001	-	Brown spice (4)
+7489	0.001	-	Brown spice (3)
+7490	0.001	-	Brown spice (2)
+7491	0.001	-	Brown spice (1)
+7492	0.001	-	Yellow spice (4)
+7493	0.001	-	Yellow spice (3)
+7494	0.001	-	Yellow spice (2)
+7495	0.001	-	Yellow spice (1)
+7496	0.001	-	Empty spice shaker
+7497	0.5	-	Dirty blast
+7498	0.1	-	Antique lamp
+7508	0.55	-	Asgarnian ale (g)
+7509	0.453	-	Dwarven rock cake
+7510	0.453	-	Dwarven rock cake
+7511	0.001	-	Slop of compromise
+7512	0.001	-	Soggy bread
+7513	0.001	-	Spicy maggots
+7514	0.001	-	Dyed orange
+7515	0.907	-	Breadcrumbs
+7516	0.907	-	Kelp
+7517	0.056	-	Ground kelp
+7518	0.907	-	Crab meat
+7520	0.907	-	Burnt crab meat
+7521	0.907	-	Cooked crab meat
+7523	0.907	-	Cooked crab meat
+7524	0.907	-	Cooked crab meat
+7525	0.907	-	Cooked crab meat
+7526	0.907	-	Cooked crab meat
+7527	0.907	-	Ground crab meat
+7528	0.907	-	Ground cod
+7529	0.907	-	Raw fishcake
+7530	0.907	-	Cooked fishcake
+7531	0.907	-	Burnt fishcake
+7532	0.907	-	Mudskipper hide
+7533	1	-	Rock
+7534	5	-	Fishbowl helmet
+7535	10	-	Diving apparatus
+7536	0.907	-	Fresh crab claw
+7537	0.907	-	Crab claw
+7538	0.907	-	Fresh crab shell
+7539	0.907	-	Crab helmet
+7540	0.005	-	Broken crab claw
+7541	0.005	-	Broken crab shell
+7542	0.3	-	Cake of guidance
+7543	0.5	-	Raw guide cake
+7544	0.02	-	Enchanted egg
+7545	2.2	-	Enchanted milk
+7546	1.36	-	Enchanted flour
+7547	0.01	-	Druid pouch
+7564	4	-	Balloon toad
+7565	4	-	Balloon toad
+7566	10	-	Raw jubbly
+7568	10	-	Cooked jubbly
+7570	8	-	Burnt jubbly
+7572	0.028	-	Red banana
+7573	0.01	-	Tchiki monkey nuts
+7574	0.008	-	Sliced red banana
+7575	0.008	-	Tchiki nut paste
+7576	3	-	Snake corpse
+7577	3	-	Raw stuffed snake
+7578	3	-	Odd stuffed snake
+7579	3	-	Stuffed snake
+7580	0.004	-	Snake over-cooked
+7581	0.015	-	Overgrown hellcat
+7582	0.015	-	Hell cat
+7583	0.015	-	Hell-kitten
+7584	0.015	-	Lazy hell cat
+7585	0.015	-	Wily hellcat
+7587	0.003	-	Coffin
+7588	0.003	-	Coffin
+7589	0.003	-	Coffin
+7590	0.003	-	Coffin
+7591	0.003	-	Coffin
+7592	0.003	-	Zombie shirt
+7593	0.003	-	Zombie trousers
+7594	0.003	-	Zombie mask
+7595	0.003	-	Zombie gloves
+7596	0.003	-	Zombie boots
+7622	2.5	-	Bucket of rubble
+7624	2.5	-	Bucket of rubble
+7626	2.5	-	Bucket of rubble
+7628	1	-	Plaster fragment
+7629	0.02	-	Dusty scroll
+7630	10	-	Crate
+7632	0.01	-	Temple library key
+7636	0.05	-	Rod dust
+7637	0.001	-	Silvthrill rod
+7638	0.001	-	Silvthrill rod
+7639	0.001	-	Rod of ivandis(10)
+7640	0.001	-	Rod of ivandis(9)
+7641	0.001	-	Rod of ivandis(8)
+7642	0.001	-	Rod of ivandis(7)
+7643	0.001	-	Rod of ivandis(6)
+7644	0.001	-	Rod of ivandis(5)
+7645	0.001	-	Rod of ivandis(4)
+7646	0.001	-	Rod of ivandis(3)
+7647	0.001	-	Rod of ivandis(2)
+7648	0.001	-	Rod of ivandis(1)
+7649	0.05	-	Rod clay mould
+7650	0.15	-	Silver dust
+7652	0.035	-	Unfinished potion.
+7654	0.035	-	Unfinished potion.
+7656	0.035	-	Unfinished potion.
+7658	0.035	-	Unfinished potion.
+7660	0.035	-	Guthix balance(4)
+7662	0.035	-	Guthix balance(3)
+7664	0.035	-	Guthix balance(2)
+7666	0.035	-	Guthix balance(1)
+7668	1.814	-	Gadderhammer
+7671	0.453	-	Boxing gloves
+7673	0.453	-	Boxing gloves
+7675	1.814	-	Wooden sword
+7676	1.814	-	Wooden shield.
+7677	1.814	-	Magic stone
+7678	0.01	-	Prize key
+7679	1.36	-	Pugel
+7681	1	-	Game book
+7682	1.36	-	Hoop
+7684	1.36	-	Dart
+7686	1.36	-	Bow and arrow
+7688	0.001	-	Kettle
+7690	0.001	-	Full kettle
+7691	0.001	-	Hot kettle
+7692	1.5	-	Pot of tea 4
+7694	1.5	-	Pot of tea 3
+7696	1.5	-	Pot of tea 2
+7698	1.5	-	Pot of tea 1
+7700	1.5	-	Teapot with leaves
+7702	0.453	-	Teapot
+7704	1.5	-	Pot of tea
+7706	1.5	-	Pot of tea
+7708	1.5	-	Pot of tea
+7710	1.5	-	Pot of tea
+7712	1.5	-	Teapot with leaves
+7714	0.453	-	Teapot
+7716	1.5	-	Pot of tea
+7718	1.5	-	Pot of tea
+7720	1.5	-	Pot of tea
+7722	1.5	-	Pot of tea
+7724	1.5	-	Teapot with leaves
+7726	0.453	-	Teapot
+7728	0.05	-	Empty cup
+7730	0.15	-	Cup of tea
+7731	0.15	-	Cup of tea
+7732	0.05	-	Porcelain cup
+7733	0.15	-	Cup of tea
+7734	0.15	-	Cup of tea
+7735	0.05	-	Porcelain cup
+7736	0.15	-	Cup of tea
+7737	0.15	-	Cup of tea
+7738	0.01	-	Tea leaves
+7740	0.55	-	Beer
+7742	0.05	-	Beer glass
+7744	0.55	-	Asgarnian ale
+7746	0.55	-	Greenman's ale
+7748	0.55	-	Dragon bitter
+7750	0.55	-	Moonlight mead
+7752	0.55	-	Cider
+7754	0.55	-	Chef's delight
+7759	1	-	Toy soldier
+7761	1	-	Toy soldier (wound)
+7763	1	-	Toy doll
+7765	1	-	Toy doll (wound)
+7767	1	-	Toy mouse
+7769	1	-	Toy mouse (wound)
+7771	1	-	Toy cat
+7773	0.5	-	Branch
+7774	0.01	-	Reward token
+7775	0.01	-	Reward token
+7776	0.01	-	Reward token
+7777	1.36	-	Long vine
+7778	0.453	-	Short vine
+7780	1	-	"!ﾥ!-Fishing tome
+7783	1	-	"!ﾥ!-Agility tome
+7786	1	-	"!ﾥ!-Thieving tome
+7789	1	-	"!ﾥ!-Slayer tome
+7792	1	-	"!ﾥ!-Mining tome
+7795	1	-	"!ﾥ!-Firemaking tome
+7798	1	-	"!ﾥ!-Woodcutting tome
+7800	7	-	Snail shell
+7801	1	-	Snake hide
+7803	0.001	-	Yin yang amulet
+7804	2.267	-	Zaros mjolnir
+7806	1.814	-	Anger sword
+7807	2.721	-	Anger battleaxe
+7808	1.814	-	Anger mace
+7809	0.003	-	Anger spear
+7810	1	-	Jug of vinegar
+7811	1.36	-	Pot of vinegar
+7812	0.003	-	Goblin skull
+7813	1.36	-	Bone in vinegar
+7814	0.003	-	Goblin skull
+7815	0.003	-	Bear ribs
+7816	1.36	-	Bone in vinegar
+7817	0.003	-	Bear ribs
+7818	0.003	-	Ram skull
+7819	1.36	-	Bone in vinegar
+7820	0.907	-	Ram skull
+7821	0.003	-	Unicorn bone
+7822	1.36	-	Bone in vinegar
+7823	0.907	-	Unicorn bone
+7824	0.003	-	Giant rat bone
+7825	1.36	-	Bone in vinegar
+7826	0.003	-	Giant rat bone
+7827	0.907	-	Giant bat wing
+7828	1.36	-	Bone in vinegar
+7829	0.907	-	Giant bat wing
+7830	0.907	-	Wolf bone
+7831	1.36	-	Bone in vinegar
+7832	0.907	-	Wolf bone
+7833	0.907	-	Bat wing
+7834	1.36	-	Bone in vinegar
+7835	0.907	-	Bat wing
+7836	0.003	-	Rat bone
+7837	1.36	-	Bone in vinegar
+7838	0.003	-	Rat bone
+7839	0.907	-	Baby dragon bone
+7840	1.36	-	Bone in vinegar
+7841	0.907	-	Baby dragon bone
+7842	0.907	-	Ogre ribs
+7843	1.36	-	Bone in vinegar
+7844	0.907	-	Ogre ribs
+7845	0.907	-	Jogre bone
+7846	1.36	-	Bone in vinegar
+7847	0.907	-	Jogre bone
+7848	0.907	-	Zogre bone
+7849	1.36	-	Bone in vinegar
+7850	0.907	-	Zogre bone
+7851	0.907	-	Mogre bone
+7852	1.36	-	Bone in vinegar
+7853	0.907	-	Mogre bone
+7854	0.003	-	Monkey paw
+7855	1.36	-	Bone in vinegar
+7856	0.003	-	Monkey paw
+7857	0.907	-	Dagannoth ribs
+7858	1.36	-	Bone in vinegar
+7859	0.907	-	Dagannoth ribs
+7860	0.907	-	Snake spine
+7861	1.36	-	Bone in vinegar
+7862	0.907	-	Snake spine
+7863	0.907	-	Zombie bone
+7864	1.36	-	Bone in vinegar
+7865	0.907	-	Zombie bone
+7866	0.907	-	Werewolf bone
+7867	1.36	-	Bone in vinegar
+7868	0.907	-	Werewolf bone
+7869	0.003	-	Moss giant bone
+7870	0.907	-	Bone in vinegar
+7871	0.003	-	Moss giant bone
+7872	0.907	-	Fire giant bone
+7873	1.36	-	Bone in vinegar
+7874	0.907	-	Fire giant bone
+7875	0.907	-	Ice giant ribs
+7876	1.36	-	Bone in vinegar
+7877	0.907	-	Ice giant ribs
+7878	0.907	-	Terrorbird wing
+7879	1.36	-	Bone in vinegar
+7880	0.907	-	Terrorbird wing
+7881	0.907	-	Ghoul bone
+7882	1.36	-	Bone in vinegar
+7883	0.907	-	Ghoul bone
+7884	0.907	-	Troll bone
+7885	1.36	-	Bone in vinegar
+7886	0.907	-	Troll bone
+7887	0.907	-	Seagull wing
+7888	1.36	-	Bone in vinegar
+7889	0.907	-	Seagull wing
+7890	0.907	-	Undead cow ribs
+7891	1.36	-	Bone in vinegar
+7892	0.907	-	Undead cow ribs
+7893	0.907	-	Experiment bone
+7894	1.36	-	Bone in vinegar
+7895	0.907	-	Experiment bone
+7896	0.907	-	Rabbit bone
+7897	1.36	-	Bone in vinegar
+7898	0.907	-	Rabbit bone
+7899	0.907	-	Basilisk bone
+7900	1.36	-	Bone in vinegar
+7901	0.907	-	Basilisk bone
+7902	0.907	-	Desert lizard bone
+7903	1.36	-	Bone in vinegar
+7904	0.907	-	Desert lizard bone
+7905	0.907	-	Cave goblin skull
+7906	1.36	-	Bone in vinegar
+7907	0.907	-	Cave goblin skull
+7908	0.907	-	Big frog leg
+7909	1.36	-	Bone in vinegar
+7910	0.907	-	Big frog leg
+7911	0.907	-	Vulture wing
+7912	1.36	-	Bone in vinegar
+7913	0.907	-	Vulture wing
+7914	0.003	-	Jackal bone
+7915	1.36	-	Bone in vinegar
+7916	0.907	-	Jackal bone
+7917	3.175	-	Ram skull helm
+7918	0.003	-	Bonesack
+7919	1	-	Bottle of wine
+7921	1	-	Empty wine bottle
+7922	0.001	-	Al kharid flyer
+7927	0.001	-	Easter ring
+7928	0.15	-	Easter egg
+7929	0.15	-	Easter egg
+7930	0.15	-	Easter egg
+7931	0.15	-	Easter egg
+7932	0.15	-	Easter egg
+7933	0.15	-	Easter egg
+7934	0.001	-	Field ration
+7936	0.002	-	Pure essence
+7939	6.803	-	Tortoise shell
+7941	1.814	-	Iron sheet
+7942	0.45	-	Fresh monkfish
+7943	0.4	-	Fresh monkfish
+7944	0.45	-	Raw monkfish
+7946	0.4	-	Monkfish
+7948	0.3	-	Burnt monkfish
+7950	1.814	-	Bone seeds
+7951	1.814	-	Herman's book
+7952	0.1	-	Axe handle
+7954	0.08	-	Burnt shrimp

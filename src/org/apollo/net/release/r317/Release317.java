@@ -16,8 +16,10 @@ import org.apollo.game.event.impl.SetInterfaceTextEvent;
 import org.apollo.game.event.impl.SetPlayerActionEvent;
 import org.apollo.game.event.impl.SwitchTabInterfaceEvent;
 import org.apollo.game.event.impl.UpdateItemsEvent;
+import org.apollo.game.event.impl.UpdateRunEnergyEvent;
 import org.apollo.game.event.impl.UpdateSkillEvent;
 import org.apollo.game.event.impl.UpdateSlottedItemsEvent;
+import org.apollo.game.event.impl.UpdateWeightEvent;
 import org.apollo.net.codec.game.DataOrder;
 import org.apollo.net.meta.PacketMetaDataGroup;
 import org.apollo.net.release.Release;
@@ -121,6 +123,8 @@ public final class Release317 extends Release {
 		register(SetInterfaceTextEvent.class, new SetInterfaceTextEventEncoder());
 		register(SetInterfaceItemModelEvent.class, new SetInterfaceItemModelEventEncoder());
 		register(SetInterfaceHiddenEvent.class, new SetInterfaceHiddenEventEncoder());
+		register(UpdateRunEnergyEvent.class, new UpdateRunEnergyEventEncoder());
+		register(UpdateWeightEvent.class, new UpdateWeightEventEncoder());
 	}
 
 }

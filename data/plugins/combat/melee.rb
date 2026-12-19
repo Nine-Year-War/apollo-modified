@@ -35,19 +35,29 @@ module Combat
     end
 
     # Rolls one hit with a stance, and a special attack's multipliers if one
-    # is given.
-    def roll(attacker, victim, stance, special = nil)
-      accuracy = special ? special.accuracy : 1.0
-      power = special ? special.damage : 1.0
-      type = stance.attack_type
+    # is given (see Special in specials.rb).
+    def roll(attacker, victim, stance, special = nil, random = Random)
+      highest = (max_hit(attacker, stance) * (special ? special.damage : 1.0)).floor
+      if special&.outcome == :all_or_nothing
+        return Formulas.roll_all_or_nothing(ALL_OR_NOTHING_CHANCE, highest, random)
+      end
 
-      attack_roll = (Formulas.attack_roll(level(attacker, Skill::ATTACK), stance.style.attack_boost,
-                                          Equipment.bonuses_for(attacker).attack(type)) * accuracy).floor
-      defence_roll = Formulas.defence_roll(level(victim, Skill::DEFENCE), Weapons.stance_for(victim).style.defence_boost,
-                                           Equipment.bonuses_for(victim).defence(type))
-      highest = (max_hit(attacker, stance) * power).floor
+      chance = Formulas.hit_chance(attack_roll(attacker, stance, special), defence_roll(victim, stance),
+                                   special ? special.accuracy_rolls : 1)
+      Formulas.roll_damage(chance, highest, random)
+    end
 
-      Formulas.roll_damage(Formulas.hit_chance(attack_roll, defence_roll), highest)
+    # How well an attack with a stance (and a special) aims.
+    def attack_roll(attacker, stance, special = nil)
+      roll = Formulas.attack_roll(level(attacker, Skill::ATTACK), stance.style.attack_boost,
+                                  Equipment.bonuses_for(attacker).attack(stance.attack_type))
+      (roll * (special ? special.accuracy : 1.0)).floor
+    end
+
+    # How well a victim defends against an attack with a stance.
+    def defence_roll(victim, stance)
+      Formulas.defence_roll(level(victim, Skill::DEFENCE), Weapons.stance_for(victim).style.defence_boost,
+                            Equipment.bonuses_for(victim).defence(stance.attack_type))
     end
 
     # The highest damage a character's normal melee hits can deal with a
