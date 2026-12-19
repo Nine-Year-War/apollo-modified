@@ -73,13 +73,25 @@ module Combat
       Specials.set_active(player, Specials.active?(player))
     end
 
-    # Writes the player's equipment bonuses on the equipment tab.
+    # The player attribute remembering the bonus texts last sent, in the
+    # order of BONUS_TEXT.
+    SENT_BONUS_TEXT = 'combat.bonus_text'
+
+    # Writes the player's equipment bonuses on the equipment tab: only the
+    # lines that differ from what the client already shows.
     def refresh_bonuses(player)
       bonuses = Equipment.bonuses_for(player)
-      BONUS_TEXT.each do |bonus, (component, label)|
+      sent = player.get_attribute(SENT_BONUS_TEXT)
+      texts = BONUS_TEXT.map do |bonus, (_component, label)|
         value = bonuses.public_send(bonus)
-        player.send SetInterfaceTextEvent.new(component, "#{label}: #{value.negative? ? '-' : '+'}#{value.abs}")
+        "#{label}: #{value.negative? ? '-' : '+'}#{value.abs}"
       end
+      return if texts == sent
+
+      BONUS_TEXT.each_value.with_index do |(component, _label), index|
+        player.send SetInterfaceTextEvent.new(component, texts[index]) unless sent and sent[index] == texts[index]
+      end
+      player.set_attribute(SENT_BONUS_TEXT, texts.freeze)
     end
 
     # A combat tab style button: records the stance if the button is on the

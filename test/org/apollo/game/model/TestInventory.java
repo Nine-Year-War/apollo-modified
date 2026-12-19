@@ -135,4 +135,34 @@ public class TestInventory {
 		assertEquals(SWORD, player.getInventory().get(0).getId());
 	}
 
+	/**
+	 * Tests that every change to the items counts as a modification, so that
+	 * what is cached from them (equipment bonuses) is worked out again.
+	 */
+	@Test
+	public void testModificationCount() {
+		Inventory inventory = new Inventory(4);
+		int count = inventory.getModificationCount();
+		inventory.set(0, new Item(1));
+		assertTrue(inventory.getModificationCount() > count, "set");
+		count = inventory.getModificationCount();
+		inventory.add(2);
+		assertTrue(inventory.getModificationCount() > count, "add");
+		count = inventory.getModificationCount();
+		inventory.swap(0, 1);
+		assertTrue(inventory.getModificationCount() > count, "swap");
+		count = inventory.getModificationCount();
+		inventory.remove(2);
+		assertTrue(inventory.getModificationCount() > count, "remove");
+		count = inventory.getModificationCount();
+		inventory.reset(0);
+		assertTrue(inventory.getModificationCount() > count, "reset");
+		count = inventory.getModificationCount();
+		inventory.clear();
+		assertTrue(inventory.getModificationCount() > count, "clear");
+		count = inventory.getModificationCount();
+		inventory.get(0);
+		assertEquals(count, inventory.getModificationCount(), "reading is not a change");
+	}
+
 }

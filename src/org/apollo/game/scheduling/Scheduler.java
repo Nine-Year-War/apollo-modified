@@ -1,6 +1,7 @@
 package org.apollo.game.scheduling;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Queue;
@@ -18,6 +19,11 @@ public final class Scheduler {
 	 * The logger for this class.
 	 */
 	private static final Logger logger = Logger.getLogger(Scheduler.class.getName());
+
+	/**
+	 * Sorts tasks into the order they run in (see {@link ScheduledTask#getOrder()}).
+	 */
+	private static final Comparator<ScheduledTask> BY_ORDER = Comparator.comparingInt(ScheduledTask::getOrder);
 
 	/**
 	 * A queue of new tasks that should be added. Tasks are scheduled from
@@ -48,6 +54,10 @@ public final class Scheduler {
 		while ((task = newTasks.poll()) != null) {
 			tasks.add(task);
 		}
+
+		// stable, and close to linear when the order has not changed since
+		// the last pulse, which is almost every pulse
+		tasks.sort(BY_ORDER);
 
 		for (Iterator<ScheduledTask> it = tasks.iterator(); it.hasNext(); ) {
 			task = it.next();

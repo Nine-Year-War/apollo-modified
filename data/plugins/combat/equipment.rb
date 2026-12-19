@@ -7,6 +7,10 @@
 #
 # The default source, BonusTable, reads data/item-bonuses.txt. Another source
 # (a database, say) only needs that one method.
+#
+# A character's total is worked out when its equipment changes, not on every
+# attack: it is cached against the equipment's modification count (and the
+# source, so changing the source starts afresh).
 
 require 'java'
 java_import 'org.apollo.game.model.EquipmentConstants'
@@ -88,19 +92,41 @@ module Combat
 
     BONUS_FILE = 'data/item-bonuses.txt'
 
+    # The character attribute caching its total: [modification count, source
+    # generation, bonuses].
+    CACHE = 'combat.bonuses'
+
     @source = BonusTable.load(BONUS_FILE)
+    @generation = 0
 
     class << self
       # Where bonuses come from (see the top of this file).
-      attr_accessor :source
+      attr_reader :source, :generation
+
+      def source=(source)
+        @source = source
+        @generation += 1
+      end
     end
 
     module_function
 
     # The total bonuses of everything a character wears and wields.
     def bonuses_for(character)
+      equipment = character.equipment
+      count = equipment.modification_count
+      cached = character.get_attribute(CACHE)
+      return cached[2] if cached and cached[0] == count and cached[1] == Equipment.generation
+
+      bonuses = total(equipment)
+      character.set_attribute(CACHE, [count, Equipment.generation, bonuses].freeze)
+      bonuses
+    end
+
+    # Adds up the bonuses of the items in an equipment inventory.
+    def total(equipment)
       SLOTS.reduce(Bonuses::NONE) do |total, slot|
-        item = character.equipment.get(slot)
+        item = equipment.get(slot)
         item.nil? ? total : total + Equipment.source.bonuses(item.id)
       end
     end

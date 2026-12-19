@@ -148,6 +148,12 @@ public final class Player extends Character {
 	private final RunEnergy runEnergy = new RunEnergy(this);
 
 	/**
+	 * The player's place in the processing order (see {@link PidOrder}), or
+	 * -1 when not online.
+	 */
+	private int pid = -1;
+
+	/**
 	 * The weight the player carries and wears, in kilograms.
 	 */
 	private double weight;
@@ -525,6 +531,24 @@ public final class Player extends Character {
 			this.movementAnimations = movementAnimations;
 			this.getBlockSet().add(SynchronizationBlock.createAppearanceBlock(this));
 		}
+	}
+
+	/**
+	 * Gets the player's PID: their place in the order players are processed
+	 * in each tick, 0 first. It changes at every PID swap.
+	 * @return The PID, or -1 if the player is not online.
+	 * @see PidOrder
+	 */
+	public int getPid() {
+		return pid;
+	}
+
+	/**
+	 * Sets the player's PID. Only {@link PidOrder} does.
+	 * @param pid The PID.
+	 */
+	void setPid(int pid) {
+		this.pid = pid;
 	}
 
 	/**

@@ -7,7 +7,7 @@
   <groupId>org.apollo</groupId>
   <artifactId>apollo-mod</artifactId>
   <!-- Versions are suffixed S (started), U (unfinished) or F (finished). -->
-  <version>1.0.4S</version>
+  <version>1.0.4U</version>
   <packaging>jar</packaging>
 
   <name>apollo-mod</name>

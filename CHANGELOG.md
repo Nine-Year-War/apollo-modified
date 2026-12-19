@@ -2,6 +2,76 @@
 
 Versions are suffixed S (started), U (unfinished) or F (finished).
 
+## apollo-mod 1.0.4U — unfinished
+
+Maintenance ahead of 1.0.4F: PID swaps, a scheduler timing fix, and work
+done once instead of every tick, measured against 2000 players online. Every
+packet was checked against the 317 and 377 client sources, and the
+documentation against the code.
+
+### PID
+
+- **Players are processed in PID order.** Each tick, players' packets are
+  handled and their actions (fights, skills) run in a fixed order, so when
+  two players attack each other on the same tick the one with the lower PID
+  hits first, and wins if the hit kills. Other scheduled tasks run before
+  players' actions, in the order they were scheduled.
+- **PID swaps.** The order is shuffled every 100 to 150 ticks (60 to 90
+  seconds, at random), and a player logging in takes a random place, so
+  nobody keeps the advantage. See `org.apollo.game.model.PidOrder`. PIDs are
+  separate from player indices, which clients use and which do not change.
+
+### Timing
+
+- **A task with a delay of n now runs every n ticks, not every n + 1** (an
+  Apollo bug). Fights checked in every other tick, so weapons with an odd
+  speed attacked a tick late (speed 5 every 6 ticks, 7 every 8); a death
+  took about twice its 5 ticks; stuns let a tick of movement through; special
+  energy came back every 51 ticks. Skilling actions such as mining are a
+  tick faster too, as their delays always intended.
+
+### Performance
+
+- **Equipment bonuses are worked out when the equipment changes**, not on
+  every attack: they are cached against the equipment's modification count
+  (`Inventory#getModificationCount`).
+- **The equipment tab's bonus lines are only sent when they change**: none
+  when nothing did, and only the changed lines when it did, instead of all
+  twelve on every equipment change.
+- **Recovery is spread over every tick.** Each player still recovers every 50
+  (special energy) and 100 (stats) ticks, but at a time set by their index,
+  so with 2000 players online a tick handles about 60 instead of a tick every
+  minute handling all 2000.
+- A fighter's weapon is looked up without reading its name each tick, and
+  whether a shield blocks like one is worked out once per item.
+
+### Packets
+
+- **Six decoders read a field with the wrong byte transformation**, all from
+  the original Apollo; each now reads what the client writes, and
+  `TestDecoders` checks them against packets built as the clients build them:
+  - 317 chat (4): the text colour and effects (as `128 - value`), so coloured
+    and animated chat came out wrong.
+  - 317 moving an item (214): the slot it is dropped on.
+  - 317 item options 2, 3 and 5 (117, 43, 135; the bank's Withdraw 5, 10 and
+    X): the slot, the interface and the slot respectively, which came out
+    off by 128.
+  - 377 third object option (50): the object id and x were swapped.
+- **Three packet lengths were wrong**, so the packet would have scrambled
+  every packet after it on that connection: the 317 client's item on an NPC
+  (57) and name entry (60) are 8 bytes, not 0 (neither can be sent yet: there
+  are no NPCs or name prompts), and the 377 client's private message (227) is
+  variable-length, not 9 bytes.
+- Every other 317 and 377 decoder and encoder, the player update blocks and
+  the packet lengths match the clients and 2006Scape's 317 server.
+
+### Documentation
+
+- The `docs/` folder holds local notes and reference sources and is no
+  longer part of the repository.
+- The READMEs and this changelog describe running, the new item data and the
+  packet fixes.
+
 ## apollo-mod 1.0.4S — started
 
 Melee combat with its interfaces, special attacks and real equipment bonuses,
@@ -117,8 +187,8 @@ the 377 cache and are checked against it by the tests.
 - **Overhead chat over the health bar** is how the 317 client draws them: both
   are anchored to the model's height, with the bar only slightly higher. The
   server only sends the text, so the fix belongs in the client: lift the chat
-  while the health bar shows. `docs/client_ai_instructions.txt` describes the
-  change for the client.
+  while the health bar shows. Instructions for the client's change were
+  written separately (local `docs/`, not in the repository).
 
 ## apollo-mod 1.0.3F — review and cleanup
 
@@ -132,11 +202,11 @@ plugin ahead of 1.0.4 and 1.0.5.
   for the game lock, which is held for the whole pulse; since the Netty 4
   update that wait happened on a Netty event loop, stalling every connection
   on it while a pulse ran. It happens on the login worker again, as in the
-  original Apollo. See `docs/threading.md`.
+  original Apollo (notes in the local `docs/threading.md`).
 - The Ruby plugin runtime is back to JRuby's default (singleton) scope, as in
   the original Apollo.
-- Audited every other change against the original; the results are in
-  `docs/threading.md`. No other change alters the pulse, its order or the
+- Audited every other change against the original; the results are in the
+  local `docs/threading.md`. No other change alters the pulse, its order or the
   threads that touch game state.
 
 ### Combat plugin

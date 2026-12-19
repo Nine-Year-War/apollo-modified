@@ -12,3 +12,6 @@ data/fs
 
 # player save files
 data/savedGames/
+
+# local notes and reference sources, kept out of the repository
+docs/

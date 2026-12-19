@@ -19,8 +19,8 @@ public final class ThirdObjectActionEventDecoder extends EventDecoder<ThirdObjec
 	public ThirdObjectActionEvent decode(GamePacket packet) {
 		GamePacketReader reader = new GamePacketReader(packet);
 		int y = (int) reader.getUnsigned(DataType.SHORT, DataTransformation.ADD);
-		int x = (int) reader.getUnsigned(DataType.SHORT, DataOrder.LITTLE);
-		int id = (int) reader.getUnsigned(DataType.SHORT, DataOrder.LITTLE, DataTransformation.ADD);
+		int id = (int) reader.getUnsigned(DataType.SHORT, DataOrder.LITTLE);
+		int x = (int) reader.getUnsigned(DataType.SHORT, DataOrder.LITTLE, DataTransformation.ADD);
 		return new ThirdObjectActionEvent(id, new Position(x, y));
 	}
 

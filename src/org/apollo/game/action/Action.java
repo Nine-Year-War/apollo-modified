@@ -1,6 +1,7 @@
 package org.apollo.game.action;
 
 import org.apollo.game.model.Character;
+import org.apollo.game.model.Player;
 import org.apollo.game.scheduling.ScheduledTask;
 
 /**
@@ -44,6 +45,16 @@ public abstract class Action<T extends Character> extends ScheduledTask {
 	 */
 	public T getCharacter() {
 		return character;
+	}
+
+	/**
+	 * Runs players' actions after every other task, in PID order, so the
+	 * player with the lower PID acts first. Other characters' actions run
+	 * with the other tasks.
+	 */
+	@Override
+	public int getOrder() {
+		return character instanceof Player player ? 1 + Math.max(0, player.getPid()) : 0;
 	}
 
 	@Override

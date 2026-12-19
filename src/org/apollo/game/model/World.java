@@ -10,6 +10,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Queue;
+import java.util.Random;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.logging.Level;
@@ -97,6 +98,11 @@ public final class World {
 	 * The {@link CharacterRepository} of {@link Player}s.
 	 */
 	private final CharacterRepository<Player> playerRepository = new CharacterRepository<Player>(WorldConstants.MAXIMUM_PLAYERS);
+
+	/**
+	 * The order players are processed in each tick, and its PID swaps.
+	 */
+	private final PidOrder pidOrder = new PidOrder(new Random());
 
 	/**
 	 * Players registered since the last pulse, whose login listeners have not
@@ -190,6 +196,7 @@ public final class World {
 
 		boolean success = playerRepository.add(player);
 		if (success) {
+			pidOrder.add(player);
 			logger.info("Registered player: " + player + " [online=" + playerRepository.size() + "]");
 			newPlayers.add(player);
 			return RegistrationStatus.OK;
@@ -220,6 +227,7 @@ public final class World {
 	 */
 	public void unregister(Player player) {
 		if (playerRepository.remove(player)) {
+			pidOrder.remove(player);
 			logger.info("Unregistered player: " + player + " [online=" + playerRepository.size() + "]");
 		} else {
 			logger.warning("Could not find player to unregister: " + player + "!");
@@ -249,6 +257,15 @@ public final class World {
 		}
 
 		scheduler.pulse();
+		pidOrder.pulse(tick);
+	}
+
+	/**
+	 * Gets the order players are processed in each tick.
+	 * @return The PID order.
+	 */
+	public PidOrder getPidOrder() {
+		return pidOrder;
 	}
 
 	/**

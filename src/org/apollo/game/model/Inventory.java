@@ -55,6 +55,12 @@ public final class Inventory implements Cloneable {
 	private Item[] items;
 
 	/**
+	 * How many times the items have changed, so that anything worked out
+	 * from them can be cached until they change again.
+	 */
+	private int modifications;
+
+	/**
 	 * The stacking mode.
 	 */
 	private final StackMode mode;
@@ -138,6 +144,7 @@ public final class Inventory implements Cloneable {
 	 */
 	public void clear() {
 		items = new Item[capacity];
+		modifications++;
 		size = 0;
 		notifyItemsUpdated();
 	}
@@ -188,6 +195,7 @@ public final class Inventory implements Cloneable {
 			size++;
 		}
 		items[slot] = item;
+		modifications++;
 		notifyItemUpdated(slot);
 		return old;
 	}
@@ -206,6 +214,7 @@ public final class Inventory implements Cloneable {
 			size--;
 		}
 		items[slot] = null;
+		modifications++;
 		notifyItemUpdated(slot);
 		return old;
 	}
@@ -376,6 +385,7 @@ public final class Inventory implements Cloneable {
 	public void shift() {
 		Item[] old = items;
 		items = new Item[capacity];
+		modifications++;
 		for (int i = 0, pos = 0; i < items.length; i++) {
 			if (old[i] != null) {
 				items[pos++] = old[i];
@@ -421,6 +431,7 @@ public final class Inventory implements Cloneable {
 			Item temp = items[oldSlot];
 			items[oldSlot] = items[newSlot];
 			items[newSlot] = temp;
+			modifications++;
 			notifyItemsUpdated(); // TODO can we just fire for the two slots?
 		}
 	}
@@ -553,6 +564,16 @@ public final class Inventory implements Cloneable {
 	 */
 	public void forceCapacityExceeded() {
 		notifyCapacityExceeded();
+	}
+
+	/**
+	 * Gets how many times the items have changed since the inventory was
+	 * created. Anything worked out from the items (equipment bonuses, say)
+	 * can be cached until this changes.
+	 * @return The number of changes.
+	 */
+	public int getModificationCount() {
+		return modifications;
 	}
 
 }

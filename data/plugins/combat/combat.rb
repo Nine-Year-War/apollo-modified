@@ -83,6 +83,10 @@ module Combat
   SHIELD_BLOCK_ANIMATION = 1156
   SHIELD_NAMES = /shield|\Atoktz-ket-xil\z/
 
+  # Whether each item id seen in the shield slot counts as a shield, so the
+  # name is only checked once per item.
+  @shields = {}
+
   module_function
 
   # --- the public API, for other plugins ------------------------------------
@@ -235,11 +239,18 @@ module Combat
   # otherwise its weapon's.
   def block_animation(character)
     shield = character.equipment.get(EquipmentConstants::SHIELD)
-    if shield and SHIELD_NAMES.match?(ItemDefinition.for_id(shield.id).name.to_s.downcase)
+    if shield and shield?(shield.id)
       SHIELD_BLOCK_ANIMATION
     else
       Weapons.profile_for(character).block_animation
     end
+  end
+
+  # Whether an item in the shield slot is a shield (blocks with 1156).
+  def shield?(item_id)
+    return @shields[item_id] if @shields.key?(item_id)
+
+    @shields[item_id] = SHIELD_NAMES.match?(ItemDefinition.for_id(item_id).name.to_s.downcase)
   end
 
   def award_experience(attacker, style, dealt)

@@ -17,7 +17,7 @@ public abstract class ScheduledTask {
 	private int delay;
 
 	/**
-	 * The number of pulses remaining until the task is next executed.
+	 * The number of pulses to skip before the task is next executed.
 	 */
 	private int pulses;
 
@@ -26,8 +26,11 @@ public abstract class ScheduledTask {
 	 * @param delay The delay between executions of the task, in pulses.
 	 * @param immediate A flag indicating if this task should (for the first
 	 * execution) be ran immediately, or after the {@code delay}.
-	 * @throws IllegalArgumentException if the delay is less than or equal to
-	 * zero.
+	 * <p>
+	 * A task runs every {@code delay} pulses (0 also means every pulse). The
+	 * first pulse is the one in the tick the task is scheduled: an immediate
+	 * task first runs then, any other {@code delay} pulses later.
+	 * @throws IllegalArgumentException if the delay is negative.
 	 */
 	public ScheduledTask(int delay, boolean immediate) {
 		setDelay(delay);
@@ -67,15 +70,31 @@ public abstract class ScheduledTask {
 	 * necessary.
 	 */
 	final void pulse() {
-		if (running && pulses-- == 0) {
-			execute();
-			pulses = delay;
+		if (!running) {
+			return;
 		}
+		if (pulses > 0) {
+			pulses--;
+			return;
+		}
+		execute();
+		pulses = delay - 1;
 	}
 
 	/**
 	 * Executes this task.
 	 */
 	public abstract void execute();
+
+	/**
+	 * Gets where this task runs within a pulse: tasks run in ascending
+	 * order, and tasks with the same order in the order they were scheduled.
+	 * Tasks run at 0 unless they say otherwise; players' actions run after
+	 * them, in PID order (see {@code Action}).
+	 * @return The order.
+	 */
+	public int getOrder() {
+		return 0;
+	}
 
 }

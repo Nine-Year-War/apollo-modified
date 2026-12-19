@@ -7,11 +7,16 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import org.apollo.game.model.Player;
+import org.apollo.game.model.Position;
+import org.apollo.game.model.World;
+import org.apollo.security.PlayerCredentials;
 import org.apollo.tools.InterfaceDumper;
 import org.apollo.tools.InterfaceDumper.Component;
 
@@ -34,10 +39,12 @@ public class TestCombatPlugin {
 	private static final Path PLUGIN = Path.of("data", "plugins", "combat");
 
 	/**
-	 * The scripts which can be loaded without a running game, in load order.
+	 * The scripts loaded, in load order: all but the commands. The game's
+	 * hooks ({@code on}, {@code schedule}) are replaced by ones that do
+	 * nothing, so scripts that register hooks load too.
 	 */
 	private static final String[] SCRIPTS = { "config.rb", "state.rb", "styles.rb", "formulas.rb", "equipment.rb",
-		"weapons.rb", "rules.rb", "specials.rb", "melee.rb" };
+		"weapons.rb", "rules.rb", "specials.rb", "melee.rb", "death.rb", "combat.rb", "tabs.rb", "recovery.rb" };
 
 	/**
 	 * The cache the plugin's interface ids come from.
@@ -58,6 +65,21 @@ public class TestCombatPlugin {
 		ruby = new ScriptingContainer();
 		ruby.runScriptlet("java_import 'org.apollo.game.model.EquipmentConstants'");
 		ruby.runScriptlet("java_import 'org.apollo.security.PlayerCredentials'");
+		ruby.runScriptlet("java_import 'org.apollo.game.model.World'");
+		ruby.runScriptlet("def on(*args, &block); end; def schedule(*args, &block); end");
+		// a stand-in player which records what it is sent
+		ruby.runScriptlet("""
+				class FakePlayer
+				  attr_reader :equipment, :sent
+				  def initialize
+				    @equipment = Java::OrgApolloGameModel::Inventory.new(14)
+				    @attributes = {}
+				    @sent = []
+				  end
+				  def get_attribute(key) = @attributes[key]
+				  def set_attribute(key, value) = @attributes[key] = value
+				  def send(event) = @sent << event
+				end""");
 		for (String script : SCRIPTS) {
 			try (InputStream is = Files.newInputStream(PLUGIN.resolve(script))) {
 				ruby.runScriptlet(is, script);
@@ -421,6 +443,69 @@ public class TestCombatPlugin {
 		assertEquals(1, integer("Combat::Rules.wilderness_level(Position.new(3100, 3527, 0))"));
 		assertEquals(2, integer("Combat::Rules.wilderness_level(Position.new(3100, 3528, 0))"));
 		assertEquals(56, integer("Combat::Rules.wilderness_level(Position.new(3100, 3967, 0))"));
+	}
+
+	/**
+	 * Tests that a character's equipment bonuses are worked out once per
+	 * equipment change, not on every attack, and again when the source
+	 * changes.
+	 */
+	@Test
+	public void testBonusesCached() {
+		ruby.runScriptlet("$p = FakePlayer.new; $first = Combat::Equipment.bonuses_for($p)");
+		assertEquals("true", string("Combat::Equipment.bonuses_for($p).equal?($first)"));
+		assertEquals(0, integer("$first.slash"));
+
+		ruby.runScriptlet("$p.equipment.set(EquipmentConstants::WEAPON, Java::OrgApolloGameModel::Item.new(1333))");
+		assertEquals(45, integer("Combat::Equipment.bonuses_for($p).slash"));
+		ruby.runScriptlet("$second = Combat::Equipment.bonuses_for($p)");
+		assertEquals("true", string("Combat::Equipment.bonuses_for($p).equal?($second)"));
+
+		ruby.runScriptlet("Combat::Equipment.source = Combat::Equipment.source");
+		assertEquals("false", string("Combat::Equipment.bonuses_for($p).equal?($second)"));
+		assertEquals("true", string("(Combat::Equipment.bonuses_for($p) == $second)"));
+	}
+
+	/**
+	 * Tests that the equipment tab's bonus lines are only sent when they
+	 * change: all twelve the first time, none when nothing changed, and only
+	 * the four a rune scimitar changes when it is wielded.
+	 */
+	@Test
+	public void testBonusTextSentWhenChanged() {
+		ruby.runScriptlet("$p = FakePlayer.new; Combat::Tabs.refresh_bonuses($p)");
+		assertEquals(12, integer("$p.sent.size"));
+		ruby.runScriptlet("$p.sent.clear; Combat::Tabs.refresh_bonuses($p)");
+		assertEquals(0, integer("$p.sent.size"));
+
+		ruby.runScriptlet("$p.equipment.set(EquipmentConstants::WEAPON, Java::OrgApolloGameModel::Item.new(1333)); "
+				+ "Combat::Tabs.refresh_bonuses($p)");
+		assertEquals("Stab: +7|Slash: +45|Crush: -2|Strength: +44", string("$p.sent.map(&:text).join('|')"));
+		assertEquals("1675,1676,1677,1686", string("$p.sent.map(&:interface_id).join(',')"));
+	}
+
+	/**
+	 * Tests that recovery is spread over the ticks: over one period, every
+	 * online player is due exactly once, and a tick only visits its share.
+	 */
+	@Test
+	public void testRecoverySpread() {
+		var repository = World.getWorld().getPlayerRepository();
+		List<Player> added = new ArrayList<>();
+		for (int i = 0; i < 120; i++) {
+			Player player = new Player(new PlayerCredentials("r" + i, "pw", 0, 0), new Position(3222, 3222));
+			assertTrue(repository.add(player));
+			added.add(player);
+		}
+		try {
+			ruby.runScriptlet("$due = Hash.new(0); $most = 0; (0...50).each { |tick| n = 0; "
+					+ "Combat::Recovery.each_due(50, tick) { |p| $due[p.index] += 1; n += 1 }; $most = [$most, n].max }");
+			assertEquals(120, integer("$due.size"));
+			assertEquals("true", string("$due.values.all? { |count| count == 1 }"));
+			assertEquals(3, integer("$most"));
+		} finally {
+			added.forEach(repository::remove);
+		}
 	}
 
 }

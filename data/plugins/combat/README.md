@@ -3,7 +3,7 @@
 Player-versus-player melee combat, written as Ruby content on top of a small
 set of engine hooks: the combat tab and its attack styles, special attacks,
 equipment bonuses, auto retaliate, recovery, death and respawn. Current as of
-apollo-mod 1.0.4S.
+apollo-mod 1.0.4U.
 
 ## Words used
 
@@ -33,15 +33,15 @@ Scripts load in this order (see `plugin.xml`); each only uses the ones above it.
 | `state.rb` | Per-character state in character attributes; registers what is saved |
 | `styles.rb` | Attack styles: boosts and the skills each trains |
 | `formulas.rb` | Accuracy and max hit maths. Pure Ruby, unit tested |
-| `equipment.rb` | Item bonuses, read from `data/item-bonuses.txt` |
-| `weapons.rb` | Weapon classes, their tabs and stances, and which items belong to which |
+| `equipment.rb` | Item bonuses, read from `data/item-bonuses.txt`, and each character's total, cached until its equipment changes |
+| `weapons.rb` | Weapon classes, their tabs and stances, which items belong to which, and their animations |
 | `rules.rb` | Who may attack whom: Wilderness, single-way combat, logout lock |
 | `specials.rb` | Special attack energy and every special attack |
 | `melee.rb` | The melee combat style: reach, approach and the damage roll |
 | `death.rb` | The death animation and respawn |
 | `combat.rb` | The per-tick `CombatAction`, attacks, specials in a fight, stuns, hit resolution |
-| `tabs.rb` | The combat tab, auto retaliate and equipment bonuses, and their buttons |
-| `recovery.rb` | Special energy coming back, Hitpoints healing, boosts wearing off |
+| `tabs.rb` | The combat tab, auto retaliate and equipment bonuses, and their buttons; weapon stand/walk/run animations |
+| `recovery.rb` | Special energy coming back, Hitpoints healing, boosts wearing off, spread over the ticks by player index |
 | `commands.rb` | `::style`, `::retaliate`, `::combat`, and admin `::pvp` and `::heal` |
 
 ## How a fight runs
@@ -64,6 +64,11 @@ tasks, then sends every client its updates:
 
 Everything an attack changes is sent to clients in the same tick.
 
+Players act in PID order (`org.apollo.game.model.PidOrder`): their packets
+are handled, and their `CombatAction`s run, lowest PID first, so on a tick
+where two players attack each other the lower PID hits first. The order is
+shuffled every 100 to 150 ticks.
+
 ## The combat interfaces
 
 `tabs.rb` keeps the client's interfaces in step with the player:
@@ -71,7 +76,9 @@ Everything an attack changes is sent to clients in the same tick.
 - **On login** and **whenever the equipment changes** (an inventory listener
   on the equipment), it switches sidebar tab 0 to the weapon's tab, writes the
   weapon's name and model, sets config 43 to the stance, shows or hides the
-  special bar, and writes the twelve bonuses on the equipment tab.
+  special bar, and writes the bonuses on the equipment tab (only the lines
+  that changed since the last time). It also
+  sets the stand, walk and run animations of the weapon (`Weapons.apply_movement`).
 - **Style buttons** set config 43 in the client by themselves; the server
   records the index as the player's stance.
 - **The special bar** reads configs 300 (energy, in tenths of a percent) and
@@ -167,9 +174,13 @@ Ruby (`bootstrap.rb`): `on :login`, `on :player_option`, `on :event`,
 ## Testing
 
 `test/org/apollo/plugins/TestCombatPlugin.java` loads the game-independent
-scripts (`config.rb` to `melee.rb`) into JRuby and checks the formulas,
-styles, bonus table, weapon classes and rules, stance buttons, specials and
-Wilderness levels. When `data/fs/377` is present it also checks every
+scripts (`config.rb` to `melee.rb`) into JRuby and checks the formulas
+(including the best-of-two hit chance), styles, bonus table, weapon classes,
+rules and animations, stance buttons, specials, their rolls and effects (with
+players that are not logged in), the bonus cache, which bonus lines are sent,
+how recovery is spread, and Wilderness levels. The game's hooks (`on`,
+`schedule`) are replaced by ones that do nothing, so every script but
+`commands.rb` loads. When `data/fs/377` is present it also checks every
 interface, button and config id against the cache. Run it with `./mvnw test`.
 
 ## Limits

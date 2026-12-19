@@ -2,6 +2,7 @@
 # tab and the player controls tab do the same as ::style and ::retaliate.
 
 require 'java'
+java_import 'org.apollo.game.event.impl.ConfigEvent'
 java_import 'org.apollo.game.model.RunEnergy'
 
 on :command, :style do |player, command|
@@ -15,7 +16,7 @@ on :command, :style do |player, command|
                         "Use ::style [#{stances.map { |stance| stance.name.downcase }.join('|')}] to change."
   elsif index
     Combat::Weapons.choose_stance(player, index)
-    player.send Java::OrgApolloGameEventImpl::ConfigEvent.new(Combat::Configs::ATTACK_STYLE, index)
+    player.send ConfigEvent.new(Combat::Configs::ATTACK_STYLE, index)
     player.send_message "You now fight with #{describe.(stances[index])}."
   else
     player.send_message "Your weapon has no #{name} style. Choose one of: " \
@@ -26,7 +27,7 @@ end
 on :command, :retaliate do |player, command|
   enabled = !Combat.auto_retaliate?(player)
   Combat::Tabs.auto_retaliate_clicked(player, enabled)
-  player.send Java::OrgApolloGameEventImpl::ConfigEvent.new(Combat::Configs::AUTO_RETALIATE, enabled ? 0 : 1)
+  player.send ConfigEvent.new(Combat::Configs::AUTO_RETALIATE, enabled ? 0 : 1)
   player.send_message "Auto retaliate is now #{enabled ? 'on' : 'off'}."
 end
 

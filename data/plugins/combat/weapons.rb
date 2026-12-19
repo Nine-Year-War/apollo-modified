@@ -254,12 +254,13 @@ module Combat
       animations.freeze
     end
 
-    # The profile of the weapon a character wields.
+    # The profile of the weapon a character wields. Called many times a tick
+    # in fights, so the item's name is only read the first time.
     def profile_for(character)
       item = character.equipment.get(EquipmentConstants::WEAPON)
       return UNARMED if item.nil?
 
-      profile(item.id, ItemDefinition.for_id(item.id).name.to_s)
+      @profiles[item.id] || profile(item.id, ItemDefinition.for_id(item.id).name.to_s)
     end
 
     # The index of a character's stance on its weapon's tab: the one chosen,

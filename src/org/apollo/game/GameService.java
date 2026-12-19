@@ -10,6 +10,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.apollo.Service;
 import org.apollo.game.event.handler.chain.EventHandlerChainGroup;
+import org.apollo.game.model.PidOrder;
 import org.apollo.game.model.Player;
 import org.apollo.game.model.World;
 import org.apollo.game.model.World.RegistrationStatus;
@@ -122,8 +123,11 @@ public final class GameService extends Service {
 				unregistered++;
 			}
 
-			for (Player p : world.getPlayerRepository()) {
-				GameSession session = p.getSession();
+			// players' packets are handled in PID order (see PidOrder); the
+			// order cannot change whilst the pulse holds the lock
+			PidOrder pidOrder = world.getPidOrder();
+			for (int pid = 0; pid < pidOrder.size(); pid++) {
+				GameSession session = pidOrder.get(pid).getSession();
 				if (session != null) {
 					session.handlePendingEvents(chainGroup);
 				}
