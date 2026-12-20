@@ -4,9 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -34,19 +31,6 @@ import org.junit.jupiter.api.Test;
 public class TestCombatPlugin {
 
 	/**
-	 * The plugin's directory.
-	 */
-	private static final Path PLUGIN = Path.of("data", "plugins", "combat");
-
-	/**
-	 * The scripts loaded, in load order: all but the commands. The game's
-	 * hooks ({@code on}, {@code schedule}) are replaced by ones that do
-	 * nothing, so scripts that register hooks load too.
-	 */
-	private static final String[] SCRIPTS = { "config.rb", "state.rb", "styles.rb", "formulas.rb", "equipment.rb",
-		"weapons.rb", "rules.rb", "specials.rb", "melee.rb", "death.rb", "combat.rb", "tabs.rb", "recovery.rb" };
-
-	/**
 	 * The cache the plugin's interface ids come from.
 	 */
 	private static final File CACHE = new File("data/fs/377");
@@ -62,11 +46,7 @@ public class TestCombatPlugin {
 	 */
 	@BeforeAll
 	public static void loadScripts() throws IOException {
-		ruby = new ScriptingContainer();
-		ruby.runScriptlet("java_import 'org.apollo.game.model.EquipmentConstants'");
-		ruby.runScriptlet("java_import 'org.apollo.security.PlayerCredentials'");
-		ruby.runScriptlet("java_import 'org.apollo.game.model.World'");
-		ruby.runScriptlet("def on(*args, &block); end; def schedule(*args, &block); end");
+		ruby = CombatScripts.load();
 		// a stand-in player which records what it is sent
 		ruby.runScriptlet("""
 				class FakePlayer
@@ -80,11 +60,6 @@ public class TestCombatPlugin {
 				  def set_attribute(key, value) = @attributes[key] = value
 				  def send(event) = @sent << event
 				end""");
-		for (String script : SCRIPTS) {
-			try (InputStream is = Files.newInputStream(PLUGIN.resolve(script))) {
-				ruby.runScriptlet(is, script);
-			}
-		}
 	}
 
 	/**
@@ -238,7 +213,9 @@ public class TestCombatPlugin {
 		assertEquals("402,402,390,402", weapon(18, "Dragon dagger", "attack_animations.join(',')"));
 		assertEquals("402,402,390,402", weapon(19, "Dragon dagger(s)", "attack_animations.join(',')"));
 		assertEquals("Slash", weapon(18, "Dragon dagger", "weapon_class.stances[2].name"));
-		assertEquals("412,412,451,412", weapon(20, "Rune dagger", "attack_animations.join(',')"));
+		assertEquals("412,412,390,412", weapon(20, "Rune dagger", "attack_animations.join(',')"));
+		assertEquals("2080,2081,2082,2080", weapon(22, "Dragon spear", "attack_animations.join(',')"));
+		assertEquals("2080,2081,2082,2080", weapon(21, "Guthans warspear", "attack_animations.join(',')"));
 		assertEquals("1665,1665,1665", weapon(5, "Granite maul", "attack_animations.join(',')"));
 		assertEquals("422,423,422", string("Combat::Weapons::UNARMED.attack_animations.join(',')"));
 

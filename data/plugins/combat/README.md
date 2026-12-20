@@ -53,8 +53,12 @@ tasks, then sends every client its updates:
    `on :player_option` hook calls `Combat.start`, which checks `Rules` and
    starts a `CombatAction`. Combat tab buttons arrive here too.
 2. Each tick the `CombatAction` checks the fight can go on, then asks the
-   combat style (`Melee`) whether the target is in reach. If not, it
-   approaches; if so, it attacks when the weapon's timer allows.
+   combat style (`Melee`) whether the target is in reach. If so, it attacks
+   when the weapon's timer allows. If not, it approaches, and attacks on the
+   same tick if that step brings it into reach: movement comes after tasks
+   in a tick, so the reach is checked from where the step will land
+   (`WalkingQueue#getNextPosition`), as RuneScape attacks on arrival. The
+   weapon's timer only counts after an attack, never before the first.
 3. `Combat.attack` takes the weapon's profile and the player's stance, and
    the special if one is switched on with enough energy. It plays the
    animation (and the special's graphics), then rolls each hit with the combat
@@ -66,8 +70,14 @@ Everything an attack changes is sent to clients in the same tick.
 
 Players act in PID order (`org.apollo.game.model.PidOrder`): their packets
 are handled, and their `CombatAction`s run, lowest PID first, so on a tick
-where two players attack each other the lower PID hits first. The order is
-shuffled every 100 to 150 ticks.
+where two players attack each other the lower PID hits first. A target whose
+PID comes first has already moved this tick, so the attacker sees where it
+is going (`Combat.position_seen`). The order is shuffled every 100 to 150
+ticks.
+
+Attack animations are the cache's masked ones, which play on the upper body
+while the legs walk; the client would hold a player still during a full-body
+one, which shows on an attack made on arrival. See the top of `weapons.rb`.
 
 ## The combat interfaces
 
@@ -173,15 +183,21 @@ Ruby (`bootstrap.rb`): `on :login`, `on :player_option`, `on :event`,
 
 ## Testing
 
-`test/org/apollo/plugins/TestCombatPlugin.java` loads the game-independent
-scripts (`config.rb` to `melee.rb`) into JRuby and checks the formulas
+`test/org/apollo/plugins/TestCombatPlugin.java` loads the scripts into JRuby
+(`CombatScripts`) and checks the formulas
 (including the best-of-two hit chance), styles, bonus table, weapon classes,
 rules and animations, stance buttons, specials, their rolls and effects (with
 players that are not logged in), the bonus cache, which bonus lines are sent,
 how recovery is spread, and Wilderness levels. The game's hooks (`on`,
 `schedule`) are replaced by ones that do nothing, so every script but
 `commands.rb` loads. When `data/fs/377` is present it also checks every
-interface, button and config id against the cache. Run it with `./mvnw test`.
+interface, button and config id against the cache.
+
+`TestCombatTiming` fights two players through the real `CombatAction`,
+scheduler and walking queues, tick by tick: the first attack on the tick of
+the click when adjacent, then a weapon's speed later; an attack on the tick
+of arrival, walking or running; and a target with a lower PID seen where it
+has stepped. Run the tests with `./mvnw test`.
 
 ## Limits
 

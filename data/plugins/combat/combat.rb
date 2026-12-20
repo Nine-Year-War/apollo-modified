@@ -4,19 +4,28 @@
 #
 #   1. incoming packets  - the "Attack" option starts a CombatAction; combat
 #                          tab buttons change the stance or the special bar
-#   2. scheduled tasks   - each CombatAction runs: it approaches or attacks;
-#                          attacks add animation, graphic, hit splat and
-#                          facing blocks
+#   2. scheduled tasks   - each CombatAction runs, players' in PID order: it
+#                          approaches or attacks; attacks add animation,
+#                          graphic, hit splat and facing blocks
 #   3. synchronization   - movement is applied and every client is sent the
 #                          blocks added in steps 1 and 2, then they are reset
 #
 # so a hit dealt in step 1 or 2 is on screen in the same tick.
+#
+# Movement comes after the fight in that order, but in RuneScape a player
+# moves and then tries to attack again in the same turn: a fighter who steps
+# into reach attacks on that tick, not the next. The CombatAction does the
+# same by checking reach from where the attacker's step will take it
+# (WalkingQueue#getNextPosition). Players take their turns in PID order, so a
+# target with a lower PID has already moved this tick: the attacker sees
+# where it is going (Combat.position_seen).
 
 require 'java'
 java_import 'org.apollo.game.action.Action'
 java_import 'org.apollo.game.event.impl.SetPlayerActionEvent'
 java_import 'org.apollo.game.model.Animation'
 java_import 'org.apollo.game.model.EquipmentConstants'
+java_import 'org.apollo.game.model.Player'
 java_import 'org.apollo.game.model.Position'
 java_import 'org.apollo.game.model.Skill'
 java_import 'org.apollo.game.model.def.ItemDefinition'
@@ -24,7 +33,7 @@ java_import 'org.apollo.game.model.def.ItemDefinition'
 module Combat
   # Fights a target until either stops, dies, logs out or gets away. Runs
   # every tick: approaching when out of reach, attacking when the weapon is
-  # ready.
+  # ready, including on the tick a step brings the attacker into reach.
   class CombatAction < Action
     attr_reader :target
 
@@ -50,11 +59,16 @@ module Combat
         return stop
       end
 
-      if combat_style.in_reach?(attacker.position, @target.position)
+      target_at = Combat.position_seen(@target, attacker)
+      if combat_style.in_reach?(attacker.position, target_at)
         attacker.walking_queue.clear
         Combat.attack(attacker, @target, combat_style) if Combat.ready_to_attack?(attacker)
       else
-        combat_style.approach(attacker, @target.position)
+        combat_style.approach(attacker, target_at)
+        if combat_style.in_reach?(attacker.walking_queue.next_position, target_at) and
+           Combat.ready_to_attack?(attacker)
+          Combat.attack(attacker, @target, combat_style)
+        end
       end
     end
 
@@ -115,6 +129,14 @@ module Combat
     case Weapons.profile_for(character).weapon_class.combat_style
     when :melee then Melee
     end
+  end
+
+  # Where a character stands as another sees it on its turn this tick.
+  # Players take their turns in PID order, after NPCs, and move in their own
+  # turn: a target whose turn came first has already taken this tick's step.
+  def position_seen(target, viewer)
+    moved = target.is_a?(Player) ? (viewer.is_a?(Player) and target.pid < viewer.pid) : true
+    moved ? target.walking_queue.next_position : target.position
   end
 
   def ready_to_attack?(attacker)

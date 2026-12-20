@@ -13,7 +13,15 @@
 #
 # A weapon also sets how its wielder stands, walks and runs: a whip or a 2h
 # sword is held differently. Those animations, like the attack and block
-# ones, follow 2006Scape's MeleeData (GPL-3.0).
+# ones, follow 2006Scape's MeleeData (GPL-3.0), checked against the cache:
+#
+# - Attack animations are the cache's "masked" ones (priority 6), which play
+#   on the upper body while the legs keep walking, so an attack on the tick a
+#   player steps into reach looks right. The client holds a player still
+#   while a full-body animation plays, so those are avoided: 390 is the
+#   masked twin of the full-body slash 451 (the same frames).
+# - Spears use the spear set made for Guthan's warspear: 2080 lunge, 2081
+#   swipe, 2082 pound (one run of frames in the cache).
 #
 # Interface, button and layer ids are from the 377 cache: see
 # org.apollo.tools.InterfaceDumper.
@@ -80,12 +88,12 @@ module Combat
     dagger_tab = { interface: 2276, name_text: 2279, model: 2277, special_bar: 7574, special_button: 7562 }
     dagger_stances = [
       stance('Stab', 2282, :stab, 'accurate', 412), stance('Lunge', 2285, :stab, 'aggressive', 412),
-      stance('Slash', 2284, :slash, 'aggressive', 451), stance('Block', 2283, :stab, 'defensive', 412),
+      stance('Slash', 2284, :slash, 'aggressive', 390), stance('Block', 2283, :stab, 'defensive', 412),
     ]
     scimitar_tab = { interface: 2423, name_text: 2426, model: 2424, special_bar: 7599, special_button: 7587 }
     scimitar_stances = [
-      stance('Chop', 2429, :slash, 'accurate', 451), stance('Slash', 2432, :slash, 'aggressive', 451),
-      stance('Lunge', 2431, :stab, 'controlled', 412), stance('Block', 2430, :slash, 'defensive', 451),
+      stance('Chop', 2429, :slash, 'accurate', 390), stance('Slash', 2432, :slash, 'aggressive', 390),
+      stance('Lunge', 2431, :stab, 'controlled', 412), stance('Block', 2430, :slash, 'defensive', 390),
     ]
     axe_tab = { interface: 1698, name_text: 1701, model: 1699, special_bar: 7499, special_button: 7487 }
     axe_stances = [
@@ -105,8 +113,8 @@ module Combat
       longsword: melee('Longsword', **scimitar_tab, speed: 5, stances: scimitar_stances),
       claws: melee('Claws', interface: 7762, name_text: 7765, model: 7763, special_bar: 7800, special_button: 7788,
                    speed: 4, stances: [
-                     stance('Chop', 7768, :slash, 'accurate', 451), stance('Slash', 7771, :slash, 'aggressive', 451),
-                     stance('Lunge', 7770, :stab, 'controlled', 412), stance('Block', 7769, :slash, 'defensive', 451),
+                     stance('Chop', 7768, :slash, 'accurate', 390), stance('Slash', 7771, :slash, 'aggressive', 390),
+                     stance('Lunge', 7770, :stab, 'controlled', 412), stance('Block', 7769, :slash, 'defensive', 390),
                    ]),
       mace: melee('Mace', interface: 3796, name_text: 3799, model: 3797, special_bar: 7624, special_button: 7612,
                   speed: 5, stances: [
@@ -127,8 +135,8 @@ module Combat
                         ]),
       spear: melee('Spear', interface: 4679, name_text: 4682, model: 4680, special_bar: 7674, special_button: 7662,
                    speed: 5, stances: [
-                     stance('Lunge', 4685, :stab, 'controlled', 412), stance('Swipe', 4688, :slash, 'controlled', 451),
-                     stance('Pound', 4687, :crush, 'controlled', 401), stance('Block', 4686, :stab, 'defensive', 412),
+                     stance('Lunge', 4685, :stab, 'controlled', 2080), stance('Swipe', 4688, :slash, 'controlled', 2081),
+                     stance('Pound', 4687, :crush, 'controlled', 2082), stance('Block', 4686, :stab, 'defensive', 2080),
                    ]),
       halberd: melee('Halberd', interface: 8460, name_text: 8463, model: 8461, special_bar: 8493, special_button: 8481,
                      speed: 7, movement: POLEARM_MOVEMENT, stances: [
@@ -192,7 +200,7 @@ module Combat
                                                 movement: movement(2065, 1663, 1664)),
       rule(/\Averacs flail/, :mace, attack_animation: 2062, block_animation: 2063, movement: movement(1832, 1830, 1831)),
       rule(/\Atorags hammer/, :warhammer, speed: 5, attack_animation: 2068),
-      rule(/\Aguthans (warspear|spear)/, :spear, attack_animation: 2080, movement: POLEARM_MOVEMENT),
+      rule(/\Aguthans (warspear|spear)/, :spear, movement: POLEARM_MOVEMENT),
       rule(/\Aahrims staff/, :staff, speed: 6),
       rule(/\Akarils (crossbow|x-bow)/, :crossbow, speed: 4, attack_animation: 2075, movement: movement(2074, 2076, 2077)),
       rule(/2h sword\z/, :two_handed),

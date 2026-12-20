@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<plugin>
+  <id>cmd-interface</id>
+  <version>1</version>
+  <name>Interface Command</name>
+  <description>Adds ::interface, which opens an interface by id.</description>
+  <authors>
+    <author>Apollo contributors</author>
+  </authors>
+  <scripts>
+    <script>interface.rb</script>
+  </scripts>
+  <dependencies />
+</plugin>

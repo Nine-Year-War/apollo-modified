@@ -2,6 +2,7 @@ package org.apollo.game.model;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.Iterator;
 import java.util.Queue;
 
 /**
@@ -102,6 +103,27 @@ public final class WalkingQueue {
 		character.setDirections(first, second);
 		character.setPosition(position);
 		character.moved(second != Direction.NONE);
+	}
+
+	/**
+	 * Gets where the character will be after this tick's movement: one step
+	 * along the queue, or two if it may run, exactly as {@link #pulse()} will
+	 * move it unless the queue changes first. Movement comes after scheduled
+	 * tasks in a tick, so this lets a task act on where the character is
+	 * about to be (combat attacks on the tick the attacker arrives).
+	 * @return The position.
+	 */
+	public Position getNextPosition() {
+		Point first = points.peekFirst();
+		if (first == null) {
+			return character.getPosition();
+		}
+		if (points.size() > 1 && character.mayRun(runningQueue)) {
+			Iterator<Point> it = points.iterator();
+			it.next();
+			return it.next().position;
+		}
+		return first.position;
 	}
 
 	/**

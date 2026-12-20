@@ -30,6 +30,31 @@ documentation against the code.
   energy came back every 51 ticks. Skilling actions such as mining are a
   tick faster too, as their delays always intended.
 
+### Combat
+
+- **Players attack on the tick they arrive.** Movement comes after the fight
+  in a tick, so the reach was checked before the attacker's step and the
+  first attack after an approach came a tick late (on top of the every
+  other tick of the scheduler bug above). The fight now checks reach from
+  where the step will land, as RuneScape does, and a target whose PID comes
+  first is seen where it has stepped. The weapon's delay was never the
+  cause: it only counts after an attack.
+- **Spears use the spear animations**: 2080 lunge, 2081 swipe and 2082 pound
+  (the cache's set for Guthan's warspear, which now uses one per stance
+  too), instead of a sword's slash and a mace's pound.
+- **Slashes use animation 390 instead of 451**: the same frames, but masked,
+  so the legs keep walking. The client holds a player still for a full-body
+  animation, which showed on attacks made on arrival. Every melee attack and
+  block animation is now masked.
+- `Player#send` queues events until the player has a session, instead of
+  throwing for a player in the world without one.
+
+### Commands
+
+- **`::interface [id]`** opens an interface by id in the main window, for any
+  player (plugin `cmd-interface`). The client does not check the id: one
+  that is not an interface disconnects the player who typed it.
+
 ### Performance
 
 - **Equipment bonuses are worked out when the equipment changes**, not on

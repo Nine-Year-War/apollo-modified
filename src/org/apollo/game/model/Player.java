@@ -88,7 +88,8 @@ public final class Player extends Character {
 	}
 
 	/**
-	 * A temporary queue of events sent during the login process.
+	 * Events sent before the player is in the world with a session (whilst
+	 * logging in), sent on once it is.
 	 */
 	private final Queue<Event> queuedEvents = new ArrayDeque<Event>();
 
@@ -351,7 +352,7 @@ public final class Player extends Character {
 
 	@Override
 	public void send(Event event) {
-		if (isActive()) {
+		if (isActive() && session != null) {
 			if (!queuedEvents.isEmpty()) {
 				for (Event queuedEvent : queuedEvents) {
 					session.dispatchEvent(queuedEvent);
