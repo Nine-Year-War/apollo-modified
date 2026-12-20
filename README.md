@@ -7,6 +7,7 @@ A modified version of [Apollo](https://github.com/apollo-rsps/apollo), the modul
 - **Melee combat between players:** an Attack option, chasing, accuracy and damage rolls, hit splats, XP, auto retaliate, Wilderness and single-way rules, a logout lock, and death and respawn.
 - **Combat interfaces:** the combat tab follows the wielded weapon, with working attack style buttons, the special attack bar and the auto retaliate button. The equipment tab shows real bonuses.
 - **Special attacks:** dragon dagger, longsword, mace, scimitar, halberd, spear and battleaxe, abyssal whip, granite maul and Excalibur.
+- **The map from the cache:** terrain, every object and its collision are loaded as the client builds its scene. Walking is checked against it, combat chases with the client's own pathfinding, and melee does not reach through walls.
 - **Running:** the run button, ctrl-click running and run energy, which weight drains and Agility restores. Weapons change how players stand, walk and run.
 - **Real item data:** bonuses for 914 items and weights for 4,139, real weapon speeds and animations, and stats that recover over time.
 - **Saved settings:** attack style, auto retaliate, special and run energy and the run button are kept between logins. Older saves still load.
@@ -18,7 +19,7 @@ A modified version of [Apollo](https://github.com/apollo-rsps/apollo), the modul
 ## Combat system progress
 
 ```
-[███████████░░░░░░░░░] 55%
+[█████████████░░░░░░░] 65%
 ```
 
-Melee is in place (1.0.4). Next: ranged and magic (1.0.5).
+Melee is complete, and the map and collision that ranged and magic need are loaded from the cache (1.0.4U). Next: ranged and magic (1.0.5).

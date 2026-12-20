@@ -30,6 +30,35 @@ documentation against the code.
   energy came back every 51 ticks. Skilling actions such as mining are a
   tick faster too, as their delays always intended.
 
+### Map and collision
+
+- **The map is loaded from the cache** as the client builds its scene: the
+  map index, every map square's terrain (heights, overlays, underlays and
+  tile settings) and objects, and the object definitions, decoded as the
+  client decodes them (an unknown object definition code is an error, not
+  skipped). The 377 cache's 660 map squares and 1,376,518 objects load in
+  about half a second at start-up and keep about 27 MB.
+- **Collision is the client's**: walls, solid objects and roofs, blocked
+  tiles and interactive ground decoration are flagged with the client's
+  flags and rules, including bridges (what the cache puts over a bridge
+  belongs to the plane below), and steps are allowed exactly when the
+  client's pathfinder would take them. Tiles with no map data are blocked.
+  See `org.apollo.game.model.region`.
+- **Walking is checked.** Every step a client sends (and every step the
+  server adds) is checked; a path stops at the first step the client's own
+  pathfinder would never take, so a forged or stale path cannot walk
+  through walls.
+- **The client's pathfinder, on the server** (`PathFinder`): the same
+  search in the same order, so a path found on the server is the path the
+  client walks. Each search costs only the tiles it explores.
+- **Combat uses it.** Fighters chase along the path the client walks to a
+  player (searched again only when the target moves), melee does not reach
+  through walls, a fighter on the target's tile steps off it, an unreachable
+  target gets "I can't reach that!", and Shove cannot push into walls.
+- Graham's stubs are filled in: `Region` (8 by 8 tiles, with collision flags
+  per plane and objects packed one `int` each), `RegionRepository`,
+  `StaticObject` and `StaticObjectDefinition`.
+
 ### Combat
 
 - **Players attack on the tick they arrive.** Movement comes after the fight

@@ -53,9 +53,11 @@ tasks, then sends every client its updates:
    `on :player_option` hook calls `Combat.start`, which checks `Rules` and
    starts a `CombatAction`. Combat tab buttons arrive here too.
 2. Each tick the `CombatAction` checks the fight can go on, then asks the
-   combat style (`Melee`) whether the target is in reach. If so, it attacks
-   when the weapon's timer allows. If not, it approaches, and attacks on the
-   same tick if that step brings it into reach: movement comes after tasks
+   combat style (`Melee`) whether the target is in reach (next to it, with
+   no wall between). If so, it attacks when the weapon's timer allows. If
+   not, it approaches along the path the client would walk to the target
+   (`PathFinder`, searched again only when the target moves), and attacks on
+   the same tick if that step brings it into reach: movement comes after tasks
    in a tick, so the reach is checked from where the step will land
    (`WalkingQueue#getNextPosition`), as RuneScape attacks on arrival. The
    weapon's timer only counts after an attack, never before the first.
@@ -174,7 +176,9 @@ Everything else is internal and may change between versions.
 
 Java: `Character#damage`, `#dead?`, `#interact_with`, `#reset_interaction`,
 `#force_chat`, `#play_graphic`, `#get_attribute`/`#set_attribute`, `#action`;
-`Player#run_energy`, `#movement_animations=`; `World#tick`;
+`Player#run_energy`, `#movement_animations=`; `World#tick`,
+`#collision_map` (`reached_object`, `traversable`), `#path_finder`
+(`find_object`);
 `SavedAttributes`; `InventoryAdapter`; the events
 `SetPlayerActionEvent`, `SwitchTabInterfaceEvent`, `SetInterfaceTextEvent`,
 `SetInterfaceItemModelEvent`, `SetInterfaceHiddenEvent` and `ConfigEvent`.
@@ -201,8 +205,8 @@ has stepped. Run the tests with `./mvnw test`.
 
 ## Limits
 
-- No NPCs, ground items (so no drops on death) or collision (chasing walks in
-  a straight line, and Shove can push into walls).
+- No NPCs or ground items (so no drops on death). Doors stay as the cache
+  has them (closed doors block), until objects can be interacted with.
 - No prayers yet.
 - Ranged weapons show their tab but cannot attack until 1.0.5. Staffs fight
   in melee; autocasting comes with magic.

@@ -31,6 +31,18 @@ public final class CompressionUtil {
 	}
 
 	/**
+	 * Ungzips the compressed array, whatever its uncompressed size.
+	 * @param compressed The compressed array.
+	 * @return The uncompressed array.
+	 * @throws IOException If an I/O error occurs.
+	 */
+	public static byte[] ungzip(byte[] compressed) throws IOException {
+		try (GZIPInputStream is = new GZIPInputStream(new ByteArrayInputStream(compressed))) {
+			return is.readAllBytes();
+		}
+	}
+
+	/**
 	 * Unbzip2s the compressed array and places the result into the uncompressed array.
 	 * @param compressed The compressed array.
 	 * @param uncompressed The uncompressed array.

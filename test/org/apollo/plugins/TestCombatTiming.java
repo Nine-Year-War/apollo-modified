@@ -61,6 +61,7 @@ public class TestCombatTiming {
 	 */
 	@AfterEach
 	public void removePlayers() {
+		World.getWorld().getRegionRepository().clear();
 		attacker.stopAction();
 		target.stopAction();
 		World.getWorld().getPidOrder().remove(attacker);
@@ -165,6 +166,24 @@ public class TestCombatTiming {
 		assertEquals(clicked, lastAttack(), "attacked the target where it stepped");
 		assertEquals(3222, attacker.getPosition().getX(), "without moving");
 		assertEquals(3223, target.getPosition().getX());
+	}
+
+	/**
+	 * Tests that melee does not reach through a wall: the attacker walks round
+	 * to an open side of the target (south: the client's search tries south
+	 * before north) and attacks on the tick it gets there.
+	 */
+	@Test
+	public void testNoAttackThroughWall() {
+		World.getWorld().getRegionRepository().createSquare(50, 50);
+		World.getWorld().getCollisionMap().addWall(3223, 3222, 0, 0, 0, false); // the target's west side
+		long clicked = tick(true);
+		assertEquals(-1, lastAttack(), "not through the wall");
+		assertEquals(new Position(3222, 3221), attacker.getPosition(), "south, round the wall");
+		long arrived = tick(false);
+		assertEquals(new Position(3223, 3221), attacker.getPosition(), "on the target's south side");
+		assertEquals(clicked + 1, arrived);
+		assertEquals(arrived, lastAttack(), "attacked on arrival");
 	}
 
 }

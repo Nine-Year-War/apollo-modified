@@ -15,6 +15,8 @@ module Combat
     LAST_COMBAT_TICK = 'combat.last_combat_tick' # last hit given or taken (logout lock)
     ATTACK_ANIM_TICK = 'combat.attack_anim_tick' # the tick of the last attack animation
     STUNNED_UNTIL    = 'combat.stunned_until'    # the tick a stun wears off
+    CHASE            = 'combat.chase'            # where the target was when the chase path was found
+    CHASE_FAILED     = 'combat.chase_failed'     # true if no path reached it
     DYING            = 'combat.dying'            # true from the killing blow to the respawn
     SPECIAL_ACTIVE   = 'combat.special_active'   # true whilst the special attack is switched on
 
@@ -27,7 +29,7 @@ module Combat
 
     # The state of the current fight, cleared when a character respawns.
     FIGHT = [NEXT_ATTACK_TICK, LAST_HIT_TICK, LAST_ATTACKER, LAST_COMBAT_TICK, ATTACK_ANIM_TICK,
-             STUNNED_UNTIL, DYING, SPECIAL_ACTIVE].freeze
+             STUNNED_UNTIL, DYING, SPECIAL_ACTIVE, CHASE, CHASE_FAILED].freeze
 
     SAVED.each { |key| SavedAttributes.register(key) }
 

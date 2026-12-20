@@ -41,6 +41,7 @@ module Combat
       super(1, true, attacker)
       @target = target
       @engaged = false
+      State.set(attacker, State::CHASE, nil) # a new fight searches afresh
     end
 
     def execute
@@ -204,7 +205,8 @@ module Combat
   end
 
   # Pushes a victim one tile directly away from the attacker and stuns it.
-  # There is no collision data yet, so it can be pushed into walls.
+  # The step is checked against the map like any other, so a wall or an
+  # object behind the victim stops the push (the stun still happens).
   def shove(attacker, victim)
     from, to = attacker.position, victim.position
     queue = victim.walking_queue

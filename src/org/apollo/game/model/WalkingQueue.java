@@ -72,6 +72,12 @@ public final class WalkingQueue {
 	private boolean runningQueue;
 
 	/**
+	 * Whether the path being added hit a step the collision map does not
+	 * allow: the rest of the path is dropped.
+	 */
+	private boolean blocked;
+
+	/**
 	 * Creates a walking queue for the specified character.
 	 * @param character The character.
 	 */
@@ -150,6 +156,7 @@ public final class WalkingQueue {
 		if (Direction.isConnectable(deltaX, deltaY)) {
 			points.clear();
 			oldPoints.clear();
+			blocked = false;
 
 			addStep(clientConnectionPosition);
 			return true;
@@ -169,6 +176,7 @@ public final class WalkingQueue {
 			if (Direction.isConnectable(deltaX, deltaY)) {
 				points.clear();
 				oldPoints.clear();
+				blocked = false;
 
 				for (Position travelBackPosition : travelBackQueue) {
 					addStep(travelBackPosition);
@@ -184,7 +192,10 @@ public final class WalkingQueue {
 	}
 
 	/**
-	 * Adds a step to the queue.
+	 * Adds a step to the queue, walking in a straight (or diagonal) line to
+	 * it from the last step. Each step is checked against the collision map:
+	 * the first one that cannot be taken ends the path, and later steps are
+	 * ignored until the queue is cleared or a new path starts.
 	 * @param step The step to add.
 	 */
 	public void addStep(Position step) {
@@ -221,7 +232,7 @@ public final class WalkingQueue {
 	 * @param y The y coordinate of this step.
 	 */
 	private void addStep(int x, int y) {
-		if (points.size() >= MAXIMUM_SIZE) {
+		if (points.size() >= MAXIMUM_SIZE || blocked) {
 			return;
 		}
 
@@ -233,6 +244,12 @@ public final class WalkingQueue {
 		Direction direction = Direction.fromDeltas(deltaX, deltaY);
 
 		if (direction != Direction.NONE) {
+			// a step the client's own pathfinder would never take (a forged or
+			// out of date path) ends the path there
+			if (!World.getWorld().getCollisionMap().traversable(last.position, direction)) {
+				blocked = true;
+				return;
+			}
 			Point p = new Point(new Position(x, y, last.position.getHeight()), direction);
 			points.add(p);
 			oldPoints.add(p);
@@ -257,6 +274,7 @@ public final class WalkingQueue {
 	public void clear() {
 		points.clear();
 		oldPoints.clear();
+		blocked = false;
 	}
 
 	/**

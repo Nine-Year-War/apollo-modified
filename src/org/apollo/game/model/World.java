@@ -19,10 +19,16 @@ import java.util.logging.Logger;
 import org.apollo.Service;
 import org.apollo.fs.IndexedFileSystem;
 import org.apollo.fs.parser.ItemDefinitionParser;
+import org.apollo.fs.parser.StaticObjectDefinitionParser;
 import org.apollo.game.command.CommandDispatcher;
 import org.apollo.game.model.def.EquipmentDefinition;
 import org.apollo.game.model.def.ItemDefinition;
 import org.apollo.game.model.def.ItemWeights;
+import org.apollo.game.model.def.StaticObjectDefinition;
+import org.apollo.game.model.region.CollisionMap;
+import org.apollo.game.model.region.MapLoader;
+import org.apollo.game.model.region.PathFinder;
+import org.apollo.game.model.region.RegionRepository;
 import org.apollo.game.scheduling.ScheduledTask;
 import org.apollo.game.scheduling.Scheduler;
 import org.apollo.io.EquipmentDefinitionParser;
@@ -100,6 +106,21 @@ public final class World {
 	private final CharacterRepository<Player> playerRepository = new CharacterRepository<Player>(WorldConstants.MAXIMUM_PLAYERS);
 
 	/**
+	 * The map's regions: collision flags and objects.
+	 */
+	private final RegionRepository regionRepository = new RegionRepository();
+
+	/**
+	 * The map's collision flags.
+	 */
+	private final CollisionMap collisionMap = new CollisionMap(regionRepository);
+
+	/**
+	 * The path finder, for the game thread.
+	 */
+	private final PathFinder pathFinder = new PathFinder(collisionMap);
+
+	/**
 	 * The order players are processed in each tick, and its PID swaps.
 	 */
 	private final PidOrder pidOrder = new PidOrder(new Random());
@@ -156,6 +177,17 @@ public final class World {
 			EquipmentDefinition.init(equipDefs);
 		}
 		logger.info("Done (loaded " + nonNull + " equipment definitions).");
+
+		logger.info("Loading object definitions...");
+		StaticObjectDefinition[] objectDefs = new StaticObjectDefinitionParser(fs).parse();
+		StaticObjectDefinition.init(objectDefs);
+		logger.info("Done (loaded " + objectDefs.length + " object definitions).");
+
+		logger.info("Loading the map...");
+		long start = System.nanoTime();
+		MapLoader.Summary map = new MapLoader(fs, regionRepository, collisionMap).load();
+		logger.info("Done (loaded " + map.squares() + " map squares and " + map.objects() + " objects, "
+				+ map.flaggedObjects() + " of them blocking, in " + (System.nanoTime() - start) / 1_000_000 + " ms).");
 
 		File weightFile = new File("data/item-weights.txt");
 		if (weightFile.exists()) {
@@ -258,6 +290,30 @@ public final class World {
 
 		scheduler.pulse();
 		pidOrder.pulse(tick);
+	}
+
+	/**
+	 * Gets the map's regions.
+	 * @return The region repository.
+	 */
+	public RegionRepository getRegionRepository() {
+		return regionRepository;
+	}
+
+	/**
+	 * Gets the map's collision flags.
+	 * @return The collision map.
+	 */
+	public CollisionMap getCollisionMap() {
+		return collisionMap;
+	}
+
+	/**
+	 * Gets the path finder. It is not thread-safe: use it on the game thread.
+	 * @return The path finder.
+	 */
+	public PathFinder getPathFinder() {
+		return pathFinder;
 	}
 
 	/**
