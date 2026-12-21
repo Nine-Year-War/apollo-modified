@@ -83,8 +83,11 @@ module Prayer
   end
 end
 
-on :event, :first_object_action do |ctx, player, event|
-  next unless Prayer::Altars.altar?(event.id)
+# Registered on ObjectActionEvent, not FirstObjectActionEvent, so as not to
+# hide the ObjectActionEvent chain other plugins use (bank booths, rocks):
+# events go to the chain of their most specific class that has one.
+on :event, :object_action do |ctx, player, event|
+  next unless event.option == 1 and Prayer::Altars.altar?(event.id)
 
   object = Prayer::Altars.find(event.id, event.position)
   player.start_action Prayer::AltarAction.new(player, object) if object

@@ -96,6 +96,21 @@ maintenance sweep of the combat systems for what could break under load.
 - **Redemption needs a hit that deals damage**, not a 0 landing on a player
   who was already low.
 
+### Fixes
+
+- **Withdraw-1 and Deposit-1 work again**, as do bank booths and rocks. The
+  prayer plugin handled the first item and object options as their own
+  events, and an event goes only to the chain of its most specific class
+  that has one, so those clicks never reached the bank. Plugins now handle
+  `:item_action` and `:object_action` and check the option;
+  `TestPluginEvents` keeps it so.
+- **Retribution, Smite and Redemption show their head icons.** The client
+  drew a player's head icon bits from the table hint arrows and the
+  multi-combat icon share, which does not hold those three (on spare bits,
+  Smite showed the crossed swords and Redemption the hint arrow). The client
+  now gives players their own table with them on bits 6, 1 and 2, and the
+  server sends those bits.
+
 ## apollo-mod 1.0.4U — unfinished
 
 Maintenance ahead of 1.0.4F: PID swaps, a scheduler timing fix, and work

@@ -45,9 +45,11 @@ player's drain is guarded, so one that fails is logged and the rest go on
   combat formulas use (5%, 10%, 15%).
 - **Protection**: against another player, a protection prayer lets 60% of a
   hit of its combat style through. It counts when the attack is made.
-- **Head icons**: the protection prayers show theirs over the player's head
-  (`Player#setPrayerIcon`). The client has no icons for Retribution, Smite
-  and Redemption.
+- **Head icons**: every overhead prayer shows its icon over the player's
+  head (`Player#setPrayerIcon`): the protection prayers on the 317 head icon
+  bits 3 to 5, Retribution, Smite and Redemption on bits 6, 1 and 2, which
+  the client's player icon table holds (a skull, bit 0, can show with
+  any).
 - **Smite** drains a quarter of the damage its player deals from the
   victim's points.
 - **Redemption**, when a hit (not a 0) leaves its player alive under a tenth

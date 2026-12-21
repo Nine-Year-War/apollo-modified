@@ -316,13 +316,19 @@ public final class PlayerSynchronizationEventEncoder extends EventEncoder<Player
 
 	/**
 	 * The head icon bit of each prayer icon (see
-	 * {@link org.apollo.game.model.Player#getPrayerIcon()}). The 317 client
-	 * reads the byte as a set of bits and draws its head icon slot n for bit
-	 * n; slots 3, 4 and 5 are protect from melee, missiles and magic (the
-	 * client builds them from the 377 cache's prayer icons). It has no slots
-	 * for Retribution, Smite and Redemption, so they show nothing.
+	 * {@link org.apollo.game.model.Player#getPrayerIcon()}), by icon: protect
+	 * from melee, missiles and magic, Retribution, Smite, Redemption.
+	 * <p>
+	 * The 317 client reads the byte as a set of bits and draws a player's
+	 * head icon slot n for each bit n, from its player table: 0 skull, 1
+	 * Smite, 2 Redemption, 3 to 5 the protection prayers, 6 Retribution, 7
+	 * the hollow hint arrow. Slots 3 to 5 are the 317 ones; 1, 2 and 6 hold
+	 * the crossed swords, the filled arrow and nothing in the table hints and
+	 * the multi-combat icon use, so the client gives players their own table
+	 * with the three prayers there (HeadIcons.loadPlayerSlots in the client).
+	 * A skull (bit 0) and any prayer can show together.
 	 */
-	private static final int[] PRAYER_ICON_BITS = { 1 << 3, 1 << 4, 1 << 5 };
+	private static final int[] PRAYER_ICON_BITS = { 1 << 3, 1 << 4, 1 << 5, 1 << 6, 1 << 1, 1 << 2 };
 
 	/**
 	 * Gets the head icons byte of an appearance block.

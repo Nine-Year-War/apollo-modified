@@ -63,6 +63,12 @@ module Prayer
   end
 end
 
-on :event, :first_item_action do |ctx, player, event|
-  Prayer::Bones.bury(player, event.slot, event.id) if event.interface_id == Prayer::Bones::INVENTORY
+# Registered on ItemActionEvent, not FirstItemActionEvent: events go to the
+# chain of their most specific class that has one, so a FirstItemActionEvent
+# chain would hide the ItemActionEvent chain the bank's Withdraw and Deposit
+# options use.
+on :event, :item_action do |ctx, player, event|
+  if event.option == 1 and event.interface_id == Prayer::Bones::INVENTORY
+    Prayer::Bones.bury(player, event.slot, event.id)
+  end
 end

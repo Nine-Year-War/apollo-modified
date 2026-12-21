@@ -76,9 +76,9 @@ public class TestProjectileEncoder {
 	}
 
 	/**
-	 * Tests the head icon bits: the client draws its head icon slot n for bit
-	 * n, slots 3 to 5 being protect from melee, missiles and magic; it has no
-	 * slots for the other prayer icons (see the client's HeadIcons).
+	 * Tests the head icon bits: the client draws a player's head icon slot n
+	 * for bit n: 3 to 5 for the protection prayers, 6, 1 and 2 for
+	 * Retribution, Smite and Redemption (the client's player table).
 	 */
 	@Test
 	public void testHeadIcons() {
@@ -86,8 +86,11 @@ public class TestProjectileEncoder {
 		assertEquals(8, PlayerSynchronizationEventEncoder.headIcons(0));
 		assertEquals(16, PlayerSynchronizationEventEncoder.headIcons(1));
 		assertEquals(32, PlayerSynchronizationEventEncoder.headIcons(2));
-		assertEquals(0, PlayerSynchronizationEventEncoder.headIcons(3), "no slot for Retribution");
-		assertEquals(0, PlayerSynchronizationEventEncoder.headIcons(5), "nor Redemption");
+		// the client's player table holds these on the bits players never use
+		assertEquals(64, PlayerSynchronizationEventEncoder.headIcons(3), "Retribution");
+		assertEquals(2, PlayerSynchronizationEventEncoder.headIcons(4), "Smite");
+		assertEquals(4, PlayerSynchronizationEventEncoder.headIcons(5), "Redemption");
+		assertEquals(0, PlayerSynchronizationEventEncoder.headIcons(6));
 	}
 
 }
