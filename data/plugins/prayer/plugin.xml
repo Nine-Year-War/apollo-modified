@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<plugin>
+  <id>prayer</id>
+  <version>1</version>
+  <name>Prayer</name>
+  <description>The Prayer skill: the prayer book (switching prayers on and off, their drain, level boosts, protection and head icons), burying bones and praying at altars. See README.md in this folder.</description>
+  <authors>
+    <author>Apollo contributors</author>
+  </authors>
+  <scripts>
+    <script>prayers.rb</script>
+    <script>prayer.rb</script>
+    <script>bones.rb</script>
+    <script>altars.rb</script>
+  </scripts>
+  <dependencies />
+</plugin>

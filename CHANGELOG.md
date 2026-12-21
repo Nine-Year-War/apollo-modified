@@ -2,6 +2,100 @@
 
 Versions are suffixed S (started), U (unfinished) or F (finished).
 
+## apollo-mod 1.0.5S — started
+
+Ranged combat and the Prayer skill, chasing as the game does it, and a
+maintenance sweep of the combat systems for what could break under load.
+
+### Ranged combat
+
+- **Bows, crossbows and thrown weapons fight.** Shortbows and longbows of
+  every wood, the crystal bow, ogre bows, Seercull, crossbows, Karil's
+  crossbow, darts, knives, thrownaxes, javelins and the Toktz-xil-ul, each
+  with its speed, range and animation.
+- **Ammo**: a bow fires arrows up to its wood's tier (bronze and iron from a
+  plain bow up to rune from yew and magic), crossbows fire bolts, Karil's
+  bolt racks, ogre bows ogre arrows, the crystal bow its own. Each shot uses
+  one up; thrown weapons throw themselves. "There is no ammo left in your
+  quiver." and "You can't use that ammo with your bow." as in the game.
+- **Reach is range and line of sight**: within the weapon's range (2 more on
+  longrange, 10 at most) with nothing that blocks projectiles between, as
+  the game traces it (`CollisionMap#hasLineOfSight`). Fences stop walking but
+  not arrows; walls stop both.
+- **Projectiles**: the draw graphic, then the arrow, bolt or thrown weapon
+  flying to the target and following it (a new zone packet, encoded from the
+  client's reader). Graphics are matched to each metal by their colours in
+  the cache.
+- **Hits land when the projectile does**, on the first tick after it
+  arrives: 2 ticks for an arrow up to 3 tiles away, 3 up to 9, 4 beyond.
+  Damage and protection are settled when the shot is fired. Hits in flight
+  wait in one queue that one task lands each tick, before anyone acts.
+- **Accuracy and max hit** use the Ranged level, the ranged attack bonus and
+  the ammo's ranged strength. Accurate (+3 Ranged), rapid (a tick faster)
+  and longrange (+3 Defence, +2 range) work as in the game; ranged Accurate
+  is now its own attack style, so it trains Ranged, not Attack.
+- **Specials**: the magic shortbow's Snapshot (two arrows), the magic
+  longbow's Powershot (always hits) and the Seercull's Soulshot (lowers the
+  target's Magic by the damage dealt).
+
+### Chasing
+
+- **Chasing works as in the game, getting stuck included.** Clicking Attack
+  walks the client's path to the target, round anything in the way. Once the
+  target moves, the attacker follows it straight, a step at a time, and an
+  obstacle between them stops it, until the target comes back into the open
+  or the player clicks Attack again, which searches afresh. A target that
+  cannot be reached at all ends the fight with "I can't reach that!".
+
+### Prayer
+
+- **A new `prayer` plugin** for the Prayer skill, which combat depends on.
+- **All 18 prayers** of the prayer tab: switching on and off (with the level
+  needed and the points), groups that replace each other, and the game's
+  drain (60 plus 2 per point of prayer bonus).
+- **What they do**: the Attack, Strength and Defence prayers raise the
+  levels the combat formulas use; the protection prayers cut another
+  player's hits by 40% and show their head icons; Rapid Restore and Rapid
+  Heal double recovery; Smite drains a quarter of the damage dealt from the
+  victim's prayer; Redemption heals a quarter of the Prayer level when a hit
+  leaves its player under a tenth of their Hitpoints; Retribution hits a
+  killer standing next to its player. Every prayer goes out on death.
+- **Burying bones** for experience, and **praying at any altar** ("Pray-at")
+  to refill Prayer points.
+- **Head icons**: `Player#setPrayerIcon`, encoded as the client's head icon
+  bits.
+
+### Client ids
+
+- Every animation and graphic the combat and prayer plugins send is checked
+  against the cache the client runs (`TestClientIds`): the client looks them
+  up by id without checking, so an unknown one breaks it.
+
+### Under load and robustness
+
+- **An arrow fired or a dart thrown sends no appearance update**: the
+  appearance only changes when the item in a slot does, not its amount, so a
+  shot no longer sends the shooter's whole appearance to everyone around.
+  The combat tab and equipment bonuses likewise ignore amount-only changes.
+- **Prayers cost a lookup**: the drain, boosts and protection of each set of
+  prayers are worked out once. With 2000 players praying, the drain takes
+  about 3 ms a tick; 2000 ranged attacks in one tick about 25 ms.
+- **One failure no longer stops a whole system.** Hits in flight, the prayer
+  drain and recovery each run as one task for every player, and the
+  scheduler stops a task that raises for good: one bad hit would have
+  stopped every hit in flight on the server. Each player's part is now
+  guarded and a failure is logged (`Combat.safely`).
+- **A search that finds no way is remembered** for 3 ticks: it explores
+  everything in reach (about 0.1 ms), so a client clicking Attack on an
+  unreachable target every tick now costs one search, not one a tick.
+- **Hits in flight at a character are forgotten when it respawns**, so a hit
+  from before its death cannot land on its new life (today's flights are
+  shorter than dying, but nothing made sure of it).
+- **A character already dying is not killed again** (two blows landing
+  together, or Retribution answering Retribution).
+- **Redemption needs a hit that deals damage**, not a 0 landing on a player
+  who was already low.
+
 ## apollo-mod 1.0.4U — unfinished
 
 Maintenance ahead of 1.0.4F: PID swaps, a scheduler timing fix, and work
@@ -295,4 +389,5 @@ plugin ahead of 1.0.4 and 1.0.5.
 
 - **1.0.4:** complete melee: combat-tab interfaces, special attacks, correct
   equipment bonuses.
-- **1.0.5:** ranged combat and all magic spells.
+- **1.0.5S:** ranged combat and prayer (done).
+- **1.0.5F:** magic combat, skulling, and ground items with drop on death.

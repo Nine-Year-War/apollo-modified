@@ -19,6 +19,11 @@
 # (WalkingQueue#getNextPosition). Players take their turns in PID order, so a
 # target with a lower PID has already moved this tick: the attacker sees
 # where it is going (Combat.position_seen).
+#
+# A melee hit lands at once. A ranged one lands when its projectile does, a
+# tick or more later (hits.rb); its damage, and the target's protection
+# prayer, are settled when it is fired. Either way the fight counts as
+# started from the attack, for single-way combat and the logout lock.
 
 require 'java'
 java_import 'org.apollo.game.action.Action'
@@ -61,15 +66,28 @@ module Combat
       end
 
       target_at = Combat.position_seen(@target, attacker)
-      if combat_style.in_reach?(attacker.position, target_at)
+      here = attacker.position
+      if combat_style.in_reach?(attacker, here, target_at)
         attacker.walking_queue.clear
-        Combat.attack(attacker, @target, combat_style) if Combat.ready_to_attack?(attacker)
+        attack(attacker, combat_style, here, target_at)
+      elsif combat_style.approach(attacker, target_at)
+        there = attacker.walking_queue.next_position
+        attack(attacker, combat_style, there, target_at) if combat_style.in_reach?(attacker, there, target_at)
       else
-        combat_style.approach(attacker, target_at)
-        if combat_style.in_reach?(attacker.walking_queue.next_position, target_at) and
-           Combat.ready_to_attack?(attacker)
-          Combat.attack(attacker, @target, combat_style)
-        end
+        stop
+      end
+    end
+
+    # Attacks from a tile, if the weapon is ready and the style can fire.
+    def attack(attacker, combat_style, from, target_at)
+      return unless Combat.ready_to_attack?(attacker)
+
+      refusal = combat_style.refusal(attacker)
+      if refusal
+        attacker.send_message refusal
+        stop
+      else
+        Combat.attack(attacker, @target, combat_style, from, target_at)
       end
     end
 
@@ -108,11 +126,15 @@ module Combat
 
   # Starts a fight, if the rules allow it.
   def start(attacker, victim)
+    combat_style = combat_style_for(attacker)
     refusal = Rules.refusal(attacker, victim) || Rules.single_combat_refusal(attacker, victim)
-    refusal ||= UNSUPPORTED_WEAPON if combat_style_for(attacker).nil?
+    refusal ||= combat_style ? combat_style.refusal(attacker) : UNSUPPORTED_WEAPON
     if refusal
       attacker.send_message refusal
     else
+      # clicking the target being fought again searches for a path afresh,
+      # as the client does: it is how a player gets round what stopped them
+      State.set(attacker, State::CHASE, nil)
       attacker.start_action CombatAction.new(attacker, victim)
     end
   end
@@ -124,12 +146,45 @@ module Combat
 
   # --- the fight -------------------------------------------------------------
 
-  # The combat style a character fights with, from its weapon, or nil if that
-  # style is not written yet (ranged and magic come in 1.0.5).
+  # The combat style a character fights with, from its weapon, or nil if it
+  # cannot fight with it yet (magic is still to come).
   def combat_style_for(character)
-    case Weapons.profile_for(character).weapon_class.combat_style
+    profile = Weapons.profile_for(character)
+    case profile.weapon_class.combat_style
     when :melee then Melee
+    when :ranged then Ranged if Ranged.supported?(profile)
     end
+  end
+
+  # A character's current level in a skill, with its prayers' boost.
+  def level(character, skill)
+    (character.skill_set.get_skill(skill).current_level * Prayer.multiplier(character, skill)).floor
+  end
+
+  # How well a victim defends against an attack of a type, with its stance.
+  def defence_roll(victim, attack_type)
+    Formulas.defence_roll(level(victim, Skill::DEFENCE), Weapons.stance_for(victim).style.defence_boost,
+                          Equipment.bonuses_for(victim).defence(attack_type))
+  end
+
+  # Rolls one hit's damage from the attack and defence rolls and the max hit,
+  # with a special's outcome if one is given: :roll, the usual accuracy and
+  # damage rolls (with its accuracy rolls); :always_hits, a damage roll
+  # whatever the accuracy; :all_or_nothing, the max hit or 0.
+  def roll_hit(attack_roll, defence_roll, max_hit, special = nil, random = Random)
+    case special&.outcome
+    when :all_or_nothing then Formulas.roll_all_or_nothing(ALL_OR_NOTHING_CHANCE, max_hit, random)
+    when :always_hits then random.rand(0..max_hit)
+    else
+      chance = Formulas.hit_chance(attack_roll, defence_roll, special ? special.accuracy_rolls : 1)
+      Formulas.roll_damage(chance, max_hit, random)
+    end
+  end
+
+  # The ticks between a character's attacks: its weapon's, less its style's
+  # speed bonus (rapid).
+  def attack_speed(character)
+    Weapons.profile_for(character).speed - Weapons.stance_for(character).style.speed_bonus
   end
 
   # Where a character stands as another sees it on its turn this tick.
@@ -158,17 +213,19 @@ module Combat
     refusal.nil?
   end
 
-  # Performs one attack with a combat style: a special attack if one is
-  # switched on and there is the energy for it, otherwise a normal one.
-  def attack(attacker, victim, combat_style)
+  # Performs one attack with a combat style, from a tile (where the attacker
+  # stands, or will after this tick's step) at a target on a tile: a special
+  # attack if one is switched on and there is the energy for it, otherwise a
+  # normal one. Its hits land now or later, as the style says.
+  def attack(attacker, victim, combat_style, from = attacker.position, to = victim.position)
     now = Combat.tick
     profile = Weapons.profile_for(attacker)
     stance = Weapons.stance_for(attacker)
     special = Specials.armed(attacker)
 
     State.set(attacker, State::ATTACK_ANIM_TICK, now)
-    State.set(attacker, State::NEXT_ATTACK_TICK, now + profile.speed)
-    State.set(attacker, State::LAST_COMBAT_TICK, now)
+    State.set(attacker, State::NEXT_ATTACK_TICK, now + attack_speed(attacker))
+    mark_hit(attacker, victim)
 
     if special
       Specials.spend(attacker, special)
@@ -178,13 +235,21 @@ module Combat
     end
 
     if special&.kind == :shove
-      mark_hit(attacker, victim)
       shove(attacker, victim)
     else
-      (special ? special.hits : 1).times do
-        break if dying?(victim)
+      shots = combat_style.shots(attacker, special ? special.hits : 1)
+      damages = Array.new(shots) do
+        Prayer.reduce_damage(victim, combat_style::NAME, combat_style.roll(attacker, victim, stance, special))
+      end
+      ticks = combat_style.launch(attacker, victim, from, to, special, shots)
+      if ticks.zero?
+        damages.each do |damage|
+          break if dying?(victim)
 
-        resolve_hit(attacker, victim, combat_style.roll(attacker, victim, stance, special), stance.style)
+          resolve_hit(attacker, victim, damage, stance.style, special)
+        end
+      else
+        Hits.queue(ticks, attacker, victim, damages, stance.style, special)
       end
     end
     special&.effect&.call(attacker, victim)
@@ -199,7 +264,7 @@ module Combat
     victim = action.target
     combat_style = combat_style_for(attacker)
     return unless combat_style and can_continue?(attacker, victim)
-    return unless combat_style.in_reach?(attacker.position, victim.position)
+    return unless combat_style.in_reach?(attacker, attacker.position, victim.position)
 
     attack(attacker, victim, combat_style)
   end
@@ -229,34 +294,46 @@ module Combat
     end
   end
 
-  # Records that one character hit another: for single-way combat, the
-  # logout lock and who gets the kill.
+  # Records that one character attacked or hit another: for single-way
+  # combat, the logout lock (of both) and who gets the kill.
   def mark_hit(attacker, victim)
     now = Combat.tick
+    State.set(attacker, State::LAST_COMBAT_TICK, now)
     State.set(victim, State::LAST_ATTACKER, attacker)
     State.set(victim, State::LAST_HIT_TICK, now)
     State.set(victim, State::LAST_COMBAT_TICK, now)
   end
 
-  # Lands a hit, whatever combat style dealt it: the damage, the victim's
-  # block animation, experience, and then death or retaliation.
-  def resolve_hit(attacker, victim, damage, style)
+  # Lands a hit, whatever combat style dealt it and however long it took:
+  # the damage, prayers that act on hits (Smite, Redemption), the special's
+  # effect on a hit, the victim's block animation, experience, and then
+  # death or retaliation. An attacker who has since logged out gains nothing
+  # and gets no retaliation, but the hit still counts.
+  def resolve_hit(attacker, victim, damage, style, special = nil)
     dealt = victim.damage(damage)
     mark_hit(attacker, victim)
+    Prayer.on_hit(attacker, victim, dealt)
+    special&.on_hit&.call(attacker, victim, dealt)
 
     # an attack animation this tick takes priority over blocking
     unless State.get(victim, State::ATTACK_ANIM_TICK) == Combat.tick
       victim.play_animation Animation.new(block_animation(victim))
     end
 
-    award_experience(attacker, style, dealt)
+    award_experience(attacker, style, dealt) if attacker.active?
 
     if victim.dead?
-      attacker.stop_action
+      attacker.stop_action if fighting?(attacker, victim)
       kill(victim, attacker)
-    else
+    elsif attacker.active? and not dying?(attacker)
       retaliate(victim, attacker)
     end
+  end
+
+  # Whether a character is fighting a particular target.
+  def fighting?(character, target)
+    action = character.action
+    action.is_a?(CombatAction) and action.target == target
   end
 
   # The animation a character blocks with: a shield's if it holds one,

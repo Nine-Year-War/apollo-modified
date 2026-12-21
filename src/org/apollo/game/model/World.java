@@ -21,6 +21,7 @@ import org.apollo.fs.IndexedFileSystem;
 import org.apollo.fs.parser.ItemDefinitionParser;
 import org.apollo.fs.parser.StaticObjectDefinitionParser;
 import org.apollo.game.command.CommandDispatcher;
+import org.apollo.game.event.impl.ProjectileEvent;
 import org.apollo.game.model.def.EquipmentDefinition;
 import org.apollo.game.model.def.ItemDefinition;
 import org.apollo.game.model.def.ItemWeights;
@@ -322,6 +323,53 @@ public final class World {
 	 */
 	public PidOrder getPidOrder() {
 		return pidOrder;
+	}
+
+	/**
+	 * Shows a projectile to every player who can see the character firing it:
+	 * the character itself, if a player, and the players it sees. A player
+	 * whose loaded map does not hold both ends is skipped (the client could
+	 * not place it). Call it on the game thread, outside synchronization.
+	 * @param source The character firing it.
+	 * @param projectile The projectile.
+	 */
+	public void sendProjectile(Character source, Projectile projectile) {
+		if (source instanceof Player player) {
+			sendProjectile(player, projectile);
+		}
+		for (Player viewer : source.getLocalPlayerList()) {
+			sendProjectile(viewer, projectile);
+		}
+	}
+
+	/**
+	 * Sends a projectile to one player, if their loaded map holds both ends.
+	 * @param viewer The player.
+	 * @param projectile The projectile.
+	 */
+	private static void sendProjectile(Player viewer, Projectile projectile) {
+		if (!viewer.hasLastKnownRegion()) {
+			return;
+		}
+		Position region = viewer.getLastKnownRegion();
+		Position source = projectile.source();
+		Position destination = projectile.destination();
+		if (source.getHeight() == viewer.getPosition().getHeight() && inLoadedMap(source, region)
+				&& inLoadedMap(destination, region)) {
+			viewer.send(new ProjectileEvent(region, projectile));
+		}
+	}
+
+	/**
+	 * Gets whether a tile is inside the 104 by 104 map a player has loaded.
+	 * @param position The tile.
+	 * @param region The region the player last loaded.
+	 * @return {@code true} if it is.
+	 */
+	private static boolean inLoadedMap(Position position, Position region) {
+		int x = position.getLocalX(region);
+		int y = position.getLocalY(region);
+		return x >= 0 && y >= 0 && x < PathFinder.SIZE && y < PathFinder.SIZE;
 	}
 
 	/**

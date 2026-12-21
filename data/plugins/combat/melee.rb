@@ -1,112 +1,84 @@
 # The melee combat style: fighting from a tile next to the target.
 #
-# A combat style answers three questions for the CombatAction (combat.rb):
+# A combat style is a module the CombatAction (combat.rb) asks:
 #
-#   in_reach?(from, to)                        -> can an attack land from here?
-#   approach(attacker, target_position)        -> move closer for a tick
-#   roll(attacker, victim, stance, special)    -> the damage of one hit
+#   NAME                                          -> :melee, :ranged (what
+#                                                    protection prayers see)
+#   in_reach?(attacker, from, to)                 -> can an attack land from
+#                                                    here?
+#   approach(attacker, target_position)           -> move closer for a tick;
+#                                                    false if it never can
+#   refusal(attacker)                             -> why it cannot attack at
+#                                                    all (no ammo), or nil
+#   shots(attacker, wanted)                       -> how many hits it can
+#                                                    make (ammo permitting)
+#   roll(attacker, victim, stance, special)       -> the damage of one hit
+#   max_hit(character)                            -> its normal max hit
+#   launch(attacker, victim, from, to, special, shots)
+#                                                 -> fire them (ammo,
+#                                                    graphics, projectiles);
+#                                                    returns the ticks until
+#                                                    they land, 0 for now
 #
-# Ranged and magic (1.0.5) are further modules answering the same.
+# Ranged (ranged.rb) is the other; magic will be a third.
 #
-# Reach and paths use the map's collision (org.apollo.game.model.region), so
-# a melee attack needs no wall between the two tiles, and chasing walks the
-# path the client itself would walk to the target.
+# Reach uses the map's collision (org.apollo.game.model.region): a melee
+# attack needs no wall between the two tiles. Chasing is chase.rb's.
 
 require 'java'
-java_import 'org.apollo.game.model.Direction'
-java_import 'org.apollo.game.model.Position'
 java_import 'org.apollo.game.model.Skill'
 
 module Combat
   module Melee
-    module_function
+    NAME = :melee
 
-    # The directions tried, in order, to step off a target's tile, and the
-    # step each takes.
-    STEP_OFF = { Direction::WEST => [-1, 0], Direction::EAST => [1, 0], Direction::SOUTH => [0, -1],
-                 Direction::NORTH => [0, 1] }.freeze
+    module_function
 
     # Melee reaches the four tiles next to the target, not the diagonals, and
     # not through a wall: the client's test for reaching a 1 by 1 object.
-    def in_reach?(from, to)
+    def in_reach?(_attacker, from, to)
       return false unless from.height == to.height and (from.x - to.x).abs + (from.y - to.y).abs == 1
 
       World.world.collision_map.reached_object(from.x, from.y, from.height, to.x, to.y, 1, 1, 0)
     end
 
-    # Walks towards the target: the path the client walks to a player it
-    # interacts with, to a side of the target's tile. The path is only
-    # searched again when the target has moved or the last path has been
-    # walked, so a chase costs a search now and then, not every tick (and an
-    # unreachable target is not searched for again until it moves).
     def approach(attacker, target_position)
-      queue = attacker.walking_queue
-      here = attacker.position
-      chase = State.get(attacker, State::CHASE)
-      return if chase == target_position and (queue.size.positive? or State.get(attacker, State::CHASE_FAILED))
-
-      State.set(attacker, State::CHASE, target_position)
-      queue.clear
-      if here == target_position
-        step_off(attacker)
-        return
-      end
-
-      path = World.world.path_finder.find_object(here, target_position.x, target_position.y, 1, 1, 0)
-      State.set(attacker, State::CHASE_FAILED, path.nil?)
-      if path.nil?
-        attacker.send_message CANT_REACH
-      else
-        path.each { |waypoint| queue.add_step waypoint }
-      end
+      Chase.towards(attacker, target_position)
     end
 
-    CANT_REACH = "I can't reach that!"
+    def refusal(_attacker)
+      nil
+    end
 
-    # Steps off the target's tile, to the first open side.
-    def step_off(attacker)
-      here = attacker.position
-      direction, (dx, dy) = STEP_OFF.find { |candidate, _| World.world.collision_map.traversable(here, candidate) }
-      return if direction.nil?
+    def shots(_attacker, wanted)
+      wanted
+    end
 
-      attacker.walking_queue.add_step Position.new(here.x + dx, here.y + dy, here.height)
+    # A melee hit lands at once.
+    def launch(_attacker, _victim, _from, _to, _special, _shots)
+      0
     end
 
     # Rolls one hit with a stance, and a special attack's multipliers if one
     # is given (see Special in specials.rb).
     def roll(attacker, victim, stance, special = nil, random = Random)
       highest = (max_hit(attacker, stance) * (special ? special.damage : 1.0)).floor
-      if special&.outcome == :all_or_nothing
-        return Formulas.roll_all_or_nothing(ALL_OR_NOTHING_CHANCE, highest, random)
-      end
-
-      chance = Formulas.hit_chance(attack_roll(attacker, stance, special), defence_roll(victim, stance),
-                                   special ? special.accuracy_rolls : 1)
-      Formulas.roll_damage(chance, highest, random)
+      Combat.roll_hit(attack_roll(attacker, stance, special), Combat.defence_roll(victim, stance.attack_type),
+                      highest, special, random)
     end
 
     # How well an attack with a stance (and a special) aims.
     def attack_roll(attacker, stance, special = nil)
-      roll = Formulas.attack_roll(level(attacker, Skill::ATTACK), stance.style.attack_boost,
+      roll = Formulas.attack_roll(Combat.level(attacker, Skill::ATTACK), stance.style.attack_boost,
                                   Equipment.bonuses_for(attacker).attack(stance.attack_type))
       (roll * (special ? special.accuracy : 1.0)).floor
-    end
-
-    # How well a victim defends against an attack with a stance.
-    def defence_roll(victim, stance)
-      Formulas.defence_roll(level(victim, Skill::DEFENCE), Weapons.stance_for(victim).style.defence_boost,
-                            Equipment.bonuses_for(victim).defence(stance.attack_type))
     end
 
     # The highest damage a character's normal melee hits can deal with a
     # stance (by default, its current one).
     def max_hit(character, stance = Weapons.stance_for(character))
-      Formulas.max_hit(level(character, Skill::STRENGTH), stance.style.strength_boost,
+      Formulas.max_hit(Combat.level(character, Skill::STRENGTH), stance.style.strength_boost,
                        Equipment.bonuses_for(character).strength)
-    end
-
-    def level(character, skill)
-      character.skill_set.get_skill(skill).current_level
     end
   end
 end

@@ -8,6 +8,7 @@ import org.apollo.game.event.impl.LogoutEvent;
 import org.apollo.game.event.impl.OpenInterfaceEvent;
 import org.apollo.game.event.impl.OpenInterfaceSidebarEvent;
 import org.apollo.game.event.impl.PlayerSynchronizationEvent;
+import org.apollo.game.event.impl.ProjectileEvent;
 import org.apollo.game.event.impl.RegionChangeEvent;
 import org.apollo.game.event.impl.ServerMessageEvent;
 import org.apollo.game.event.impl.SetInterfaceHiddenEvent;
@@ -125,6 +126,7 @@ public final class Release317 extends Release {
 		register(SetInterfaceHiddenEvent.class, new SetInterfaceHiddenEventEncoder());
 		register(UpdateRunEnergyEvent.class, new UpdateRunEnergyEventEncoder());
 		register(UpdateWeightEvent.class, new UpdateWeightEventEncoder());
+		register(ProjectileEvent.class, new ProjectileEventEncoder());
 	}
 
 }

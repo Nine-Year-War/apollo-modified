@@ -10,8 +10,6 @@ import org.apollo.game.model.MovementAnimations;
  */
 public final class AppearanceBlock extends SynchronizationBlock {
 
-	// TODO head icons support
-
 	/**
 	 * The player's name.
 	 */
@@ -43,21 +41,29 @@ public final class AppearanceBlock extends SynchronizationBlock {
 	private final MovementAnimations movementAnimations;
 
 	/**
+	 * The player's prayer icon (see {@link org.apollo.game.model.Player#getPrayerIcon()}).
+	 */
+	private final int prayerIcon;
+
+	/**
 	 * Creates the appearance block.
 	 * @param name The player's name.
 	 * @param appearance The appearance.
 	 * @param combat The player's combat.
 	 * @param skill The player's skill, or 0 if showing the combat level.
 	 * @param equipment The player's equipment.
+	 * @param movementAnimations The player's movement animations.
+	 * @param prayerIcon The player's prayer icon.
 	 */
 	AppearanceBlock(long name, Appearance appearance, int combat, int skill, Inventory equipment,
-			MovementAnimations movementAnimations) {
+			MovementAnimations movementAnimations, int prayerIcon) {
 		this.name = name;
 		this.appearance = appearance;
 		this.combat = combat;
 		this.skill = skill;
 		this.equipment = equipment.clone();
 		this.movementAnimations = movementAnimations;
+		this.prayerIcon = prayerIcon;
 	}
 
 	/**
@@ -106,6 +112,14 @@ public final class AppearanceBlock extends SynchronizationBlock {
 	 */
 	public MovementAnimations getMovementAnimations() {
 		return movementAnimations;
+	}
+
+	/**
+	 * Gets the player's prayer icon.
+	 * @return The icon (see {@link org.apollo.game.model.Player#getPrayerIcon()}).
+	 */
+	public int getPrayerIcon() {
+		return prayerIcon;
 	}
 
 }

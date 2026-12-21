@@ -3,8 +3,10 @@
 # bonuses on the equipment tab. The same listener makes players stand, walk
 # and run the way their weapon is held.
 #
-# They are refreshed when a player logs in and whenever their equipment
-# changes, through an inventory listener on the equipment. Buttons arrive as
+# They are refreshed when a player logs in and whenever the item in an
+# equipment slot changes, through an inventory listener on the equipment. A
+# change of amount only (an arrow fired, a dart thrown) leaves the tab as it
+# is and costs a comparison. Buttons arrive as
 # ButtonEvents; the client has already updated its own config for style and
 # auto retaliate buttons, so the server only records the choice.
 
@@ -27,8 +29,10 @@ module Combat
         @player = player
       end
 
+      # A weapon slot change that keeps the same weapon (a dart thrown, a
+      # stack added to) leaves the tab alone.
       def itemUpdated(inventory, slot, item)
-        if slot == EquipmentConstants::WEAPON
+        if slot == EquipmentConstants::WEAPON and Tabs.weapon_changed?(@player, item)
           Specials.set_active(@player, false) if Specials.active?(@player)
           Tabs.refresh_combat_tab(@player)
           Weapons.apply_movement(@player)
@@ -54,8 +58,18 @@ module Combat
 
     # Shows the tab for the player's weapon: its name and model, the chosen
     # stance, and the special attack bar if the weapon has a special.
+    # The player attribute holding the id of the weapon the tab shows.
+    SHOWN_WEAPON = 'combat.shown_weapon'
+
+    # Whether the item now in the weapon slot is a different weapon from the
+    # one the combat tab shows.
+    def weapon_changed?(player, item)
+      player.get_attribute(SHOWN_WEAPON) != item&.id
+    end
+
     def refresh_combat_tab(player)
       profile = Weapons.profile_for(player)
+      player.set_attribute(SHOWN_WEAPON, profile.item_id)
       weapon_class = profile.weapon_class
 
       player.send SwitchTabInterfaceEvent.new(COMBAT_TAB, weapon_class.interface)
@@ -73,14 +87,19 @@ module Combat
       Specials.set_active(player, Specials.active?(player))
     end
 
-    # The player attribute remembering the bonus texts last sent, in the
-    # order of BONUS_TEXT.
+    # The player attributes remembering the bonus texts last sent, in the
+    # order of BONUS_TEXT, and the bonuses they came from.
     SENT_BONUS_TEXT = 'combat.bonus_text'
+    SENT_BONUSES = 'combat.sent_bonuses'
 
     # Writes the player's equipment bonuses on the equipment tab: only the
-    # lines that differ from what the client already shows.
+    # lines that differ from what the client already shows. Bonuses that are
+    # the very ones last written (the same items) cost nothing.
     def refresh_bonuses(player)
       bonuses = Equipment.bonuses_for(player)
+      return if player.get_attribute(SENT_BONUSES).equal?(bonuses)
+
+      player.set_attribute(SENT_BONUSES, bonuses)
       sent = player.get_attribute(SENT_BONUS_TEXT)
       texts = BONUS_TEXT.map do |bonus, (_component, label)|
         value = bonuses.public_send(bonus)

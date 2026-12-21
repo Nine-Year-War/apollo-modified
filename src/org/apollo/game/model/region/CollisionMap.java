@@ -22,6 +22,11 @@ import org.apollo.game.model.Position;
 public final class CollisionMap {
 
 	/**
+	 * Half a tile in the 16.16 fixed point the line of sight is traced in.
+	 */
+	private static final int HALF_TILE = 1 << 15;
+
+	/**
 	 * The regions holding the flags.
 	 */
 	private final RegionRepository regions;
@@ -328,6 +333,88 @@ public final class CollisionMap {
 					|| x == dx + 1 && y == dy && (flags & WALL_WEST) == 0;
 		}
 		return false;
+	}
+
+	/**
+	 * Gets whether there is a line of sight from one tile to another: whether
+	 * a projectile (an arrow, a spell) can fly between them. Only the
+	 * projectile flags count, so a fence or a low wall that blocks walking but
+	 * not projectiles can be shot over.
+	 * <p>
+	 * The line is RuneScape's: from the centre of the first tile, it steps a
+	 * tile at a time along the longer axis, moving along the shorter one in
+	 * 16.16 fixed point, and is blocked by a tile that blocks projectiles or by
+	 * a projectile-blocking wall on the side it enters a tile from. The last
+	 * tile's own blocking does not count (it holds the target). The line from
+	 * A to B is not always the line from B to A.
+	 * @param x The first tile's x coordinate.
+	 * @param y The first tile's y coordinate.
+	 * @param plane The plane.
+	 * @param targetX The last tile's x coordinate.
+	 * @param targetY The last tile's y coordinate.
+	 * @return {@code true} if nothing blocks it.
+	 */
+	public boolean hasLineOfSight(int x, int y, int plane, int targetX, int targetY) {
+		int deltaX = targetX - x;
+		int deltaY = targetY - y;
+		int lengthX = Math.abs(deltaX);
+		int lengthY = Math.abs(deltaY);
+		boolean east = deltaX >= 0;
+		boolean north = deltaY >= 0;
+		// a step east enters a tile through its west side, and so on
+		int enterX = (east ? PROJECTILE_WEST : PROJECTILE_EAST) | PROJECTILE_OCCUPIED;
+		int enterY = (north ? PROJECTILE_SOUTH : PROJECTILE_NORTH) | PROJECTILE_OCCUPIED;
+
+		if (lengthX > lengthY) {
+			int stepX = east ? 1 : -1;
+			int scaledY = (y << 16) + HALF_TILE + (north ? 0 : -1);
+			int slope = (deltaY << 16) / lengthX;
+			for (int currentX = x; currentX != targetX; ) {
+				currentX += stepX;
+				int currentY = scaledY >> 16;
+				if ((getFlags(currentX, currentY, plane) & sightMask(enterX, currentX, currentY, targetX, targetY)) != 0) {
+					return false;
+				}
+				scaledY += slope;
+				int nextY = scaledY >> 16;
+				if (nextY != currentY
+						&& (getFlags(currentX, nextY, plane) & sightMask(enterY, currentX, nextY, targetX, targetY)) != 0) {
+					return false;
+				}
+			}
+		} else if (lengthY > 0) {
+			int stepY = north ? 1 : -1;
+			int scaledX = (x << 16) + HALF_TILE + (east ? 0 : -1);
+			int slope = (deltaX << 16) / lengthY;
+			for (int currentY = y; currentY != targetY; ) {
+				currentY += stepY;
+				int currentX = scaledX >> 16;
+				if ((getFlags(currentX, currentY, plane) & sightMask(enterY, currentX, currentY, targetX, targetY)) != 0) {
+					return false;
+				}
+				scaledX += slope;
+				int nextX = scaledX >> 16;
+				if (nextX != currentX
+						&& (getFlags(nextX, currentY, plane) & sightMask(enterX, nextX, currentY, targetX, targetY)) != 0) {
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Gets the flags that block a line of sight entering a tile: on the last
+	 * tile, only its walls.
+	 * @param mask The flags that block it elsewhere.
+	 * @param x The tile's x coordinate.
+	 * @param y The tile's y coordinate.
+	 * @param targetX The last tile's x coordinate.
+	 * @param targetY The last tile's y coordinate.
+	 * @return The flags.
+	 */
+	private static int sightMask(int mask, int x, int y, int targetX, int targetY) {
+		return x == targetX && y == targetY ? mask & ~PROJECTILE_OCCUPIED : mask;
 	}
 
 	/**

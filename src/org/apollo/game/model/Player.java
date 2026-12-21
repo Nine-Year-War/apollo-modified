@@ -29,6 +29,11 @@ import org.apollo.security.PlayerCredentials;
 public final class Player extends Character {
 
 	/**
+	 * The prayer icon value for no icon.
+	 */
+	public static final int NO_PRAYER_ICON = -1;
+
+	/**
 	 * An enumeration with the different privilege levels a player can have.
 	 * @author Graham
 	 */
@@ -142,6 +147,11 @@ public final class Player extends Character {
 	 * The animations the player stands, walks and runs with.
 	 */
 	private MovementAnimations movementAnimations = MovementAnimations.DEFAULT;
+
+	/**
+	 * The prayer icon over the player's head, or {@link #NO_PRAYER_ICON}.
+	 */
+	private int prayerIcon = NO_PRAYER_ICON;
 
 	/**
 	 * The player's run energy and run button.
@@ -530,6 +540,28 @@ public final class Player extends Character {
 	public void setMovementAnimations(MovementAnimations movementAnimations) {
 		if (!this.movementAnimations.equals(movementAnimations)) {
 			this.movementAnimations = movementAnimations;
+			this.getBlockSet().add(SynchronizationBlock.createAppearanceBlock(this));
+		}
+	}
+
+	/**
+	 * Gets the prayer icon over the player's head.
+	 * @return The icon: 0 protect from melee, 1 protect from missiles, 2
+	 * protect from magic, 3 retribution, 4 smite, 5 redemption, or
+	 * {@link #NO_PRAYER_ICON}.
+	 */
+	public int getPrayerIcon() {
+		return prayerIcon;
+	}
+
+	/**
+	 * Sets the prayer icon over the player's head, and shows it to everyone if
+	 * it changed.
+	 * @param prayerIcon The icon (see {@link #getPrayerIcon()}).
+	 */
+	public void setPrayerIcon(int prayerIcon) {
+		if (this.prayerIcon != prayerIcon) {
+			this.prayerIcon = prayerIcon;
 			this.getBlockSet().add(SynchronizationBlock.createAppearanceBlock(this));
 		}
 	}

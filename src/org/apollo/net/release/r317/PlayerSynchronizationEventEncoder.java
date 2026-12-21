@@ -315,6 +315,25 @@ public final class PlayerSynchronizationEventEncoder extends EventEncoder<Player
 	}
 
 	/**
+	 * The head icon bit of each prayer icon (see
+	 * {@link org.apollo.game.model.Player#getPrayerIcon()}). The 317 client
+	 * reads the byte as a set of bits and draws its head icon slot n for bit
+	 * n; slots 3, 4 and 5 are protect from melee, missiles and magic (the
+	 * client builds them from the 377 cache's prayer icons). It has no slots
+	 * for Retribution, Smite and Redemption, so they show nothing.
+	 */
+	private static final int[] PRAYER_ICON_BITS = { 1 << 3, 1 << 4, 1 << 5 };
+
+	/**
+	 * Gets the head icons byte of an appearance block.
+	 * @param prayerIcon The prayer icon.
+	 * @return The bits of the icons to draw.
+	 */
+	static int headIcons(int prayerIcon) {
+		return prayerIcon >= 0 && prayerIcon < PRAYER_ICON_BITS.length ? PRAYER_ICON_BITS[prayerIcon] : 0;
+	}
+
+	/**
 	 * Puts an appearance block into the specified builder.
 	 * @param block The block.
 	 * @param blockBuilder The builder.
@@ -324,7 +343,7 @@ public final class PlayerSynchronizationEventEncoder extends EventEncoder<Player
 		GamePacketBuilder playerProperties = new GamePacketBuilder();
 
 		playerProperties.put(DataType.BYTE, appearance.getGender().toInteger()); // gender
-		playerProperties.put(DataType.BYTE, 0); // skull icon
+		playerProperties.put(DataType.BYTE, headIcons(block.getPrayerIcon()));
 
 		Inventory equipment = block.getEquipment();
 		int[] style = appearance.getStyle();

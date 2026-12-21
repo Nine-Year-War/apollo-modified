@@ -1,8 +1,10 @@
-# Per-character combat state, kept in Character attributes.
+# Per-character combat state, kept in Character attributes, and the helpers
+# every file uses.
 #
 # The fight state disappears when the player logs out. The preferences and
 # special energy are saved with the player (see SavedAttributes). Values are
-# integers (ticks, percentages, indices), players or booleans.
+# integers (ticks, percentages, indices), players, positions, booleans or
+# small frozen arrays of those.
 
 require 'java'
 java_import 'org.apollo.game.model.SavedAttributes'
@@ -15,8 +17,8 @@ module Combat
     LAST_COMBAT_TICK = 'combat.last_combat_tick' # last hit given or taken (logout lock)
     ATTACK_ANIM_TICK = 'combat.attack_anim_tick' # the tick of the last attack animation
     STUNNED_UNTIL    = 'combat.stunned_until'    # the tick a stun wears off
-    CHASE            = 'combat.chase'            # where the target was when the chase path was found
-    CHASE_FAILED     = 'combat.chase_failed'     # true if no path reached it
+    CHASE            = 'combat.chase'            # where the target was when the chase last moved on
+    CHASE_FAILED     = 'combat.chase_failed'     # [target tile, own tile, tick] of the last search that found no way
     DYING            = 'combat.dying'            # true from the killing blow to the respawn
     SPECIAL_ACTIVE   = 'combat.special_active'   # true whilst the special attack is switched on
 
@@ -65,5 +67,19 @@ module Combat
 
   def self.auto_retaliate?(character)
     State.get(character, State::AUTO_RETALIATE) != false
+  end
+
+  LOGGER = java.util.logging.Logger.get_logger('org.apollo.plugins.combat')
+
+  # Runs a block, logging rather than raising whatever it raises. A task
+  # that serves every player (landing hits, recovery) guards each player's
+  # part with it: the scheduler stops a task that raises for good, so one bad
+  # hit would otherwise stop every hit in flight for the whole server.
+  def self.safely(what, subject = nil)
+    yield
+  rescue StandardError, Java::JavaLang::Exception => e
+    trace = (e.backtrace || []).first(8).join("\n  ")
+    LOGGER.severe("#{what}#{subject ? " (#{subject})" : ''} failed: #{e.message}\n  #{trace}")
+    nil
   end
 end

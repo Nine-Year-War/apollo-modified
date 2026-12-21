@@ -10,7 +10,8 @@
 #
 # A character's total is worked out when its equipment changes, not on every
 # attack: it is cached against the equipment's modification count (and the
-# source, so changing the source starts afresh).
+# source, so changing the source starts afresh). A change that leaves the
+# same items in every slot (an arrow fired, a dart thrown) keeps the total.
 
 require 'java'
 java_import 'org.apollo.game.model.EquipmentConstants'
@@ -18,7 +19,8 @@ java_import 'org.apollo.game.model.EquipmentConstants'
 module Combat
   # An item's bonuses, as listed on the equipment tab. Attack types are
   # :stab, :slash, :crush, :magic and :ranged. The 2006 data has no ranged
-  # strength or magic damage; they stay 0 until ranged and magic need them.
+  # strength or magic damage, so they stay 0: ranged strength comes from the
+  # ammo (ammo.rb), and magic damage waits for magic.
   Bonuses = Data.define(:stab, :slash, :crush, :magic, :ranged,
                         :defence_stab, :defence_slash, :defence_crush, :defence_magic, :defence_ranged,
                         :strength, :ranged_strength, :magic_damage, :prayer) do
@@ -93,7 +95,7 @@ module Combat
     BONUS_FILE = 'data/item-bonuses.txt'
 
     # The character attribute caching its total: [modification count, source
-    # generation, bonuses].
+    # generation, bonuses, item ids by slot].
     CACHE = 'combat.bonuses'
 
     @source = BonusTable.load(BONUS_FILE)
@@ -115,11 +117,14 @@ module Combat
     def bonuses_for(character)
       equipment = character.equipment
       count = equipment.modification_count
+      generation = Equipment.generation
       cached = character.get_attribute(CACHE)
-      return cached[2] if cached and cached[0] == count and cached[1] == Equipment.generation
+      return cached[2] if cached and cached[0] == count and cached[1] == generation
 
-      bonuses = total(equipment)
-      character.set_attribute(CACHE, [count, Equipment.generation, bonuses].freeze)
+      ids = SLOTS.map { |slot| equipment.get(slot)&.id }
+      same_items = cached && cached[1] == generation && cached[3] == ids
+      bonuses = same_items ? cached[2] : total(equipment)
+      character.set_attribute(CACHE, [count, generation, bonuses, ids.freeze].freeze)
       bonuses
     end
 

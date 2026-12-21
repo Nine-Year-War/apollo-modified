@@ -90,6 +90,39 @@ public class TestCacheMap {
 	}
 
 	/**
+	 * Tests that the same wall stops arrows, both ways.
+	 */
+	@Test
+	public void testLumbridgeWallBlocksSight() {
+		assertFalse(collision.hasLineOfSight(3224, 3222, 0, 3229, 3222));
+		assertFalse(collision.hasLineOfSight(3229, 3222, 0, 3224, 3222));
+		assertTrue(collision.hasLineOfSight(3222, 3222, 0, 3226, 3222), "short of it");
+	}
+
+	/**
+	 * Tests that the map has walls around Lumbridge that stop walking but not
+	 * arrows (fences), and that a shot across one is in sight.
+	 */
+	@Test
+	public void testShootingOverFences() {
+		int fences = 0;
+		for (int x = 3150; x < 3300; x++) {
+			for (int y = 3150; y < 3300; y++) {
+				int flags = collision.getFlags(x, y, 0);
+				int east = collision.getFlags(x + 1, y, 0);
+				if ((flags & WALL_EAST) == 0 || (flags & (PROJECTILE_EAST | PROJECTILE_OCCUPIED)) != 0
+						|| (east & (PROJECTILE_WEST | PROJECTILE_OCCUPIED)) != 0) {
+					continue;
+				}
+				fences++;
+				assertFalse(collision.traversable(x, y, 0, Direction.EAST), x + "," + y);
+				assertTrue(collision.hasLineOfSight(x, y, 0, x + 1, y), x + "," + y);
+			}
+		}
+		assertTrue(fences > 0, "no fences found");
+	}
+
+	/**
 	 * Tests that the respawn point and the login point are open, and that
 	 * the respawn point leads out of the castle grounds.
 	 */

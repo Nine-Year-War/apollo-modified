@@ -20,10 +20,17 @@
 #   accuracy_rolls - how many attack rolls are made against the one defence
 #                    roll; the highest counts (the dragon scimitar makes 2)
 #   damage         - multiplies the maximum hit
-#   outcome        - :roll, the usual accuracy and damage rolls, or
-#                    :all_or_nothing, the maximum hit with
+#   outcome        - :roll, the usual accuracy and damage rolls;
+#                    :always_hits, a damage roll whatever the accuracy (the
+#                    magic longbow); or :all_or_nothing, the maximum hit with
 #                    ALL_OR_NOTHING_CHANCE, otherwise 0, whatever the
 #                    accuracy (the abyssal whip)
+#   hits           - how many hits; a ranged special fires one projectile
+#                    for each (and needs the ammo for them)
+#   projectile     - a ranged special's projectile graphic, in place of the
+#                    ammo's; its graphic replaces the ammo's draw graphic
+#   on_hit         - a Proc called as each hit lands, with the attacker, the
+#                    victim and the damage dealt (the Seercull's Soulshot)
 #
 # Energy is a percentage. It comes back SPECIAL_RESTORE_AMOUNT at a time (see
 # recovery.rb), is saved with the player, and refills on death.
@@ -39,12 +46,13 @@ java_import 'org.apollo.game.model.Player'
 java_import 'org.apollo.game.model.Skill'
 
 module Combat
-  Special = Data.define(:name, :energy, :kind, :animation, :graphic, :target_graphic,
-                        :accuracy, :accuracy_rolls, :damage, :outcome, :hits, :shout, :effect) do
+  Special = Data.define(:name, :energy, :kind, :animation, :graphic, :target_graphic, :accuracy,
+                        :accuracy_rolls, :damage, :outcome, :hits, :projectile, :shout, :effect, :on_hit) do
     def self.of(name:, energy:, animation:, kind: :attack, graphic: nil, target_graphic: nil, accuracy: 1.0,
-                accuracy_rolls: 1, damage: 1.0, outcome: :roll, hits: 1, shout: nil, effect: nil)
+                accuracy_rolls: 1, damage: 1.0, outcome: :roll, hits: 1, projectile: nil, shout: nil, effect: nil,
+                on_hit: nil)
       new(name:, energy:, kind:, animation:, graphic:, target_graphic:, accuracy:, accuracy_rolls:, damage:,
-          outcome:, hits:, shout:, effect:)
+          outcome:, hits:, projectile:, shout:, effect:, on_hit:)
     end
 
     # Whether switching it on performs it straight away, rather than arming
@@ -90,6 +98,12 @@ module Combat
       Specials.set_level(attacker, Skill::DEFENCE, [defence.current_level, defence.maximum_level + 8].max)
     end
 
+    # Soulshot: lowers the victim's Magic by the damage dealt.
+    SOULSHOT = lambda do |_attacker, victim, dealt|
+      magic = victim.skill_set.get_skill(Skill::MAGIC)
+      Specials.set_level(victim, Skill::MAGIC, magic.current_level - dealt) if dealt.positive?
+    end
+
     DRAGON_DAGGER = Special.of(name: 'Puncture', energy: 25, animation: 1062, graphic: [252, SPOT_HEIGHT],
                                accuracy: 1.15, damage: 1.15, hits: 2)
     DRAGON_SPEAR = Special.of(name: 'Shove', energy: 25, kind: :shove, animation: 1064,
@@ -108,6 +122,14 @@ module Combat
       4153 => Special.of(name: 'Quick Smash', energy: 50, kind: :instant, animation: 1667,
                          graphic: [340, SPOT_HEIGHT]),
       1249 => DRAGON_SPEAR, 1263 => DRAGON_SPEAR, 3176 => DRAGON_SPEAR, 5716 => DRAGON_SPEAR, 5730 => DRAGON_SPEAR,
+      # Snapshot: two arrows in quick succession. Powershot: an arrow that
+      # always hits.
+      861 => Special.of(name: 'Snapshot', energy: 55, animation: 1074, graphic: [256, SPOT_HEIGHT], projectile: 249,
+                        hits: 2),
+      859 => Special.of(name: 'Powershot', energy: 35, animation: 426, graphic: [250, SPOT_HEIGHT], projectile: 249,
+                        outcome: :always_hits),
+      6724 => Special.of(name: 'Soulshot', energy: 100, animation: 426, graphic: [472, SPOT_HEIGHT], projectile: 473,
+                         on_hit: SOULSHOT),
       1377 => Special.of(name: 'Rampage', energy: 100, kind: :self, animation: 1056, graphic: [246, 0],
                          shout: 'Raarrrrrgggggghhhhhhh!', effect: RAMPAGE),
       35 => Special.of(name: 'Sanctity', energy: 100, kind: :self, animation: 1057, graphic: [247, 0],

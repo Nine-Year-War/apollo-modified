@@ -144,7 +144,8 @@ public class TestCombatPlugin {
 		assertEquals(3, integer("Combat::Styles.find('aggressive').strength_boost"));
 		assertEquals(3, integer("Combat::Styles.find('controlled').trained_skills.size"));
 		assertNull(ruby.runScriptlet("Combat::Styles.find('nonsense')"));
-		assertEquals("accurate,aggressive,defensive,controlled,rapid,longrange", string("Combat::Styles.names.join(',')"));
+		assertEquals("accurate,aggressive,defensive,controlled,ranged accurate,rapid,longrange",
+				string("Combat::Styles.names.join(',')"));
 	}
 
 	/**
@@ -274,7 +275,8 @@ public class TestCombatPlugin {
 				+ "5698 => 'Dragon dagger(s)', 1305 => 'Dragon longsword', 1434 => 'Dragon mace', 4587 => 'Dragon scimitar', "
 				+ "3204 => 'Dragon halberd', 4151 => 'Abyssal whip', 4153 => 'Granite maul', 1249 => 'Dragon spear', "
 				+ "1263 => 'Dragon spear(p)', 3176 => 'Dragon spear(kp)', 5716 => 'Dragon spear(+)', 5730 => 'Dragon spear(s)', "
-				+ "1377 => 'Dragon battleaxe', 35 => 'Excalibur' }";
+				+ "1377 => 'Dragon battleaxe', 35 => 'Excalibur', 861 => 'Magic shortbow', 859 => 'Magic longbow', "
+				+ "6724 => 'Seercull' }";
 		assertEquals("true", string("(" + names + ".keys.sort == Combat::Specials::BY_ITEM.keys.sort)"));
 		assertEquals("true", string(names + ".all? { |id, name| "
 				+ "Combat::Weapons.profile(100_000 + id, name).weapon_class.special_bar }"));

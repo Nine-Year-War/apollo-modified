@@ -36,13 +36,32 @@ module Combat
     end
   end
 
-  # Starts the death of a character killed by another.
+  # Starts the death of a character killed by another: its prayers go out
+  # at once, Retribution striking back first.
   def self.kill(victim, killer)
+    return if dying?(victim) # already on its way out (two blows, Retribution)
+
     State.set(victim, State::DYING, true)
     victim.stop_action
     victim.reset_interaction
-    killer.send_message "You have defeated #{victim.name}!"
+    retribution = Prayer.retribution(victim)
+    Prayer.deactivate_all(victim)
+    killer.send_message "You have defeated #{victim.name}!" if killer.active?
+    strike_back(victim, killer, retribution) if retribution
     World.world.schedule DeathSequence.new(victim)
+  end
+
+  # Retribution: hits the killer, if it stands next to the dying character,
+  # for up to a maximum. In single-way combat the killer is the only enemy
+  # who can be there.
+  def self.strike_back(victim, killer, max)
+    return unless killer.active? and not dying?(killer)
+
+    here, there = victim.position, killer.position
+    return unless here.height == there.height and [(here.x - there.x).abs, (here.y - there.y).abs].max <= 1
+
+    killer.damage(rand(0..max))
+    kill(killer, victim) if killer.dead?
   end
 
   # Restores every skill to its full level.
@@ -59,6 +78,7 @@ module Combat
   def self.respawn(character)
     restore_stats(character)
     State.clear_fight(character)
+    Hits.forget(character)
     Specials.set_energy(character, SPECIAL_ENERGY_MAX)
     Specials.set_active(character, false)
     character.run_energy.energy = RunEnergy::MAXIMUM if character.is_a?(Player)

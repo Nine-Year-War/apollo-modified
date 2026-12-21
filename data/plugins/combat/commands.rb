@@ -38,10 +38,18 @@ on :command, :combat do |player, command|
   bonuses = Combat::Equipment.bonuses_for(player)
   type = stance.attack_type
   special = Combat::Specials.of(player)
-  player.send_message "#{profile.name} (#{profile.weapon_class.name}): speed #{profile.speed}, " \
-                      "#{stance.name} (#{type}, #{stance.style_name}), max hit #{Combat::Melee.max_hit(player)}."
-  player.send_message "Bonuses: attack +#{bonuses.attack(type)}, strength +#{bonuses.strength}, " \
-                      "defence +#{bonuses.defence_stab}/#{bonuses.defence_slash}/#{bonuses.defence_crush} (stab/slash/crush)."
+  style = Combat.combat_style_for(player)
+  max_hit = style ? style.max_hit(player) : 0
+  player.send_message "#{profile.name} (#{profile.weapon_class.name}): speed #{Combat.attack_speed(player)}, " \
+                      "#{stance.name} (#{type}, #{stance.style_name}), max hit #{max_hit}."
+  if style == Combat::Ranged
+    ammo = Combat::Ranged.ammo_type(player)
+    player.send_message "Range #{Combat::Ranged.range(player)}, ammo #{ammo ? "#{ammo.name} (+#{ammo.strength})" : 'none'}, " \
+                        "ranged attack +#{bonuses.ranged}."
+  else
+    player.send_message "Bonuses: attack +#{bonuses.attack(type)}, strength +#{bonuses.strength}, " \
+                        "defence +#{bonuses.defence_stab}/#{bonuses.defence_slash}/#{bonuses.defence_crush} (stab/slash/crush)."
+  end
   player.send_message "Special: #{special ? "#{special.name}, #{special.energy}%" : 'none'}; " \
                       "energy #{Combat::Specials.energy(player)}%."
 end
