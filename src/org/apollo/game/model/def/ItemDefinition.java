@@ -78,10 +78,21 @@ public final class ItemDefinition {
 
 	/**
 	 * Gets the total number of items.
-	 * @return The total number of items.
+	 * @return The total number of items, 0 before definitions are loaded.
 	 */
 	public static int count() {
-		return definitions.length;
+		return definitions == null ? 0 : definitions.length;
+	}
+
+	/**
+	 * Checks if an item stacks: a stackable item, or a note. An item with no
+	 * definition (or before definitions are loaded) does not.
+	 * @param id The item's id.
+	 * @return {@code true} if it stacks.
+	 */
+	public static boolean isStackable(int id) {
+		ItemDefinition definition = id >= 0 && id < count() ? definitions[id] : null;
+		return definition != null && definition.isStackable();
 	}
 
 	/**

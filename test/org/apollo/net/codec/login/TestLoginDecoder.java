@@ -71,7 +71,7 @@ public class TestLoginDecoder {
 		login.writeByte(41 + secure.length);
 		login.writeByte(0xFF);
 		login.writeShort(317);
-		login.writeByte(0);
+		login.writeByte(1); // low memory
 		login.writeZero(9 * 4);
 		login.writeByte(secure.length);
 		login.writeBytes(secure);
@@ -91,6 +91,8 @@ public class TestLoginDecoder {
 		assertEquals("tester", request.getCredentials().getUsername());
 		assertEquals("password", request.getCredentials().getPassword());
 		assertEquals(317, request.getReleaseNumber());
+		assertTrue(request.isLowMemory());
+		assertFalse(request.isReconnecting());
 	}
 
 	/**

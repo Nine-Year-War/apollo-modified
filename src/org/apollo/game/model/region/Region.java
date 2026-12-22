@@ -2,6 +2,7 @@ package org.apollo.game.model.region;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import org.apollo.game.model.Position;
@@ -9,13 +10,17 @@ import org.apollo.game.model.obj.ObjectType;
 import org.apollo.game.model.obj.StaticObject;
 
 /**
- * An 8 by 8 area of the map, on all planes: the collision flags of its tiles
- * and the objects placed on them.
+ * An 8 by 8 area of the map, on all planes: the collision flags of its tiles,
+ * the objects placed on them and the items lying on them. It is the client's
+ * zone: the area its zone packets address, 13 by 13 of which make up the map
+ * it has loaded.
  * <p>
  * Built for a whole map with 2000 players on it: a plane's flags are only
  * allocated once one of its tiles has a flag (most upper planes have none),
- * and objects are kept packed, one {@code int} each, and only turned into
- * {@link StaticObject}s when asked for.
+ * objects are kept packed, one {@code int} each, and only turned into
+ * {@link StaticObject}s when asked for, and the list of ground items only
+ * exists while there are some. Ground items are placed and taken away by
+ * {@link GroundItems}, never directly.
  * @author Graham
  */
 public final class Region {
@@ -55,6 +60,17 @@ public final class Region {
 	 * The number of objects.
 	 */
 	private int objectCount;
+
+	/**
+	 * The items on the ground, oldest first, or null while there are none.
+	 */
+	private List<GroundItem> groundItems;
+
+	/**
+	 * Whether an item has ever lain here: until one has, no client can have
+	 * one here to be told about.
+	 */
+	private boolean hadGroundItems;
 
 	/**
 	 * Creates a region.
@@ -171,6 +187,22 @@ public final class Region {
 	}
 
 	/**
+	 * Gets an object by its id and the tile it stands on.
+	 * @param id The object's id.
+	 * @param position The tile.
+	 * @return The object, or {@code null} if it is not there.
+	 */
+	public StaticObject getObject(int id, Position position) {
+		int tile = position.getHeight() << 6 | (position.getX() & 7) << 3 | position.getY() & 7;
+		for (int i = 0; i < objectCount; i++) {
+			if ((objects[i] & 0xFF) == tile && objects[i] >>> 15 == id) {
+				return unpack(objects[i]);
+			}
+		}
+		return null;
+	}
+
+	/**
 	 * Packs an object into an {@code int}: its id (16 bits), type (5),
 	 * rotation (2), plane (2) and x and y within the region (3 each).
 	 * @param object The object.
@@ -194,10 +226,68 @@ public final class Region {
 		return new StaticObject(packed >>> 15, position, ObjectType.valueOf(packed >> 10 & 0x1F), packed >> 8 & 3);
 	}
 
+	/**
+	 * Gets the items on the ground here, oldest first.
+	 * @return The items, a view that cannot be changed.
+	 */
+	public List<GroundItem> getGroundItems() {
+		return groundItems == null ? List.of() : Collections.unmodifiableList(groundItems);
+	}
+
+	/**
+	 * Gets the items on the ground here, oldest first, for {@link
+	 * GroundItems} to read without a view.
+	 * @return The items, or null if there are none.
+	 */
+	List<GroundItem> groundItems() {
+		return groundItems;
+	}
+
+	/**
+	 * Checks if an item has ever lain here.
+	 * @return {@code true} if one has.
+	 */
+	boolean hadGroundItems() {
+		return hadGroundItems;
+	}
+
+	/**
+	 * Adds an item on the ground.
+	 * @param item The item, which must lie in this region.
+	 */
+	void addGroundItem(GroundItem item) {
+		if (groundItems == null) {
+			groundItems = new ArrayList<>(4);
+		}
+		groundItems.add(item);
+		hadGroundItems = true;
+	}
+
+	/**
+	 * Removes an item from the ground.
+	 * @param item The item.
+	 * @return {@code true} if it was here.
+	 */
+	boolean removeGroundItem(GroundItem item) {
+		if (groundItems == null) {
+			return false;
+		}
+		for (int i = 0; i < groundItems.size(); i++) {
+			if (groundItems.get(i) == item) {
+				groundItems.remove(i);
+				if (groundItems.isEmpty()) {
+					groundItems = null;
+				}
+				return true;
+			}
+		}
+		return false;
+	}
+
 	@Override
 	public String toString() {
 		return Region.class.getSimpleName() + " [x=" + coordinates.getX() + ", y=" + coordinates.getY() + ", objects="
-				+ objectCount + "]";
+				+ objectCount + ", ground items=" + (groundItems == null ? 0 : groundItems.size()) + "]";
 	}
 
 }

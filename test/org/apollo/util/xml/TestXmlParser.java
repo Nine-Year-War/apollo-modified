@@ -97,4 +97,17 @@ public final class TestXmlParser {
 		}
 	}
 
+	/**
+	 * Tests that a value is whole when the parser reads it in pieces, as it
+	 * does around an entity.
+	 * @throws SAXException if a SAX error occurs.
+	 * @throws IOException if an I/O error occurs.
+	 */
+	@Test
+	public void testValueInPieces() throws SAXException, IOException {
+		XmlNode root = new XmlParser().parse(new StringReader("<a><b>melee &amp; magic</b><c>x</c></a>"));
+		assertEquals("melee & magic", root.getChild("b").getValue());
+		assertEquals("x", root.getChild("c").getValue());
+	}
+
 }

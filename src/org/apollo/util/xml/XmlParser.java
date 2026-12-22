@@ -31,6 +31,7 @@ public final class XmlParser {
 
 		@Override
 		public void startElement(String uri, String localName, String qName, Attributes attributes) throws SAXException {
+			endText();
 			XmlNode next = new XmlNode(localName);
 
 			if (rootNode == null) {
@@ -52,6 +53,7 @@ public final class XmlParser {
 
 		@Override
 		public void endElement(String uri, String localName, String qName) throws SAXException {
+			endText();
 			if (!nodeStack.isEmpty()) {
 				currentNode = nodeStack.pop();
 			}
@@ -59,7 +61,18 @@ public final class XmlParser {
 
 		@Override
 		public void characters(char[] ch, int start, int length) throws SAXException {
-			currentNode.setValue(new String(ch, start, length));
+			// one piece of text can arrive in several parts
+			text.append(ch, start, length);
+		}
+
+		/**
+		 * Gives the text up to a tag, if there is any, to the current node.
+		 */
+		private void endText() {
+			if (!text.isEmpty()) {
+				currentNode.setValue(text.toString());
+				text.setLength(0);
+			}
 		}
 
 	}
@@ -83,6 +96,11 @@ public final class XmlParser {
 	 * The current node.
 	 */
 	private XmlNode currentNode;
+
+	/**
+	 * The text read since the last tag.
+	 */
+	private final StringBuilder text = new StringBuilder();
 
 	/**
 	 * The stack of nodes, which is used when traversing the document and going
@@ -166,6 +184,7 @@ public final class XmlParser {
 		rootNode = null;
 		currentNode = null;
 		nodeStack.clear();
+		text.setLength(0);
 		xmlReader.parse(source);
 		if (rootNode == null) {
 			throw new SAXException("no root element!");

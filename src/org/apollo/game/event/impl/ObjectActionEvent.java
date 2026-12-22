@@ -53,7 +53,8 @@ public abstract class ObjectActionEvent extends Event {
 	}
 
 	/**
-	 * Gets the position of the object.
+	 * Gets the position of the object. Its height is always 0: the client
+	 * does not send the plane, which is the player's.
 	 * @return The position of the object.
 	 */
 	public Position getPosition() {

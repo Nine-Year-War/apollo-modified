@@ -15,6 +15,7 @@
 require 'java'
 java_import 'org.apollo.game.event.handler.EventHandler'
 java_import 'org.apollo.game.model.LoginListener'
+java_import 'org.apollo.game.model.LogoutListener'
 java_import 'org.apollo.game.command.PrivilegedCommandListener'
 java_import 'org.apollo.game.model.Player'
 java_import 'org.apollo.game.model.World'
@@ -72,6 +73,19 @@ class ProcLoginListener
   end
 end
 
+# A LogoutListener which executes a Proc object with one argument: the player.
+class ProcLogoutListener
+  include LogoutListener
+
+  def initialize(block)
+    @block = block
+  end
+
+  def mayLogOut(player)
+    @block.call(player) != false
+  end
+end
+
 # A ScheduledTask which executes a Proc object with one argument (itself).
 class ProcScheduledTask < ScheduledTask
   def initialize(delay, immediate, block)
@@ -116,6 +130,7 @@ end
 #   * :event
 #   * :button
 #   * :login
+#   * :logout
 #   * :player_option
 #
 # A command takes one or two arguments (the command name and optionally the
@@ -131,6 +146,11 @@ end
 # A login takes no arguments. The block should have one argument: the player,
 # and runs on the game thread at the start of the first pulse after login.
 #
+# A logout takes no arguments. The block should have one argument: the player
+# who wants to leave, by the logout button or because their connection closed.
+# If it returns false they stay in the world, for up to a minute if their
+# connection has closed; they are asked about again every tick.
+#
 # A player option takes one argument: the right-click option slot (1-5) set
 # with SetPlayerActionEvent. The block should have two arguments: the player
 # who chose the option and the player they chose it on.
@@ -140,6 +160,7 @@ def on(kind, *args, &block)
     when :event         then on_event(args, block)
     when :button        then on_button(args, block)
     when :login         then on_login(args, block)
+    when :logout        then on_logout(args, block)
     when :player_option then on_player_option(args, block)
     else raise "unknown event type"
   end
@@ -152,6 +173,15 @@ def on_login(args, proc)
   end
 
   $ctx.add_login_listener ProcLoginListener.new(proc)
+end
+
+# Defines a check of whether a player may log out.
+def on_logout(args, proc)
+  if args.length != 0
+    raise "logout takes no arguments"
+  end
+
+  $ctx.add_logout_listener ProcLogoutListener.new(proc)
 end
 
 # Defines an action to be taken when a player chooses a right-click option on

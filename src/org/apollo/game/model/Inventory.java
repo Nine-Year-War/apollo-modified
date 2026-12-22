@@ -299,19 +299,19 @@ public final class Inventory implements Cloneable {
 			for (int slot = 0; slot < capacity; slot++) {
 				Item other = items[slot];
 				if (other != null && other.getId() == id) {
-					long total = item.getAmount() + other.getAmount();
-					int amount;
-					int remaining;
-					if (total > Integer.MAX_VALUE) {
-						amount = (int) (total - Integer.MAX_VALUE);
-						remaining = (int) (total - amount);
-						notifyCapacityExceeded();
-					} else {
-						amount = (int) total;
-						remaining = 0;
+					// added as longs: two ints can overflow before widening
+					long total = (long) item.getAmount() + other.getAmount();
+					if (total <= Integer.MAX_VALUE) {
+						set(slot, new Item(id, (int) total));
+						return null;
 					}
-					set(slot, new Item(id, amount));
-					return remaining > 0 ? new Item(id, remaining): null;
+					// the stack fills up and the rest remains
+					int remaining = (int) (total - Integer.MAX_VALUE);
+					if (other.getAmount() != Integer.MAX_VALUE) {
+						set(slot, new Item(id, Integer.MAX_VALUE));
+					}
+					notifyCapacityExceeded();
+					return new Item(id, remaining);
 				}
 			}
 			for (int slot = 0; slot < capacity; slot++) {
@@ -381,10 +381,14 @@ public final class Inventory implements Cloneable {
 	 * item is stackable, it will remove it from the stack. If not, it'll
 	 * remove {@code amount} items.
 	 * @param id The id.
-	 * @param amount The amount.
+	 * @param amount The amount, not negative (taking away a negative amount
+	 *     would add to the stack).
 	 * @return The amount that was removed.
 	 */
 	public int remove(int id, int amount) {
+		if (amount < 0) {
+			throw new IllegalArgumentException("cannot remove a negative amount: " + amount);
+		}
 		ItemDefinition def = ItemDefinition.forId(id);
 		boolean stackable = isStackable(def);
 		if (stackable) {
@@ -404,14 +408,11 @@ public final class Inventory implements Cloneable {
 			return 0;
 		}
 		int removed = 0;
-		for (int slot = 0; slot < capacity; slot++) {
+		for (int slot = 0; slot < capacity && removed < amount; slot++) {
 			Item item = items[slot];
 			if (item != null && item.getId() == id) {
 				set(slot, null);
 				removed++;
-			}
-			if (removed >= amount) {
-				break;
 			}
 		}
 		return removed;

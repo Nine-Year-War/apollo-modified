@@ -37,7 +37,7 @@ module Prayer
     # The object with an id on a tile, or nil.
     def find(id, position)
       region = World.world.region_repository.get(position)
-      region&.get_objects(position)&.find { |object| object.id == id }
+      region&.get_object(id, position)
     end
 
     # Whether a player stands where they can use an object: next to one of

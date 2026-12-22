@@ -70,6 +70,9 @@ public abstract class RequestWorker<T, P> implements Runnable {
 			}
 
 			Channel channel = request.getChannel();
+			if (!channel.isActive()) {
+				continue; // the client went away whilst its request waited
+			}
 
 			try {
 				service(provider, channel, request.getRequest());

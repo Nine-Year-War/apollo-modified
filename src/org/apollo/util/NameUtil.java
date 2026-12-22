@@ -7,6 +7,11 @@ package org.apollo.util;
 public final class NameUtil {
 
 	/**
+	 * The most characters a name has.
+	 */
+	public static final int MAXIMUM_LENGTH = 12;
+
+	/**
 	 * An array of valid characters in a player name encoded as a long.
 	 */
 	private static final char[] NAME_CHARS = {
@@ -18,12 +23,37 @@ public final class NameUtil {
 	};
 
 	/**
+	 * Gets whether a name is one a player can have: up to
+	 * {@value #MAXIMUM_LENGTH} letters, digits, spaces and underscores, with
+	 * no space or underscore at either end (those are lost when the name is
+	 * encoded, so "bob " would be the same player as "bob").
+	 * @param name The name.
+	 * @return {@code true} if it is.
+	 */
+	public static boolean isValidName(String name) {
+		if (name.isEmpty() || name.length() > MAXIMUM_LENGTH) {
+			return false;
+		}
+		for (int i = 0; i < name.length(); i++) {
+			char c = name.charAt(i);
+			if (c == ' ' || c == '_') {
+				if (i == 0 || i == name.length() - 1) {
+					return false;
+				}
+			} else if (!(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9')) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
 	 * Converts a player name to a long.
 	 * @param name The player name.
 	 * @return The long.
 	 */
 	public static long encodeBase37(String name) {
-		if (name.length() > 12) {
+		if (name.length() > MAXIMUM_LENGTH) {
 			throw new IllegalArgumentException("name too long");
 		}
 		long l = 0L;

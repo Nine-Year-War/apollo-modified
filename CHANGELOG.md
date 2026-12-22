@@ -4,8 +4,80 @@ Versions are suffixed S (started), U (unfinished) or F (finished).
 
 ## apollo-mod 1.0.5U — unfinished
 
-Magic combat, the first of the 1.0.5F goals: every combat spell of both
-spellbooks, autocasting, and what the engine needed for them.
+Magic combat and ground items, two of the 1.0.5F goals: every combat spell
+of both spellbooks and autocasting; items dropped, taken and left by fights;
+and fixes to inventories and the bank so no item is ever made or lost at
+the edge of a stack. Then an audit of the whole server: saving and logging
+out were rebuilt, and what clients send is checked.
+
+### Saving and logging out
+
+- **Logging out could make items.** A player was saved by another thread
+  while the game went on: a drop sent just before leaving was handled in the
+  same tick, so the item could be both in the save and on the ground (8 times
+  in 2000 tries). Now a player is copied on the game thread as they leave the
+  world, and only the copy is written by another thread (`PlayerSaver`'s
+  `capture`, and `PlayerSave`).
+- **A name is claimed from before its save is read until after its last save
+  is written** (`LoginService`). Logging in while the last save was on its
+  way could load the one before it, and two logins at once could both load.
+- **Saves are written whole**: to a temporary file, forced to the disk, then
+  moved into place. A crash or a full disk leaves the last save as it was. A
+  save that fails is tried three times. The format has not changed.
+- **Everyone is saved every 5 minutes**, all on the same tick, and when the
+  server stops, which waits for the saves. Before, players were only saved
+  as they logged out, so a crash cost them everything since they logged in,
+  and nothing waited for the saves of those still online at a stop.
+- **Closing the client is no way out of a fight.** The logout lock only
+  applied to the logout button. A player whose client has gone stays in the
+  world until they could have logged out, for at most a minute. Plugins can
+  keep a player with `on :logout`.
+- **Names** are 1 to 12 letters, digits, spaces and underscores, with neither
+  of the last two at an end. "Bob" and "bob " shared a save file but could
+  both be online; so could "mod ash" and "mod_ash".
+- A window open at logout is closed first, so whatever it holds is given
+  back before the save. A player who has left forgets who they fought, so
+  players are no longer kept in memory by those who knew them.
+- The empty JDBC saver and loader are gone: the saver threw players away
+  without a word.
+
+### Ground items
+
+- **Items lie on the ground** (`GroundItems`, in the engine): dropped from
+  the inventory (its "Drop" option, packet 87), taken with "Take" (packet
+  236), and left by fights. A dropped item is its owner's alone for 60
+  seconds, then everyone's, and disappears 3 minutes after the drop. A
+  stackable item dropped where its owner already has a private pile of it
+  joins the pile, which starts its timers again. World items (everyone's,
+  coming back a while after they are taken) are supported for content to
+  place; none are placed yet.
+- **Taking an item** walks the player to it as the client does, and takes
+  it on the tick they arrive: from its tile, or from next to it if it lies
+  where no one can stand (a table). If they stop short, or someone else
+  takes it first, nothing happens. Which pile is taken is decided on
+  arrival: the player's own first.
+- **No item is ever made or lost.** Everything happens on the game thread,
+  in order. A drop checks for room before the item leaves the inventory;
+  a pickup puts the item in the inventory first and takes off the ground
+  exactly what went in, the rest staying there; an item is marked gone the
+  moment it is, so a second pickup in the same tick finds nothing. A tile
+  holds at most 128 items and a region 1024: a drop where there is no room
+  keeps the item in the inventory, with a message.
+- **Arrows, bolts and thrown weapons land under the target** with their
+  hit, the shooter's to pick up, unless they break (one in five). A
+  shooter's arrows on a tile make one pile.
+- **Clients are told exactly what they can see.** Items live in the 8 by 8
+  regions the client's zone packets address. Every change is recorded once
+  a tick, with who can see it, and after each player's update each player
+  is sent the changes in the 13 by 13 regions of their map: one packet per
+  region, read back byte for byte by the tests as the client reads it. The
+  client keeps its items when its map moves or its player changes plane,
+  so then the player's regions that have ever held an item are cleared and
+  sent afresh, which also puts right anything a client got wrong. Where a
+  player sees two piles of one item on a tile and one goes, both are taken
+  off and the other put back, since the client takes off the first with
+  the id. An amount past 65,535 shows as 65,535 (the client's limit).
+- `::grounditems` (admins) counts the items on the ground and on the tile.
 
 ### Magic combat
 
@@ -65,9 +137,79 @@ spellbooks, autocasting, and what the engine needed for them.
   without reading the inventory into a plugin, or needing its definition.
 - `Prayer::Altars.use`: another plugin can say what praying at an altar
   does.
+- The zone packets the client reads for ground items: region updates (60,
+  adding, removing and changing the amount of items) and region clears
+  (64); and `ItemOptionEvent` and `PickupItemEvent` for what it sends.
+- `ItemDefinition.isStackable(id)`, safe for an id with no definition.
+- Services can be stopped, in the order `data/services.xml` lists them, and
+  are started in that order too (it was a hash map's).
+- `World#getPlayer(name)`; players online are found by name in a map.
+- `Region#getObject(id, position)`.
 
-### Fixes
+### Fixes: what clients can send
 
+- **Any tile could be a bank booth, a rock or an altar** to a client that
+  said so. Objects must now be on the map where the client says, on the
+  player's plane (`ObjectActionVerificationHandler`, the first handler of
+  object clicks).
+- **"Deposit X" of a negative amount made coins** out of one. Negative
+  amounts do nothing, in the bank and in `Inventory#remove`.
+- **Worn items could be dragged into any slot**, a shield onto the head for
+  one. The game has no such dragging, so it is ignored. The bank can only
+  be rearranged while it is open.
+- Commands with several spaces, and empty ones, are read properly.
+- One client's failing packet, however it fails, no longer ends the tick for
+  everyone; a client sending faster than the server reads is logged once
+  rather than for every packet, and cannot hold up the tick.
+
+### Fixes: the rest of the audit
+
+- **Stats recovered twice as fast, and Prayer points came back by
+  themselves.** Apollo's own recovery task still ran beside the combat
+  plugin's. It is gone; only altars restore Prayer.
+- **Players going west or south never left the view** of those they left
+  behind, whose clients went on drawing them, because the distance between
+  two positions was not absolute. Players on other floors are not shown
+  either.
+- **Objects on bridges** (760 with options, four bank booths among them) are
+  on the plane of whoever crosses the bridge, as in the client.
+- **Three ore rocks had wrong ids**, one of them a catapult's, so some clay
+  and tin rocks could not be mined.
+- **Levels came one point of experience early** with fractions of a point.
+  The table is worked out once, not at every hit. A new combat level shows
+  at once.
+- **An idle client's connection to the update server was closed** by the
+  message it sends to keep it open. A file the cache does not have (16 of its
+  music tracks) is answered as missing instead of not at all. Requests of the
+  same priority are served in order, and there is room for a full server to
+  load at once.
+- Depositing noted items into a full bank that has the item works. Wielding
+  or removing a stack that does not all fit keeps the rest.
+- Walking to an object and stopping short of it ends the action, which used
+  to wait for ever.
+- A window or an amount dialog opened by another one's listener is no longer
+  forgotten.
+- A failure while sending players their updates is logged; it was swallowed.
+  A failing task is stopped even if it fails with an `Error`.
+- Values in XML files may contain entities such as `&amp;`; all but the last
+  part was lost.
+- The low memory and reconnecting flags of a login were the wrong way round.
+
+### Fixes: ground items and magic
+
+- **A stack could be destroyed or made negative.** `Inventory#add` summed a
+  stack and the amount added as ints, which wrapped round past
+  2,147,483,647 into a negative amount (an exception, after a deposit had
+  already taken the items from the inventory), and set a stack that
+  overflowed to the excess instead of the most. A stack now fills to the
+  most and the rest comes back.
+- **A deposit onto a full bank stack lost what did not fit**; it now stays
+  in the inventory. A deposit from an empty slot no longer throws.
+- **Burying bones never worked from the client.** "Bury" is an item's own
+  first option, which the client sends as packet 122; Apollo did not
+  decode it, and the prayer plugin listened for an interface's item action
+  instead. The item option packets (122, 16, 75 and 87) are now decoded as
+  `ItemOptionEvent`s.
 - **Plugins load after the plugins they depend on.** Apollo's plugin manager
   recursed on the plugin itself instead of each dependency, so dependencies
   were never loaded first and plugins loaded in whatever order a hash map
@@ -82,8 +224,25 @@ spellbooks, autocasting, and what the engine needed for them.
   rest of the definition wrongly, the name included. Every item of the 317
   cache that is not a note now has its name.
 
+### Tests
+
+- 45 more, 264 in all, that now cover what had none: logging in and out,
+  saving, the update server, the handlers of clicks, and the server as a
+  whole, with every plugin as it is installed.
+
 ### Under load
 
+- The whole tick with 2000 players walking about takes 9 ms spread over 36
+  map squares and 21 ms crowded into one, of the 600 ms there are. Saving
+  all 2000 with full banks holds up one tick by 16 to 37 ms, and they are
+  on the disk 7 seconds later.
+- Ground items: one queue of timers by tick (no task per item), changes
+  looked up by map square, and only the regions round a player read when
+  they need everything. Measured with 87,000 items and 2000 players packed
+  into 64 map squares: the timers take 0.05 ms a tick, 400 drops 0.24 ms,
+  and sending every player the changes they see about 8 ms on one thread
+  (the synchronization phase spreads it over the processor's cores). A
+  player whose map moves costs about 45 microseconds.
 - Freezes and stuns cost no task. Runes are counted and taken in Java, a
   call for each kind of rune. 2000 players casting every 5 ticks take about
   6 to 8 ms a tick, and their spells landing about 3 to 4 ms.
@@ -491,5 +650,5 @@ plugin ahead of 1.0.4 and 1.0.5.
 - **1.0.4:** complete melee: combat-tab interfaces, special attacks, correct
   equipment bonuses.
 - **1.0.5S:** ranged combat and prayer (done).
-- **1.0.5U:** magic combat (done).
-- **1.0.5F:** skulling, and ground items with drop on death.
+- **1.0.5U:** magic combat and ground items (done).
+- **1.0.5F:** skulling, and drop on death.

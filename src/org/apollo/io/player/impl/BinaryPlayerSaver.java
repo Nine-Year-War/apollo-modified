@@ -1,9 +1,9 @@
 package org.apollo.io.player.impl;
 
+import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -15,20 +15,58 @@ import org.apollo.game.model.Position;
 import org.apollo.game.model.SavedAttributes;
 import org.apollo.game.model.Skill;
 import org.apollo.game.model.SkillSet;
+import org.apollo.io.player.PlayerSave;
 import org.apollo.io.player.PlayerSaver;
 import org.apollo.util.StreamUtil;
 
 /**
  * A {@link PlayerSaver} implementation that saves player data to a binary
- * file.
+ * file, one for each player, read by {@link BinaryPlayerLoader}.
  * @author Graham
  */
 public final class BinaryPlayerSaver implements PlayerSaver {
 
+	/**
+	 * About how big a save is, in bytes.
+	 */
+	private static final int TYPICAL_SIZE = 4096;
+
+	/**
+	 * The directory the saves are kept in.
+	 */
+	private final Path directory;
+
+	/**
+	 * Creates a saver that keeps saves in the saved games directory.
+	 */
+	public BinaryPlayerSaver() {
+		this(BinaryPlayerUtil.SAVED_GAMES_DIRECTORY);
+	}
+
+	/**
+	 * Creates a saver.
+	 * @param directory The directory to keep saves in.
+	 */
+	public BinaryPlayerSaver(Path directory) {
+		this.directory = directory;
+	}
+
 	@Override
-	public void savePlayer(Player player) throws Exception {
-		File f = BinaryPlayerUtil.getFile(player.getName());
-		try (DataOutputStream out = new DataOutputStream(new FileOutputStream(f))) {
+	public PlayerSave capture(Player player) throws IOException {
+		Path file = BinaryPlayerUtil.getFile(directory, player.getName());
+		byte[] save = encode(player);
+		return () -> BinaryPlayerUtil.write(file, save);
+	}
+
+	/**
+	 * Encodes a player.
+	 * @param player The player.
+	 * @return The contents of their file.
+	 * @throws IOException if an I/O error occurs.
+	 */
+	private byte[] encode(Player player) throws IOException {
+		ByteArrayOutputStream bytes = new ByteArrayOutputStream(TYPICAL_SIZE);
+		try (DataOutputStream out = new DataOutputStream(bytes)) {
 			// write credentials and privileges
 			StreamUtil.writeString(out, player.getName());
 			StreamUtil.writeString(out, player.getCredentials().getPassword());
@@ -53,8 +91,6 @@ public final class BinaryPlayerSaver implements PlayerSaver {
 			for (int i = 0; i < colors.length; i++) {
 				out.writeByte(colors[i]);
 			}
-			out.flush();
-
 			// write inventories
 			writeInventory(out, player.getInventory());
 			writeInventory(out, player.getEquipment());
@@ -71,6 +107,7 @@ public final class BinaryPlayerSaver implements PlayerSaver {
 
 			writeAttributes(out, player);
 		}
+		return bytes.toByteArray();
 	}
 
 	/**

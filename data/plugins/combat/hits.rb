@@ -12,6 +12,10 @@
 # died in the meantime. The attacker may have logged out, died or started
 # another fight: the hit still lands, as a projectile in the air does.
 #
+# An arrow, bolt or thrown weapon lands under the victim with its hit, where
+# the shooter can pick it up, unless it breaks (AMMO_BREAK_CHANCE); it joins
+# the shooter's pile there (see org.apollo.game.model.region.GroundItems).
+#
 # A spell's hit carries its Cast (magic.rb): it lands as Magic.land says,
 # and its impact graphic (or the splash) is shown on the tick before, with
 # the delay that makes the client play it on the very cycle the missile
@@ -25,8 +29,9 @@ java_import 'org.apollo.game.scheduling.ScheduledTask'
 module Combat
   module Hits
     # The hits one attack sends: their damages, landing together, the
-    # special that sent them (or nil) and the spell's Cast (or nil).
-    Pending = Data.define(:attacker, :victim, :damages, :style, :special, :cast)
+    # special that sent them (or nil), the spell's Cast (or nil) and the
+    # item each shot leaves on the ground (or nil).
+    Pending = Data.define(:attacker, :victim, :damages, :style, :special, :cast, :ammo)
 
     # Lands the hits due each tick. It runs before every other task.
     class Lander < ScheduledTask
@@ -46,13 +51,21 @@ module Combat
     # The pending hits, by the tick they land on.
     @due = {}
 
+    # Where the rolls for ammo breaking come from: Random, or a stand-in that
+    # tests set.
+    @random = Random
+
+    class << self
+      attr_accessor :random
+    end
+
     module_function
 
     # Queues the hits of an attack to land some ticks from now.
-    def queue(ticks, attacker, victim, damages, style, special = nil, cast = nil)
+    def queue(ticks, attacker, victim, damages, style, special = nil, cast = nil, ammo: nil)
       raise ArgumentError, "hits land at least a tick later, not #{ticks}" unless ticks.positive?
 
-      pending = Pending.new(attacker:, victim:, damages:, style:, special:, cast:)
+      pending = Pending.new(attacker:, victim:, damages:, style:, special:, cast:, ammo:)
       (@due[Combat.tick + ticks] ||= []) << pending
       Magic.show_impact(pending) if cast and ticks == 1 # this tick's look ahead has been
     end
@@ -81,6 +94,19 @@ module Combat
             end
           end
         end
+        Combat.safely('dropping ammo', victim) { drop_ammo(pending) } if pending.ammo
+      end
+    end
+
+    # Leaves each shot's ammo under the victim, unless it breaks: the
+    # shooter's, to pick up, joining their pile there. Where there is no room
+    # (a full tile) it is lost.
+    def drop_ammo(pending, random = Hits.random)
+      shots = pending.damages.size
+      shots.times do
+        next if random.rand < AMMO_BREAK_CHANCE
+
+        World.world.ground_items.drop(pending.attacker.encoded_name, pending.ammo, 1, pending.victim.position)
       end
     end
 

@@ -10,8 +10,9 @@
 #   steps off first, as a melee fighter does.
 # - Ammo: bows and crossbows fire what the ammo slot holds, if the weapon
 #   takes it (weapons.rb); thrown weapons throw themselves. Each shot uses
-#   one up. The game drops most ammo under the target to be picked up;
-#   there are no ground items yet, so for now it is all used up.
+#   one up, which lands under the target when the hit does, to be picked
+#   up, unless it breaks (AMMO_BREAK_CHANCE). The crystal bow's arrows are
+#   its own and vanish.
 # - Accuracy uses the Ranged level and the ranged attack bonus against the
 #   target's Defence and ranged defence bonus; the max hit uses the Ranged
 #   level and the ammo's ranged strength (ammo.rb), with the same formulas
@@ -168,6 +169,13 @@ module Combat
     # first one at or after it, and never this one.
     def ticks_until(cycle)
       [(cycle + CYCLES_PER_TICK - 1) / CYCLES_PER_TICK, 1].max
+    end
+
+    # The item a character's shots leave on the ground (an arrow, a dart),
+    # or nil (the crystal bow's arrows). Asked before the shots use it up.
+    def dropped_ammo(character)
+      slot = ammo_slot(Weapons.profile_for(character))
+      slot && character.equipment.get(slot)&.id
     end
 
     # Takes shots' worth of ammo from where the weapon fires it.

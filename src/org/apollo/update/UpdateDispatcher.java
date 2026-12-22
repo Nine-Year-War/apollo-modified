@@ -4,6 +4,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.PriorityBlockingQueue;
 
+import org.apollo.game.model.WorldConstants;
 import org.apollo.net.codec.jaggrab.JagGrabRequest;
 import org.apollo.net.codec.update.OnDemandRequest;
 
@@ -17,9 +18,11 @@ import io.netty.handler.codec.http.HttpRequest;
 public final class UpdateDispatcher {
 
 	/**
-	 * The maximum size of a queue before requests are rejected.
+	 * The maximum size of a queue before requests are rejected. A client asks
+	 * for up to ten files at a time, so this lets everyone load at once, as
+	 * they do after a restart.
 	 */
-	private static final int MAXIMUM_QUEUE_SIZE = 1024;
+	private static final int MAXIMUM_QUEUE_SIZE = 10 * WorldConstants.MAXIMUM_PLAYERS;
 
 	/**
 	 * A queue for pending 'on-demand' requests.

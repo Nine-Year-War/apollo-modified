@@ -9,7 +9,6 @@ import org.apollo.game.action.Action;
 import org.apollo.game.event.Event;
 import org.apollo.game.event.impl.ServerMessageEvent;
 import org.apollo.game.model.Inventory.StackMode;
-import org.apollo.game.scheduling.impl.SkillNormalizationTask;
 import org.apollo.game.sync.block.HitBlock;
 import org.apollo.game.sync.block.HitUpdateBlock;
 import org.apollo.game.sync.block.InteractingCharacterBlock;
@@ -92,9 +91,10 @@ public abstract class Character {
 	private final SkillSet skillSet = new SkillSet();
 
 	/**
-	 * Transient attributes, which plugins use to keep per-character state
-	 * (e.g. combat timers). They are not saved, and are only accessed from the
-	 * game thread.
+	 * Attributes, which plugins use to keep per-character state (e.g. combat
+	 * timers). They last until the character leaves the world, except those
+	 * registered with {@link SavedAttributes}, which are saved with a player.
+	 * They are only accessed from the game thread.
 	 */
 	private final Map<String, Object> attributes = new HashMap<>();
 
@@ -108,20 +108,11 @@ public abstract class Character {
 	 * Creates a new character with the specified initial position.
 	 * @param position The initial position of this character.
 	 */
-	// The walking queue and skill normalization task hold a reference to this
-	// character by design; the task only runs on a later game pulse, after
-	// construction has completed.
+	// The walking queue holds a reference to this character by design; it is
+	// not used until construction has completed.
 	@SuppressWarnings("this-escape")
 	public Character(Position position) {
 		this.position = position;
-		init();
-	}
-
-	/**
-	 * Initialises this character.
-	 */
-	private void init() {
-		World.getWorld().schedule(new SkillNormalizationTask(this));
 	}
 
 	/**
@@ -478,6 +469,13 @@ public abstract class Character {
 	 */
 	public void removeAttribute(String name) {
 		attributes.remove(name);
+	}
+
+	/**
+	 * Removes every attribute. Called when the character leaves the world.
+	 */
+	void clearAttributes() {
+		attributes.clear();
 	}
 
 	/**

@@ -71,7 +71,7 @@ public final class PlayerSynchronizationTask extends SynchronizationTask {
 
 		for (Iterator<Player> it = localPlayers.iterator(); it.hasNext(); ) {
 			Player p = it.next();
-			if (!p.isActive() || p.isTeleporting() || p.getPosition().getLongestDelta(player.getPosition()) > player.getViewingDistance()) {
+			if (!p.isActive() || p.isTeleporting() || !isInView(p)) {
 				it.remove();
 				segments.add(new RemoveCharacterSegment());
 			} else {
@@ -91,7 +91,7 @@ public final class PlayerSynchronizationTask extends SynchronizationTask {
 				break;
 			}
 			// we do not check p.isActive() here, since if they are active they must be in the repository
-			if (p != player && p.getPosition().isWithinDistance(player.getPosition(), player.getViewingDistance()) && !localPlayers.contains(p)) {
+			if (p != player && isInView(p) && !localPlayers.contains(p)) {
 				localPlayers.add(p);
 				added++;
 
@@ -108,6 +108,18 @@ public final class PlayerSynchronizationTask extends SynchronizationTask {
 
 		PlayerSynchronizationEvent event = new PlayerSynchronizationEvent(lastKnownRegion, player.getPosition(), regionChanged, segment, oldLocalPlayers, segments);
 		player.send(event);
+	}
+
+	/**
+	 * Checks if the player can see another: near enough, and on the same
+	 * plane (the client draws everyone it is told about on its own plane).
+	 * @param other The other player.
+	 * @return {@code true} if so.
+	 */
+	private boolean isInView(Player other) {
+		Position position = player.getPosition();
+		Position there = other.getPosition();
+		return there.getHeight() == position.getHeight() && there.isWithinDistance(position, player.getViewingDistance());
 	}
 
 }

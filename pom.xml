@@ -125,6 +125,29 @@
           <!-- plugin tests run JRuby, which loads native helpers -->
           <argLine>--enable-native-access=ALL-UNNAMED</argLine>
         </configuration>
+        <executions>
+          <execution>
+            <id>default-test</id>
+            <configuration>
+              <excludes>
+                <exclude>org/apollo/TestServer.java</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+          <!-- the whole server, in a JVM of its own: what the plugins add to
+               the world cannot be taken away again -->
+          <execution>
+            <id>server-test</id>
+            <goals>
+              <goal>test</goal>
+            </goals>
+            <configuration>
+              <includes>
+                <include>org/apollo/TestServer.java</include>
+              </includes>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
 
       <!-- Copy runtime dependencies next to the jar so it can be run with java -jar. -->

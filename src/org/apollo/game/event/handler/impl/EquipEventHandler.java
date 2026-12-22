@@ -73,7 +73,6 @@ public final class EquipEventHandler extends EventHandler<EquipEvent> {
 
 			int equipmentSlot = equipDef.getSlot();
 
-			// TODO: equip event decoder for 317, and remove event decoder for both
 			// TODO: put all this into another method somewhere
 
 			// check if there is enough space for a two handed weapon
@@ -106,6 +105,16 @@ public final class EquipEventHandler extends EventHandler<EquipEvent> {
 			}
 
 			Item previous = equipment.get(equipmentSlot);
+
+			// what is worn now joins its stack in the inventory, if there is one:
+			// not if the stack could not take it all (the rest would be lost)
+			if (previous != null && previous.getId() != item.getId() && ItemDefinition.isStackable(previous.getId())
+					&& (long) inventory.getAmount(previous.getId()) + previous.getAmount() > Integer.MAX_VALUE) {
+				inventory.forceCapacityExceeded();
+				ctx.breakHandlerChain();
+				return;
+			}
+
 			if (itemDef.isStackable() && previous != null && previous.getId() == item.getId()) {
 				// we know the item is there, so we can let the inventory class do its stacking magic
 				inventory.remove(item);

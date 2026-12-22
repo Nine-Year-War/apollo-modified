@@ -63,10 +63,12 @@ public final class Scheduler {
 			task = it.next();
 			try {
 				task.pulse();
-			} catch (Exception e) {
+			} catch (Throwable t) {
 				// a failing task (e.g. a plugin bug) must not stop the other
-				// tasks, or the rest of the pulse, from running
-				logger.log(Level.SEVERE, "Error executing task " + task + ", stopping it.", e);
+				// tasks, or the rest of the pulse, from running; errors too (a
+				// plugin that recurses for ever), or the task would fail again
+				// every pulse and nothing after it would ever run
+				logger.log(Level.SEVERE, "Error executing task " + task + ", stopping it.", t);
 				task.stop();
 			}
 			if (!task.isRunning()) {

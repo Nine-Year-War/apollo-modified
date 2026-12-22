@@ -80,6 +80,7 @@ public final class UpdateService extends Service {
 	/**
 	 * Stops the threads in the pool.
 	 */
+	@Override
 	public void stop() {
 		for (RequestWorker<?, ?> worker : workers) {
 			worker.stop();

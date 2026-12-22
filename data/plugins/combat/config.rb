@@ -59,6 +59,10 @@ module Combat
   # drained stats move one level back towards normal (Prayer excepted).
   RECOVERY_TICKS = 100
 
+  # The chance an arrow, bolt or thrown weapon breaks rather than landing
+  # under its target.
+  AMMO_BREAK_CHANCE = 0.2
+
   # How long a stunned character cannot move or attack.
   STUN_TICKS = 3
 

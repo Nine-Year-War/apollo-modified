@@ -131,6 +131,7 @@ final class CombatHarness implements AutoCloseable {
 	@Override
 	public void close() {
 		World.getWorld().getRegionRepository().clear();
+		World.getWorld().getGroundItems().clear();
 		attacker.stopAction();
 		target.stopAction();
 		World.getWorld().getPidOrder().remove(attacker);

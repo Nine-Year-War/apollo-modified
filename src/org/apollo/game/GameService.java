@@ -2,11 +2,16 @@ package org.apollo.game;
 
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import org.apollo.Service;
 import org.apollo.game.event.handler.chain.EventHandlerChainGroup;
@@ -30,11 +35,36 @@ import org.apollo.util.xml.XmlParser;
 public final class GameService extends Service {
 
 	/**
-	 * The number of times to unregister players per cycle. This is to ensure
-	 * the saving threads don't get swamped with requests and slow everything
-	 * down.
+	 * The logger for this class.
 	 */
-	private static final int UNREGISTERS_PER_CYCLE = 50;
+	private static final Logger logger = Logger.getLogger(GameService.class.getName());
+
+	/**
+	 * How often every player online is saved, in ticks (5 minutes): what a
+	 * crash can cost them. They are all copied on the same tick, so an item
+	 * that changed hands is saved with one player, not both or neither.
+	 */
+	static final int SAVE_TICKS = 500;
+
+	/**
+	 * The longest a player whose connection has closed is kept in the world by
+	 * a {@link org.apollo.game.model.LogoutListener}, in ticks (a minute).
+	 */
+	static final int MAXIMUM_LOGOUT_TICKS = 100;
+
+	/**
+	 * How long to wait for the last pulse when the server stops, in seconds.
+	 */
+	private static final int STOP_TIMEOUT = 10;
+
+	/**
+	 * A player whose connection has closed.
+	 * @param player The player.
+	 * @param since The tick it was noticed on.
+	 */
+	private record Departure(Player player, long since) {
+
+	}
 
 	/**
 	 * The scheduled executor service.
@@ -42,9 +72,15 @@ public final class GameService extends Service {
 	private final ScheduledExecutorService scheduledExecutor = Executors.newSingleThreadScheduledExecutor(new NamedThreadFactory("GameService"));
 
 	/**
-	 * A queue of players to remove.
+	 * A queue of players to remove, added to by the network threads.
 	 */
 	private final Queue<Player> oldPlayers = new ConcurrentLinkedQueue<Player>();
+
+	/**
+	 * The players who are on their way out of the world: those from the queue
+	 * that may not have been allowed to leave yet.
+	 */
+	private final List<Departure> departures = new ArrayList<>();
 
 	/**
 	 * The {@link EventHandlerChainGroup}.
@@ -113,15 +149,11 @@ public final class GameService extends Service {
 	 */
 	public void pulse() {
 		synchronized (this) {
-			LoginService loginService = getContext().getService(LoginService.class);
 			World world = World.getWorld();
 
-			int unregistered = 0;
-			Player old;
-			while (unregistered < UNREGISTERS_PER_CYCLE && (old = oldPlayers.poll()) != null) {
-				loginService.submitSaveRequest(old.getSession(), old);
-				unregistered++;
-			}
+			// first, so that nothing a player sent before leaving is handled
+			// once they have been saved
+			unregisterOldPlayers(world);
 
 			// players' packets are handled in PID order (see PidOrder); the
 			// order cannot change whilst the pulse holds the lock
@@ -136,6 +168,7 @@ public final class GameService extends Service {
 			world.pulse();
 
 			synchronizer.synchronize();
+			world.getGroundItems().endTick(); // every player has been sent this tick's changes
 
 			// send everything written this pulse in one write per client
 			for (Player p : world.getPlayerRepository()) {
@@ -144,25 +177,94 @@ public final class GameService extends Service {
 					session.flush();
 				}
 			}
+
+			if (world.getTick() % SAVE_TICKS == 0) {
+				saveAll(world); // last: nobody waits for it
+			}
 		}
 	}
 
 	/**
-	 * Registers a player (may block!).
-	 * @param player The player.
-	 * @return A {@link RegistrationStatus}.
+	 * Takes the players whose connections have closed out of the world, unless
+	 * something keeps them there.
+	 * @param world The world.
 	 */
-	public RegistrationStatus registerPlayer(Player player) {
-		synchronized (this) {
-			return World.getWorld().register(player);
+	private void unregisterOldPlayers(World world) {
+		Player old;
+		while ((old = oldPlayers.poll()) != null) {
+			departures.add(new Departure(old, world.getTick()));
+		}
+
+		for (Iterator<Departure> it = departures.iterator(); it.hasNext();) {
+			Departure departure = it.next();
+			if (world.getTick() - departure.since() >= MAXIMUM_LOGOUT_TICKS || world.mayLogOut(departure.player())) {
+				it.remove();
+				unregister(world, departure.player());
+			}
 		}
 	}
 
 	/**
-	 * Registers a player and, if that succeeds, runs an action before the next
-	 * pulse can start. The action runs whilst the game lock is held, so it must
-	 * not block: it is meant for queueing work, e.g. on a channel's event loop,
-	 * ahead of anything the next pulse does for the player.
+	 * Takes a player out of the world, saving them as they leave it.
+	 * @param world The world.
+	 * @param player The player.
+	 */
+	private void unregister(World world, Player player) {
+		if (!player.isActive()) {
+			return; // they have left already
+		}
+
+		try {
+			player.stopAction();
+			player.getInterfaceSet().close(); // whoever opened it may have items to give back
+		} catch (Throwable t) {
+			logger.log(Level.SEVERE, "Error whilst logging " + player + " out.", t);
+		}
+
+		getContext().getService(LoginService.class).submitSaveRequest(player, true);
+		world.unregister(player);
+	}
+
+	/**
+	 * Saves every player in the world.
+	 * @param world The world.
+	 */
+	private void saveAll(World world) {
+		LoginService loginService = getContext().getService(LoginService.class);
+		for (Player player : world.getPlayerRepository()) {
+			loginService.submitSaveRequest(player, false);
+		}
+	}
+
+	/**
+	 * Stops the game: once the current pulse has finished there are no more,
+	 * and every player leaves the world.
+	 */
+	@Override
+	public void stop() {
+		scheduledExecutor.shutdown();
+		try {
+			if (!scheduledExecutor.awaitTermination(STOP_TIMEOUT, TimeUnit.SECONDS)) {
+				logger.warning("The last pulse has not finished: saving players anyway.");
+			}
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+
+		synchronized (this) {
+			World world = World.getWorld();
+			for (Player player : world.getPlayerRepository()) {
+				unregister(world, player);
+			}
+		}
+	}
+
+	/**
+	 * Registers a player (may block!) and, if that succeeds, runs an action
+	 * before the next pulse can start. The action runs whilst the game lock is
+	 * held, so it must not block: it is meant for queueing work, e.g. on a
+	 * channel's event loop, ahead of anything the next pulse does for the
+	 * player.
 	 * @param player The player.
 	 * @param onRegistered The action to run if the player was registered.
 	 * @return The registration status.
@@ -178,22 +280,13 @@ public final class GameService extends Service {
 	}
 
 	/**
-	 * Unregisters a player. Returns immediately. The player is unregistered
-	 * at the start of the next cycle.
+	 * Unregisters a player. Returns immediately. The player is saved and
+	 * unregistered at the start of the next cycle, or of the first one that
+	 * no {@link org.apollo.game.model.LogoutListener} keeps them for.
 	 * @param player The player.
 	 */
 	public void unregisterPlayer(Player player) {
 		oldPlayers.add(player);
-	}
-
-	/**
-	 * Finalizes the unregistration of a player.
-	 * @param player The player.
-	 */
-	public void finalizePlayerUnregistration(Player player) {
-		synchronized (this) {
-			World.getWorld().unregister(player);
-		}
 	}
 
 }

@@ -155,9 +155,10 @@ public final class InterfaceSet {
 		amountListener = null; // TODO should we notify??
 
 		interfaces.clear();
-		if (listener != null) {
-			listener.interfaceClosed();
-			listener = null;
+		InterfaceListener closed = listener;
+		listener = null; // first: the listener may open another interface
+		if (closed != null) {
+			closed.interfaceClosed();
 		}
 	}
 
@@ -167,9 +168,10 @@ public final class InterfaceSet {
 	 * @param amount The amount.
 	 */
 	public void enteredAmount(int amount) {
-		if (amountListener != null) {
-			amountListener.amountEntered(amount);
-			amountListener = null;
+		EnterAmountListener entered = amountListener;
+		amountListener = null; // first: the listener may ask for another amount
+		if (entered != null) {
+			entered.amountEntered(amount);
 		}
 	}
 

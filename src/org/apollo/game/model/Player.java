@@ -34,6 +34,12 @@ public final class Player extends Character {
 	public static final int NO_PRAYER_ICON = -1;
 
 	/**
+	 * The ground item plane of a player whose client has not been sent any
+	 * ground items since it logged in.
+	 */
+	public static final int NO_GROUND_ITEM_PLANE = -1;
+
+	/**
 	 * An enumeration with the different privilege levels a player can have.
 	 * @author Graham
 	 */
@@ -137,6 +143,12 @@ public final class Player extends Character {
 	 * A flag indicating if the region changed in the last cycle.
 	 */
 	private boolean regionChanged = false;
+
+	/**
+	 * The plane whose ground items the client was last sent, or {@link
+	 * #NO_GROUND_ITEM_PLANE} before any were (see GroundItems).
+	 */
+	private int groundItemPlane = NO_GROUND_ITEM_PLANE;
 
 	/**
 	 * The player's appearance.
@@ -505,6 +517,22 @@ public final class Player extends Character {
 	 */
 	public boolean hasRegionChanged() {
 		return regionChanged;
+	}
+
+	/**
+	 * Gets the plane whose ground items the client was last sent.
+	 * @return The plane, or {@link #NO_GROUND_ITEM_PLANE} before any were.
+	 */
+	public int getGroundItemPlane() {
+		return groundItemPlane;
+	}
+
+	/**
+	 * Sets the plane whose ground items the client was last sent.
+	 * @param plane The plane.
+	 */
+	public void setGroundItemPlane(int plane) {
+		this.groundItemPlane = plane;
 	}
 
 	/**

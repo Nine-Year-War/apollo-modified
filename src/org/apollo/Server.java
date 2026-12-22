@@ -168,13 +168,15 @@ public final class Server {
 	}
 
 	/**
-	 * Closes all listeners and connections and releases the network threads.
-	 * Invoked from a JVM shutdown hook so that the process exits cleanly when
-	 * it is interrupted.
+	 * Closes all listeners and connections, stops the services - which saves
+	 * everyone who was playing - and releases the network threads. Invoked
+	 * from a JVM shutdown hook so that the process exits cleanly when it is
+	 * interrupted.
 	 */
 	public void shutdown() {
 		logger.info("Shutting down Apollo...");
 		context.getChannelGroup().close().awaitUninterruptibly();
+		serviceManager.stopAll();
 		acceptorGroup.shutdownGracefully().syncUninterruptibly();
 		ioGroup.shutdownGracefully().syncUninterruptibly();
 	}

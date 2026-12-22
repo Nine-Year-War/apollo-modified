@@ -36,26 +36,49 @@ public final class PlayerLoaderWorker implements Runnable {
 	private final LoginRequest request;
 
 	/**
+	 * What to do if the login fails.
+	 */
+	private final Runnable failed;
+
+	/**
 	 * Creates a {@link PlayerLoaderWorker} which will do the work for a single
 	 * player load request.
 	 * @param loader The current player loader.
 	 * @param session The {@link LoginSession} which initiated the request.
 	 * @param request The {@link LoginRequest} object.
+	 * @param failed What to do if the player does not enter the world.
 	 */
-	public PlayerLoaderWorker(PlayerLoader loader, LoginSession session, LoginRequest request) {
+	public PlayerLoaderWorker(PlayerLoader loader, LoginSession session, LoginRequest request, Runnable failed) {
 		this.loader = loader;
 		this.session = session;
 		this.request = request;
+		this.failed = failed;
 	}
 
 	@Override
 	public void run() {
+		boolean entered = false;
 		try {
-			PlayerLoaderResponse response = loader.loadPlayer(request.getCredentials());
-			session.handlePlayerLoaderResponse(request, response);
+			entered = session.handlePlayerLoaderResponse(request, load());
+		} catch (Exception e) {
+			logger.log(Level.SEVERE, "Unable to log a player in.", e);
+		} finally {
+			if (!entered) {
+				failed.run();
+			}
+		}
+	}
+
+	/**
+	 * Loads the player.
+	 * @return The response.
+	 */
+	private PlayerLoaderResponse load() {
+		try {
+			return loader.loadPlayer(request.getCredentials());
 		} catch (Exception e) {
 			logger.log(Level.SEVERE, "Unable to load player's game.", e);
-			session.handlePlayerLoaderResponse(request, new PlayerLoaderResponse(LoginConstants.STATUS_COULD_NOT_COMPLETE));
+			return new PlayerLoaderResponse(LoginConstants.STATUS_COULD_NOT_COMPLETE);
 		}
 	}
 

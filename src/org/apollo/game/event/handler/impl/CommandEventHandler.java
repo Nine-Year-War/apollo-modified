@@ -16,7 +16,7 @@ public final class CommandEventHandler extends EventHandler<CommandEvent> {
 	@Override
 	public void handle(EventHandlerContext ctx, Player player, CommandEvent event) {
 		String str = event.getCommand();
-		String[] components = str.split(" ");
+		String[] components = str.trim().split(" +");
 
 		String name = components[0];
 		String[] arguments = new String[components.length - 1];

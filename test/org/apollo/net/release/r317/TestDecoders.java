@@ -13,6 +13,8 @@ import org.apollo.game.event.impl.SecondItemActionEvent;
 import org.apollo.game.event.impl.SwitchItemEvent;
 import org.apollo.game.event.impl.ThirdItemActionEvent;
 import org.apollo.game.event.impl.ThirdObjectActionEvent;
+import org.apollo.game.event.impl.WalkEvent;
+import org.apollo.game.model.Position;
 import org.apollo.net.codec.game.GamePacket;
 import org.apollo.net.meta.PacketType;
 import org.apollo.util.TextUtil;
@@ -224,6 +226,26 @@ public class TestDecoders {
 			{ 208, 4 }, { 249, 4 }, { 0, 0 } };
 		for (int[] size : sizes) {
 			assertEquals(size[1], Release317.PACKET_LENGTHS[size[0]], "length of packet " + size[0]);
+		}
+	}
+
+	/**
+	 * Tests the walk packets: the first tile, the turns as offsets from it,
+	 * and whether ctrl was held. A walk by the minimap (248) has 14 bytes
+	 * more at its end.
+	 */
+	@Test
+	public void testWalk() {
+		for (int opcode : new int[] { 164, 98, 248 }) {
+			ClientBuffer buffer = new ClientBuffer();
+			buffer.p2lea(3222).p1(-3).p1(2).p1(4).p1(-5).p2le(3218).p1c(1);
+			for (int i = 0; opcode == 248 && i < 14; i++) {
+				buffer.p1(99);
+			}
+			WalkEvent event = new WalkEventDecoder().decode(buffer.packet(opcode));
+			assertArrayEquals(new Position[] { new Position(3222, 3218), new Position(3219, 3220), new Position(3226, 3213) },
+					event.getSteps(), "opcode " + opcode);
+			assertTrue(event.isRunning());
 		}
 	}
 

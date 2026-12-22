@@ -1,6 +1,7 @@
 package org.apollo.io.player.impl;
 
 import org.apollo.game.model.Player;
+import org.apollo.io.player.PlayerSave;
 import org.apollo.io.player.PlayerSaver;
 
 /**
@@ -10,8 +11,10 @@ import org.apollo.io.player.PlayerSaver;
 public final class DiscardPlayerSaver implements PlayerSaver {
 
 	@Override
-	public void savePlayer(Player player) throws Exception {
-		/* discard player */
+	public PlayerSave capture(Player player) {
+		return () -> {
+			/* discard player */
+		};
 	}
 
 }

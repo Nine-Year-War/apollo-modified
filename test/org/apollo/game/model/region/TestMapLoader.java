@@ -153,6 +153,12 @@ public class TestMapLoader {
 
 		List<StaticObject> stored = regions.get(BASE_X + 7, BASE_Y + 7).getObjects(new Position(BASE_X + 7, BASE_Y + 7));
 		assertEquals(List.of(object(BIG, 7, 7, 0, ObjectType.INTERACTABLE, 0)), stored, "objects are kept");
+
+		Region region = regions.get(BASE_X + 7, BASE_Y + 7);
+		assertEquals(stored.get(0), region.getObject(BIG, new Position(BASE_X + 7, BASE_Y + 7)));
+		assertNull(region.getObject(SOLID, new Position(BASE_X + 7, BASE_Y + 7)), "another object");
+		assertNull(region.getObject(BIG, new Position(BASE_X + 6, BASE_Y + 7)), "another tile");
+		assertNull(region.getObject(BIG, new Position(BASE_X + 7, BASE_Y + 7, 1)), "another plane");
 	}
 
 	/**
@@ -166,7 +172,11 @@ public class TestMapLoader {
 				object(SOLID, 30, 30, 0, ObjectType.INTERACTABLE, 0)));
 		assertEquals(WALL_NORTH | PROJECTILE_NORTH, flags(30, 30, 0), "the bridge's railing, on the deck");
 		assertEquals(0, flags(30, 30, 1));
-		assertEquals(2, regions.get(BASE_X + 30, BASE_Y + 30).getObjectCount(), "both objects are kept");
+		Region region = regions.get(BASE_X + 30, BASE_Y + 30);
+		assertEquals(2, region.getObjectCount(), "both objects are kept");
+		assertEquals(ObjectType.STRAIGHT_WALL, region.getObjects(new Position(BASE_X + 30, BASE_Y + 30)).get(0).type(),
+				"on the plane of whoever crosses the bridge");
+		assertEquals(List.of(), region.getObjects(new Position(BASE_X + 30, BASE_Y + 30, 1)));
 	}
 
 	/**

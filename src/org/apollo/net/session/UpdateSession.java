@@ -46,7 +46,7 @@ public final class UpdateSession extends Session {
 
 	@Override
 	public void destroy() throws Exception {
-		// TODO implement
+		/* nothing to do: workers skip the requests of a closed channel */
 	}
 
 }

@@ -137,7 +137,10 @@ unreachable, unmoved target every tick costs one search, not one a tick.
   line). A fence stops walking but not an arrow.
 - **Ammo**: bows and crossbows fire what the ammo slot holds, if the weapon
   takes it; thrown weapons throw themselves; the crystal bow makes its own.
-  Each shot uses one up.
+  Each shot uses one up, which lands under the target with its hit unless
+  it breaks (`AMMO_BREAK_CHANCE`, one in five): the shooter's to pick up,
+  joining their pile there (the engine's `GroundItems`). The crystal bow's
+  arrows vanish.
 - **Accuracy and max hit** use the Ranged level (with its style boost), the
   ranged attack bonus and the ammo's ranged strength, with the same formulas
   as melee.
@@ -348,10 +351,9 @@ Read and write it with `State.get` and `State.set`. Saved values must be
 integers, booleans or strings.
 
 **Removing the plugin.** Delete or move this folder. Nothing else depends on
-it: the logout button checks `defined?(Combat)` before asking about the
-combat lock, the prayer plugin before asking for the prayer bonus, and the
-magic plugin before forgetting an autocast spell. Players' saved combat
-settings stay in their save files, unused.
+it: the prayer plugin checks `defined?(Combat)` before asking for the prayer
+bonus, and the magic plugin before forgetting an autocast spell. Players'
+saved combat settings stay in their save files, unused.
 
 ## Public API
 
@@ -360,7 +362,10 @@ Other plugins may call:
 - `Combat.start(attacker, victim, spell = nil)`: start a fight, if the rules
   allow it, or cast a spell at the victim.
 - `Combat.logout_locked?(player)`: whether the player fought too recently to
-  log out (used by `logout/logout.rb`).
+  log out. The plugin's `on :logout` hook says so to the engine, which asks
+  before the logout button works, and each tick once a client has closed: a
+  player in a fight stays in the world, for up to a minute, until they could
+  have logged out.
 - `Combat.dying?(character)`, `Combat.stunned?(character)`,
   `Combat.stun(character, ticks)`, `Combat.teleblocked?(character)`,
   `Combat.restore_stats(character)`, `Combat.respawn(character)`.
@@ -385,12 +390,13 @@ Java: `Character#damage`, `#dead?`, `#interact_with`, `#reset_interaction`,
 `Player#run_energy`, `#movement_animations=`; `World#tick`,
 `#collision_map` (`reached_object`, `traversable`, `has_line_of_sight`),
 `#path_finder` (`find_object`), `#send_projectile`; `Projectile`;
-`Inventory#get_amount` and `#take`; `SavedAttributes`; `InventoryAdapter`;
+`Inventory#get_amount` and `#take`; `World#ground_items` (`drop`);
+`SavedAttributes`; `InventoryAdapter`;
 the events `MagicOnPlayerEvent`, `WalkEvent`, `SetPlayerActionEvent`,
 `SwitchTabInterfaceEvent`, `SetInterfaceTextEvent`,
 `SetInterfaceItemModelEvent`, `SetInterfaceHiddenEvent` and `ConfigEvent`.
-Ruby (`bootstrap.rb`): `on :login`, `on :player_option`, `on :event`,
-`schedule`.
+Ruby (`bootstrap.rb`): `on :login`, `on :logout`, `on :player_option`,
+`on :event`, `schedule`.
 
 ## Testing
 
@@ -419,18 +425,21 @@ that do nothing, so every script but the `commands.rb` files loads):
 - `TestClientIds`: every animation and graphic the plugins send (every
   spell's too), and the prayer tab, against the client's (377) cache.
 
+- `TestServer` (in `test/org/apollo`) has two clients fight on the whole
+  server, with the plugins as they are installed: the logout lock, closing
+  the client in a fight, and stats recovering over time.
+
 Run the tests with `./mvnw test`.
 
 ## Limits
 
-- No NPCs or ground items: no drops on death, and ammo is used up rather
-  than dropped under the target. Doors stay as the cache has them (closed
-  doors block), until objects can be interacted with.
+- No NPCs, and nothing is dropped on death yet. Doors stay as the cache has
+  them (closed doors block), until objects can be interacted with.
 - Single-way combat only, so nothing needs multi-combat (the rune
   thrownaxe's Chainhit, Retribution hitting several players, bursts and
   barrages hitting those round the target).
-- The crystal bow does not degrade, and Protect Item does nothing yet (there
-  are no drops).
+- The crystal bow does not degrade, and Protect Item does nothing yet
+  (nothing is dropped on death).
 - Smoke spells do not poison (there is no poison), and nothing teleports
   yet for Tele Block to stop. Freezes and Tele Block end at logout.
 - The combat interfaces and update blocks are only encoded for 317-protocol

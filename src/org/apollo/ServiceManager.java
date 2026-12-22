@@ -2,8 +2,9 @@ package org.apollo;
 
 import java.io.FileInputStream;
 import java.io.InputStream;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import org.apollo.util.xml.XmlNode;
@@ -21,9 +22,9 @@ public final class ServiceManager {
 	private static final Logger logger = Logger.getLogger(ServiceManager.class.getName());
 
 	/**
-	 * The service map.
+	 * The service map, in the order the services are listed in.
 	 */
-	private Map<Class<? extends Service>, Service> services = new HashMap<Class<? extends Service>, Service>();
+	private final Map<Class<? extends Service>, Service> services = new LinkedHashMap<Class<? extends Service>, Service>();
 
 	/**
 	 * Creates and initializes the {@link ServiceManager}.
@@ -31,6 +32,17 @@ public final class ServiceManager {
 	 */
 	public ServiceManager() throws Exception {
 		init();
+	}
+
+	/**
+	 * Creates a {@link ServiceManager} with the given services, rather than
+	 * those {@code data/services.xml} lists.
+	 * @param services The services, in order.
+	 */
+	public ServiceManager(Service... services) {
+		for (Service service : services) {
+			this.services.put(service.getClass(), service);
+		}
 	}
 
 	/**
@@ -96,6 +108,21 @@ public final class ServiceManager {
 		for (Service service : services.values()) {
 			logger.fine("Starting service: " + service.getClass().getName() + "...");
 			service.start();
+		}
+	}
+
+	/**
+	 * Stops all the services, in the order they are listed in: the game before
+	 * the login service, which writes the players the game saves as it stops.
+	 */
+	public void stopAll() {
+		logger.info("Stopping services...");
+		for (Service service : services.values()) {
+			try {
+				service.stop();
+			} catch (RuntimeException e) {
+				logger.log(Level.SEVERE, "Error whilst stopping " + service.getClass().getName() + ".", e);
+			}
 		}
 	}
 

@@ -3,12 +3,10 @@ package org.apollo.login;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import org.apollo.game.model.Player;
-import org.apollo.io.player.PlayerSaver;
-import org.apollo.net.session.GameSession;
+import org.apollo.io.player.PlayerSave;
 
 /**
- * A class which processes a single save request.
+ * A class which writes a single save.
  * @author Graham
  */
 public final class PlayerSaverWorker implements Runnable {
@@ -19,40 +17,68 @@ public final class PlayerSaverWorker implements Runnable {
 	private static final Logger logger = Logger.getLogger(PlayerSaverWorker.class.getName());
 
 	/**
-	 * The player saver.
+	 * How many times to try to write a save before giving up.
 	 */
-	private final PlayerSaver saver;
+	static final int ATTEMPTS = 3;
 
 	/**
-	 * The game session.
+	 * How long to wait before trying again, in milliseconds.
 	 */
-	private final GameSession session;
+	private static final int RETRY_DELAY = 250;
 
 	/**
-	 * The player to save.
+	 * The player's name.
 	 */
-	private final Player player;
+	private final String name;
+
+	/**
+	 * The save.
+	 */
+	private final PlayerSave save;
+
+	/**
+	 * What to do once the save has been written, or given up on.
+	 */
+	private final Runnable finished;
 
 	/**
 	 * Creates the player saver worker.
-	 * @param saver The player saver.
-	 * @param session The game session.
-	 * @param player The player to save.
+	 * @param name The player's name.
+	 * @param save The save.
+	 * @param finished What to do once the save has been written, or given up
+	 * on.
 	 */
-	public PlayerSaverWorker(PlayerSaver saver, GameSession session, Player player) {
-		this.saver = saver;
-		this.session = session;
-		this.player = player;
+	public PlayerSaverWorker(String name, PlayerSave save, Runnable finished) {
+		this.name = name;
+		this.save = save;
+		this.finished = finished;
 	}
 
 	@Override
 	public void run() {
 		try {
-			saver.savePlayer(player);
-			session.handlePlayerSaverResponse(true);
+			for (int attempt = 1; !write(attempt) && attempt < ATTEMPTS; attempt++) {
+				Thread.sleep(RETRY_DELAY);
+			}
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		} finally {
+			finished.run();
+		}
+	}
+
+	/**
+	 * Tries to write the save.
+	 * @param attempt Which attempt this is, from 1.
+	 * @return {@code true} if it was written.
+	 */
+	private boolean write(int attempt) {
+		try {
+			save.write();
+			return true;
 		} catch (Exception e) {
-			logger.log(Level.SEVERE, "Unable to save player's game.", e);
-			session.handlePlayerSaverResponse(false);
+			logger.log(Level.SEVERE, "Unable to save " + name + "'s game (attempt " + attempt + " of " + ATTEMPTS + ").", e);
+			return false;
 		}
 	}
 

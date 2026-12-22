@@ -146,6 +146,8 @@ public final class MapLoader {
 
 	/**
 	 * Loads an object: stores it in its region and flags it if it blocks.
+	 * Everything on a bridge is a plane lower in the game than in the cache,
+	 * where whoever crosses the bridge stands and, as clients do, clicks it.
 	 * @param bridges Which tiles of the object's map square are under a bridge
 	 *     (see {@link #bridges}).
 	 * @param object The object.
@@ -157,7 +159,6 @@ public final class MapLoader {
 		if (region == null) {
 			throw new IllegalStateException("No region for " + object + ": load its terrain first.");
 		}
-		region.addObject(object);
 
 		int x = position.getX();
 		int y = position.getY();
@@ -166,8 +167,11 @@ public final class MapLoader {
 			plane--;
 		}
 		if (plane < 0) {
+			region.addObject(object); // under the bridge: scenery, in nobody's way
 			return false;
 		}
+		region.addObject(plane == position.getHeight() ? object
+				: new StaticObject(object.id(), new Position(x, y, plane), object.type(), object.rotation()));
 
 		StaticObjectDefinition definition = object.getDefinition();
 		ObjectType type = object.type();

@@ -17,7 +17,6 @@ public final class ThirdObjectActionEventDecoder extends EventDecoder<ThirdObjec
 
 	@Override
 	public ThirdObjectActionEvent decode(GamePacket packet) {
-		// TODO ripped out of some Winterlove-based server, so probably wrong
 		GamePacketReader reader = new GamePacketReader(packet);
 		int x = (int) reader.getUnsigned(DataType.SHORT, DataOrder.LITTLE);
 		int y = (int) reader.getUnsigned(DataType.SHORT);

@@ -15,10 +15,10 @@ public final class OnDemandRequest implements Comparable<OnDemandRequest> {
 	public enum Priority {
 
 		/**
-		 * High priority - used in-game when data is required immediately but
-		 * has not yet been received.
+		 * High priority - used when data is required immediately but has not
+		 * yet been received.
 		 */
-		HIGH(0),
+		HIGH(2),
 
 		/**
 		 * Medium priority - used while loading the 'bare minimum' required to
@@ -31,23 +31,23 @@ public final class OnDemandRequest implements Comparable<OnDemandRequest> {
 		 * login screen says "loading extra files.." when low priority loading
 		 * is being performed.
 		 */
-		LOW(2);
+		LOW(0);
 
 		/**
 		 * Converts the integer value to a priority.
 		 * @param v The integer value.
 		 * @return The priority.
 		 * @throws IllegalArgumentException if the value is outside of the
-		 * range 1-3 inclusive.
+		 * range 0-2 inclusive.
 		 */
 		public static Priority valueOf(int v) {
 			switch (v) {
 			case 0:
-				return HIGH;
+				return LOW;
 			case 1:
 				return MEDIUM;
 			case 2:
-				return LOW;
+				return HIGH;
 			default:
 				throw new IllegalArgumentException("priority out of range");
 			}
@@ -114,16 +114,8 @@ public final class OnDemandRequest implements Comparable<OnDemandRequest> {
 
 	@Override
 	public int compareTo(OnDemandRequest o) {
-		int thisPriority = priority.toInteger();
-		int otherPriority = o.priority.toInteger();
-
-		if (thisPriority < otherPriority) {
-			return 1;
-		} else if (thisPriority == otherPriority) {
-			return 0;
-		} else {
-			return -1;
-		}
+		// the most urgent come first
+		return Integer.compare(o.priority.toInteger(), priority.toInteger());
 	}
 
 }

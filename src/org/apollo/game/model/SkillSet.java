@@ -22,6 +22,26 @@ public final class SkillSet {
 	public static final double MAXIMUM_EXP = 200000000;
 
 	/**
+	 * The highest level a skill can be trained to.
+	 */
+	public static final int MAXIMUM_LEVEL = 99;
+
+	/**
+	 * The experience each level needs, by level (there is no level 0). Worked
+	 * out once: levels are looked up with every hit in a fight.
+	 */
+	private static final int[] EXPERIENCE = new int[MAXIMUM_LEVEL + 1];
+
+	static {
+		int points = 0;
+		for (int level = 2; level <= MAXIMUM_LEVEL; level++) {
+			int previous = level - 1;
+			points += (int) Math.floor(previous + 300.0 * Math.pow(2.0, previous / 7.0));
+			EXPERIENCE[level] = points / 4;
+		}
+	}
+
+	/**
 	 * A list of skill listeners.
 	 */
 	private final List<SkillListener> listeners = new ArrayList<SkillListener>();
@@ -148,59 +168,24 @@ public final class SkillSet {
 
 	/**
 	 * Gets the minimum experience required for the specified level.
-	 * @param level The level.
+	 * @param level The level, from 1 to {@link #MAXIMUM_LEVEL}.
 	 * @return The minimum experience.
 	 */
 	public static double getExperienceForLevel(int level) {
-		int points = 0;
-		int output = 0;
-		for (int lvl = 1; lvl <= level; lvl++) {
-			points = (int) (points + Math.floor(lvl + 300.0 * Math.pow(2.0, lvl / 7.0)));
-			if (lvl >= level) {
-				return output;
-			}
-			output = (int) Math.floor(points / 4);
-		}
-		return 0;
+		return EXPERIENCE[level];
 	}
 
 	/**
-	 * Gets the minimum level to get the specified experience.
+	 * Gets the level reached with the specified experience.
 	 * @param experience The experience.
-	 * @return The minimum level.
+	 * @return The level, from 1 to {@link #MAXIMUM_LEVEL}.
 	 */
 	public static int getLevelForExperience(double experience) {
-		int points = 0;
-		int output = 0;
-		for (int lvl = 1; lvl <= 99; lvl++) {
-			points = (int) (points + Math.floor(lvl + 300.0 * Math.pow(2.0, lvl / 7.0)));
-			output = (int) Math.floor(points / 4);
-			if (output >= (experience + 1)) {
-				return lvl;
-			}
+		int level = 1;
+		while (level < MAXIMUM_LEVEL && experience >= EXPERIENCE[level + 1]) {
+			level++;
 		}
-		return 99;
-	}
-
-	/**
-	 * Normalizes the skills in this set.
-	 */
-	public void normalize() {
-		for (int i = 0; i < skills.length; i++) {
-			// TODO I think prayer works differently(?)
-			int cur = skills[i].getCurrentLevel();
-			int max = skills[i].getMaximumLevel();
-
-			if (cur > max) {
-				cur--;
-			} else if (max > cur) {
-				cur++;
-			} else {
-				continue;
-			}
-
-			setSkill(i, new Skill(skills[i].getExperience(), cur, max));
-		}
+		return level;
 	}
 
 	/**

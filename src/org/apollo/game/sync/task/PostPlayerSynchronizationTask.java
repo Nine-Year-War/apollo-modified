@@ -1,6 +1,7 @@
 package org.apollo.game.sync.task;
 
 import org.apollo.game.model.Player;
+import org.apollo.game.model.World;
 
 /**
  * A {@link SynchronizationTask} which does post-synchronization work for the
@@ -25,6 +26,8 @@ public final class PostPlayerSynchronizationTask extends SynchronizationTask {
 
 	@Override
 	public void run() {
+		// after the player's update, so the client is on its new plane and map
+		World.getWorld().getGroundItems().synchronize(player);
 		player.setTeleporting(false);
 		player.setRegionChanged(false);
 		player.resetBlockSet();

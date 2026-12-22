@@ -3,7 +3,7 @@
   <id>cmd-item</id>
   <version>1</version>
   <name>Item Commands</name>
-  <description>Adds ::item, ::destroy and ::empty commands.</description>
+  <description>Adds ::item, ::destroy and ::empty commands, and ::grounditems to count the items on the ground.</description>
   <authors>
     <author>Graham</author>
   </authors>

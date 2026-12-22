@@ -191,4 +191,25 @@ public class TestInventory {
 		assertEquals(0, inventory.size());
 	}
 
+	/**
+	 * Tests adding to a stack past the most an amount can be: the stack
+	 * fills up and the rest comes back. The sum was once taken in ints, so it
+	 * wrapped round to a negative stack, and the stack was then set to the
+	 * excess rather than to the most.
+	 */
+	@Test
+	public void testStackOverflow() {
+		Inventory bank = new Inventory(10, Inventory.StackMode.STACK_ALWAYS);
+		bank.set(0, new Item(SWORD, 2_000_000_000));
+		Item rest = bank.add(new Item(SWORD, 500_000_000));
+		assertEquals(Integer.MAX_VALUE, bank.get(0).getAmount());
+		assertEquals(2_500_000_000L - Integer.MAX_VALUE, rest.getAmount());
+		assertEquals(Integer.MAX_VALUE, bank.getAmount(SWORD), "nothing made, nothing lost");
+
+		Item more = bank.add(new Item(SWORD, 5));
+		assertEquals(5, more.getAmount(), "a full stack takes nothing");
+		assertEquals(Integer.MAX_VALUE, bank.get(0).getAmount());
+		assertNull(bank.add(new Item(SWORD + 1, 7)), "another item has room");
+	}
+
 }

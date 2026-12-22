@@ -32,4 +32,12 @@ public abstract class Service {
 	 */
 	public abstract void start();
 
+	/**
+	 * Stops the service, finishing what must not be lost. Called once, when
+	 * the server shuts down and its connections have been closed.
+	 */
+	public void stop() {
+		/* nothing to stop, unless a service overrides this */
+	}
+
 }

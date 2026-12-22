@@ -32,27 +32,27 @@ public final class RemoveEventHandler extends EventHandler<ItemActionEvent> {
 				return;
 			}
 
-			boolean removed = true;
+			Item rest;
 
 			inventory.stopFiringEvents();
 			equipment.stopFiringEvents();
 
 			try {
 				equipment.set(slot, null);
-				Item tmp = inventory.add(item);
-				if (tmp != null) {
-					removed = false;
-					equipment.set(slot, tmp);
+				rest = inventory.add(item);
+				if (rest != null) {
+					equipment.set(slot, rest); // what does not fit stays worn
 				}
 			} finally {
 				inventory.startFiringEvents();
 				equipment.startFiringEvents();
 			}
 
-			if (removed) {
-				inventory.forceRefresh(); // TODO find out the specific slot that got used?
-				equipment.forceRefresh(slot);
-			} else {
+			// both, even if only part of a stack fitted: the client must show
+			// what moved
+			inventory.forceRefresh();
+			equipment.forceRefresh(slot);
+			if (rest != null) {
 				inventory.forceCapacityExceeded();
 			}
 		}

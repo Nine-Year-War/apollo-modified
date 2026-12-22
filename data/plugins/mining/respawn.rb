@@ -1,4 +1,7 @@
-MAX_PLAYERS = 2000 # TODO: obtain from a Java class
+require 'java'
+java_import 'org.apollo.game.model.WorldConstants'
+
+MAX_PLAYERS = WorldConstants::MAXIMUM_PLAYERS
 
 # Calculates the number of pulses it takes for an ore to respawn based on the
 # number of players currently online.

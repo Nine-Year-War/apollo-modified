@@ -66,6 +66,8 @@ public abstract class DistancedAction<T extends Character> extends Action<T> {
 			if (immediate) { // TODO: required?
 				executeAction();
 			}
+		} else if (getCharacter().getWalkingQueue().size() == 0) {
+			stop(); // stopped short of it
 		}
 	}
 

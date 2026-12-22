@@ -30,7 +30,7 @@ module Prayer
       4834 => 140.0,           # ourg bones
     }.freeze
 
-    # The inventory interface, whose first item option is "Bury" for bones.
+    # The inventory interface, where bones' first option is "Bury".
     INVENTORY = 3214
 
     BURY_ANIMATION = 827
@@ -63,11 +63,9 @@ module Prayer
   end
 end
 
-# Registered on ItemActionEvent, not FirstItemActionEvent: events go to the
-# chain of their most specific class that has one, so a FirstItemActionEvent
-# chain would hide the ItemActionEvent chain the bank's Withdraw and Deposit
-# options use.
-on :event, :item_action do |ctx, player, event|
+# "Bury" is the bones' own first option, which the client sends as an item
+# option (packet 122), not as an interface's item action.
+on :event, :item_option do |ctx, player, event|
   if event.option == 1 and event.interface_id == Prayer::Bones::INVENTORY
     Prayer::Bones.bury(player, event.slot, event.id)
   end

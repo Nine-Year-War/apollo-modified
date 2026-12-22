@@ -194,7 +194,7 @@ public final class LoginDecoder extends StatefulFrameDecoder<LoginDecoderState> 
 			PlayerCredentials credentials = new PlayerCredentials(username, password, usernameHash, uid);
 			IsaacRandomPair randomPair = new IsaacRandomPair(encodingRandom, decodingRandom);
 
-			LoginRequest req = new LoginRequest(credentials, randomPair, reconnecting, lowMemory, releaseNumber, archiveCrcs);
+			LoginRequest req = new LoginRequest(credentials, randomPair, lowMemory, reconnecting, releaseNumber, archiveCrcs);
 
 			out.add(req);
 			setState(LoginDecoderState.LOGIN_COMPLETE);

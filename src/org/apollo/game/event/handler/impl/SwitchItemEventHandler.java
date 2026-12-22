@@ -10,7 +10,11 @@ import org.apollo.game.model.inv.SynchronizationInventoryListener;
 
 /**
  * An {@link EventHandler} which updates an {@link Inventory} when the client
- * sends a {@link SwitchItemEvent} to the server.
+ * sends a {@link SwitchItemEvent} to the server: an item dragged to another
+ * slot of the inventory, or of the bank while it is open. The equipment's
+ * slots cannot be dragged between in the client, so an event for them is
+ * forged (it would wear a sword as a cape, and another sword besides) and is
+ * ignored.
  * @author Graham
  */
 public final class SwitchItemEventHandler extends EventHandler<SwitchItemEvent> {
@@ -26,10 +30,10 @@ public final class SwitchItemEventHandler extends EventHandler<SwitchItemEvent> 
 		case BankConstants.SIDEBAR_INVENTORY_ID:
 			inventory = player.getInventory();
 			break;
-		case SynchronizationInventoryListener.EQUIPMENT_ID:
-			inventory = player.getEquipment();
-			break;
 		case BankConstants.BANK_INVENTORY_ID:
+			if (!player.getInterfaceSet().contains(BankConstants.BANK_WINDOW_ID)) {
+				return;
+			}
 			inventory = player.getBank();
 			insertPermitted = true;
 			break;

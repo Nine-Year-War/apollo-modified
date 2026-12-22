@@ -1,5 +1,7 @@
 package org.apollo.update;
 
+import java.util.concurrent.atomic.AtomicLong;
+
 import io.netty.channel.Channel;
 
 /**
@@ -9,6 +11,16 @@ import io.netty.channel.Channel;
  * @param <T> The type of request.
  */
 public final class ChannelRequest<T> implements Comparable<ChannelRequest<T>> {
+
+	/**
+	 * The number of requests made so far.
+	 */
+	private static final AtomicLong count = new AtomicLong();
+
+	/**
+	 * This request's place in the order they were made in.
+	 */
+	private final long number = count.getAndIncrement();
 
 	/**
 	 * The channel.
@@ -46,13 +58,18 @@ public final class ChannelRequest<T> implements Comparable<ChannelRequest<T>> {
 		return request;
 	}
 
+	/**
+	 * Compares the requests themselves, if they can be, and serves equally
+	 * urgent ones first come, first served.
+	 */
 	@SuppressWarnings("unchecked")
 	@Override
 	public int compareTo(ChannelRequest<T> o) {
+		int order = 0;
 		if (request instanceof Comparable<?> && o.request instanceof Comparable<?>) {
-			return ((Comparable<T>) request).compareTo(o.request);
+			order = ((Comparable<T>) request).compareTo(o.request);
 		}
-		return 0;
+		return order != 0 ? order : Long.compare(number, o.number);
 	}
 
 }

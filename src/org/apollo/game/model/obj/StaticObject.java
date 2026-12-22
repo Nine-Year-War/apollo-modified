@@ -10,7 +10,7 @@ import org.apollo.game.model.def.StaticObjectDefinition;
  * asked for.
  * @param id The object's id.
  * @param position Its position: the tile it stands on (its south-west tile
- *     if it is bigger) and the plane the cache places it on.
+ *     if it is bigger) and the plane of the players who can use it.
  * @param type Its type.
  * @param rotation Its rotation, 0 to 3 (west, north, east, south for walls).
  * @author Graham

@@ -8,6 +8,7 @@ import org.apollo.game.event.handler.EventHandler;
 import org.apollo.game.event.handler.chain.EventHandlerChain;
 import org.apollo.game.event.handler.chain.EventHandlerChainGroup;
 import org.apollo.game.model.LoginListener;
+import org.apollo.game.model.LogoutListener;
 import org.apollo.game.model.World;
 import org.apollo.net.release.EventDecoder;
 import org.apollo.net.release.EventEncoder;
@@ -94,6 +95,15 @@ public final class PluginContext {
 	 */
 	public void addLoginListener(LoginListener listener) {
 		World.getWorld().addLoginListener(listener);
+	}
+
+	/**
+	 * Adds a listener which is asked, on the game thread, whether a player may
+	 * log out.
+	 * @param listener The listener.
+	 */
+	public void addLogoutListener(LogoutListener listener) {
+		World.getWorld().addLogoutListener(listener);
 	}
 
 }

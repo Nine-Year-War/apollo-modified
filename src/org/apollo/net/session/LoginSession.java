@@ -75,8 +75,10 @@ public final class LoginSession extends Session {
 	 * packet the next pulse writes for the player.
 	 * @param request The request this response corresponds to.
 	 * @param response The response.
+	 * @return {@code true} if the player is now in the world, {@code false} if
+	 * the login failed.
 	 */
-	public void handlePlayerLoaderResponse(LoginRequest request, PlayerLoaderResponse response) {
+	public boolean handlePlayerLoaderResponse(LoginRequest request, PlayerLoaderResponse response) {
 		Channel channel = getChannel();
 		GameService gameService = serverContext.getService(GameService.class);
 
@@ -88,7 +90,7 @@ public final class LoginSession extends Session {
 			if (!channel.isActive()) {
 				// the client went away whilst the player was being loaded
 				destroy();
-				return;
+				return false;
 			}
 
 			GameSession session = new GameSession(channel, serverContext, player);
@@ -101,7 +103,7 @@ public final class LoginSession extends Session {
 
 			if (registrationStatus == RegistrationStatus.OK) {
 				destroy();
-				return;
+				return true;
 			}
 
 			status = registrationStatus == RegistrationStatus.ALREADY_ONLINE ? LoginConstants.STATUS_ACCOUNT_ONLINE
@@ -111,6 +113,7 @@ public final class LoginSession extends Session {
 		// the login failed: answer and close
 		channel.writeAndFlush(new LoginResponse(status, 0, log)).addListener(ChannelFutureListener.CLOSE);
 		destroy();
+		return false;
 	}
 
 	/**

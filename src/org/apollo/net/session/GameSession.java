@@ -46,6 +46,12 @@ public final class GameSession extends Session {
 	private final Player player;
 
 	/**
+	 * Whether this session has had an event dropped, which is logged once.
+	 * Only used on the channel's event loop.
+	 */
+	private boolean droppedEvents;
+
+	/**
 	 * Creates a login session for the specified channel.
 	 * @param channel The channel.
 	 * @param context The server context.
@@ -59,11 +65,9 @@ public final class GameSession extends Session {
 
 	@Override
 	public void messageReceived(Object message) throws Exception {
-		Event event = (Event) message;
-		if (eventQueue.size() >= GameConstants.EVENTS_PER_PULSE) {
-			logger.warning("Too many events in queue for game session, dropping...");
-		} else {
-			eventQueue.add(event);
+		if (!eventQueue.offer((Event) message) && !droppedEvents) {
+			droppedEvents = true;
+			logger.warning(player + " is sending more than " + GameConstants.EVENTS_PER_PULSE + " events a pulse, dropping some.");
 		}
 	}
 
@@ -106,13 +110,14 @@ public final class GameSession extends Session {
 	}
 
 	/**
-	 * Handles pending events for this session.
+	 * Handles pending events for this session: at most as many as the queue
+	 * holds, however fast the client sends more.
 	 * @param chainGroup The event chain group.
 	 */
 	@SuppressWarnings("unchecked")
 	public void handlePendingEvents(EventHandlerChainGroup chainGroup) {
 		Event event;
-		while ((event = eventQueue.poll()) != null) {
+		for (int i = 0; i < GameConstants.EVENTS_PER_PULSE && (event = eventQueue.poll()) != null; i++) {
 			// this lookup code really sucks!
 			// TODO improve it!
 			Class<? extends Event> eventType = event.getClass();
@@ -132,21 +137,17 @@ public final class GameSession extends Session {
 			} else {
 				try {
 					chain.handle(player, event);
-				} catch (Exception ex) {
-					logger.log(Level.SEVERE, "Error handling event.", ex);
+				} catch (Throwable t) {
+					// even an Error: it must not end the tick for everyone else
+					logger.log(Level.SEVERE, "Error handling event for " + player + ".", t);
 				}
 			}
 		}
 	}
 
 	/**
-	 * Handles a player saver response.
-	 * @param success A flag indicating if the save was successful.
+	 * Called when the connection has closed: the player leaves the world.
 	 */
-	public void handlePlayerSaverResponse(boolean success) {
-		context.getService(GameService.class).finalizePlayerUnregistration(player);
-	}
-
 	@Override
 	public void destroy() throws Exception {
 		context.getService(GameService.class).unregisterPlayer(player);

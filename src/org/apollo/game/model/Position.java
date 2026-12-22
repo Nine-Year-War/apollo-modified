@@ -166,13 +166,14 @@ public final class Position {
 	}
 
 	/**
-	 * Gets the longest horizontal or vertical delta between the two positions.
+	 * Gets the longest horizontal or vertical delta between the two positions:
+	 * how many tiles apart they are, a diagonal tile counting as one.
 	 * @param other The other position.
-	 * @return The longest horizontal or vertical delta.
+	 * @return The longest horizontal or vertical delta, never negative.
 	 */
 	public int getLongestDelta(Position other) {
-		int deltaX = x - other.x;
-		int deltaY = y - other.y;
+		int deltaX = Math.abs(x - other.x);
+		int deltaY = Math.abs(y - other.y);
 		return Math.max(deltaX, deltaY);
 	}
 

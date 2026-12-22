@@ -4,9 +4,13 @@ import static org.apollo.plugins.CombatHarness.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
+import java.util.List;
 
 import org.apollo.game.model.Position;
 import org.apollo.game.model.World;
+import org.apollo.game.model.def.ItemDefinition;
+import org.apollo.game.model.region.GroundItem;
+import org.apollo.game.model.region.GroundItems;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -86,6 +90,50 @@ public class TestRangedCombat {
 		assertEquals(clicked + 3, landed);
 		assertEquals(0, fight.pending(), "landed");
 		assertEquals(landed, integer("Combat::State.get($target, Combat::State::LAST_HIT_TICK)"));
+	}
+
+	/**
+	 * Tests the arrows landing under the target with their hits: the
+	 * shooter's alone at first, the next joining the pile, and none from a
+	 * shot whose arrow breaks.
+	 */
+	@Test
+	public void testArrowsLandUnderTheTarget() throws IOException {
+		fight(5, SHORTBOW, BRONZE_ARROW);
+		ItemDefinition[] definitions = new ItemDefinition[8000];
+		for (int id = 0; id < definitions.length; id++) {
+			definitions[id] = new ItemDefinition(id);
+		}
+		definitions[BRONZE_ARROW].setStackable(true);
+		ItemDefinition.init(definitions);
+		World.getWorld().getRegionRepository().createSquare(50, 50);
+		GroundItems ground = World.getWorld().getGroundItems();
+		Position under = new Position(3227, 3222);
+		fight.ruby.runScriptlet("Combat::Hits.random = Object.new.tap { |r| def r.rand(*) = 0.5 }"); // never breaks
+		try {
+			fight.tick(true);
+			fight.ticks(2);
+			assertEquals(List.of(), ground.getItems(under), "still in the air");
+			fight.tick(false);
+			List<GroundItem> landed = ground.getItems(under);
+			assertEquals(1, landed.size());
+			GroundItem arrows = landed.get(0);
+			assertEquals(BRONZE_ARROW, arrows.getId());
+			assertEquals(1, arrows.getAmount());
+			assertEquals(fight.attacker.getEncodedName(), arrows.getOwner());
+			assertFalse(arrows.isVisibleTo(fight.target), "the shooter's alone at first");
+
+			fight.ticks(4); // the next shot lands
+			assertEquals(List.of(arrows), ground.getItems(under));
+			assertEquals(2, arrows.getAmount(), "joined the pile");
+
+			fight.ruby.runScriptlet("Combat::Hits.random = Object.new.tap { |r| def r.rand(*) = 0.1 }"); // always breaks
+			fight.ticks(4);
+			assertEquals(2, arrows.getAmount());
+			assertEquals(7, amount(fight.attacker, ARROWS), "three shots fired");
+		} finally {
+			fight.ruby.runScriptlet("Combat::Hits.random = Random");
+		}
 	}
 
 	/**

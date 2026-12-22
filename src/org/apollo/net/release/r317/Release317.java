@@ -1,5 +1,6 @@
 package org.apollo.net.release.r317;
 
+import org.apollo.game.event.impl.ClearRegionEvent;
 import org.apollo.game.event.impl.CloseInterfaceEvent;
 import org.apollo.game.event.impl.ConfigEvent;
 import org.apollo.game.event.impl.EnterAmountEvent;
@@ -10,6 +11,7 @@ import org.apollo.game.event.impl.OpenInterfaceSidebarEvent;
 import org.apollo.game.event.impl.PlayerSynchronizationEvent;
 import org.apollo.game.event.impl.ProjectileEvent;
 import org.apollo.game.event.impl.RegionChangeEvent;
+import org.apollo.game.event.impl.RegionUpdateEvent;
 import org.apollo.game.event.impl.ServerMessageEvent;
 import org.apollo.game.event.impl.SetInterfaceHiddenEvent;
 import org.apollo.game.event.impl.SetInterfaceItemModelEvent;
@@ -92,6 +94,11 @@ public final class Release317 extends Release {
 		register(139, new PlayerActionEventDecoder(4, DataOrder.LITTLE));
 		register(39, new PlayerActionEventDecoder(5, DataOrder.LITTLE));
 		register(249, new MagicOnPlayerEventDecoder());
+		register(122, new ItemOptionEventDecoder(1));
+		register(16, new ItemOptionEventDecoder(3));
+		register(75, new ItemOptionEventDecoder(4));
+		register(87, new ItemOptionEventDecoder(5));
+		register(236, new PickupItemEventDecoder());
 		register(103, new CommandEventDecoder());
 		register(214, new SwitchItemEventDecoder());
 		register(132, new FirstObjectActionEventDecoder());
@@ -128,6 +135,8 @@ public final class Release317 extends Release {
 		register(UpdateRunEnergyEvent.class, new UpdateRunEnergyEventEncoder());
 		register(UpdateWeightEvent.class, new UpdateWeightEventEncoder());
 		register(ProjectileEvent.class, new ProjectileEventEncoder());
+		register(RegionUpdateEvent.class, new RegionUpdateEventEncoder());
+		register(ClearRegionEvent.class, new ClearRegionEventEncoder());
 	}
 
 }

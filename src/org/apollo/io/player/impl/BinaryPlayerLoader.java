@@ -1,10 +1,11 @@
 package org.apollo.io.player.impl;
 
+import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.EOFException;
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import org.apollo.game.model.Appearance;
 import org.apollo.game.model.Gender;
@@ -19,6 +20,7 @@ import org.apollo.io.player.PlayerLoader;
 import org.apollo.io.player.PlayerLoaderResponse;
 import org.apollo.net.codec.login.LoginConstants;
 import org.apollo.security.PlayerCredentials;
+import org.apollo.util.NameUtil;
 import org.apollo.util.StreamUtil;
 
 /**
@@ -32,19 +34,41 @@ public final class BinaryPlayerLoader implements PlayerLoader {
 	 */
 	private static final Position SPAWN_POSITION = new Position(3222, 3222);
 
+	/**
+	 * The directory the saves are kept in.
+	 */
+	private final Path directory;
+
+	/**
+	 * Creates a loader that reads saves from the saved games directory.
+	 */
+	public BinaryPlayerLoader() {
+		this(BinaryPlayerUtil.SAVED_GAMES_DIRECTORY);
+	}
+
+	/**
+	 * Creates a loader.
+	 * @param directory The directory the saves are kept in.
+	 */
+	public BinaryPlayerLoader(Path directory) {
+		this.directory = directory;
+	}
+
 	@Override
 	public PlayerLoaderResponse loadPlayer(PlayerCredentials credentials) throws Exception {
-		File f = BinaryPlayerUtil.getFile(credentials.getUsername());
-		if (!f.exists()) {
+		Path file = BinaryPlayerUtil.getFile(directory, credentials.getUsername());
+		if (!Files.exists(file)) {
 			return new PlayerLoaderResponse(LoginConstants.STATUS_OK, new Player(credentials, SPAWN_POSITION));
 		}
 
-		try (DataInputStream in = new DataInputStream(new FileInputStream(f))) {
-			// read credentials nad privileges
+		try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(Files.readAllBytes(file)))) {
+			// read credentials and privileges
 			String name = StreamUtil.readString(in);
 			String pass = StreamUtil.readString(in);
 
-			if (!name.equalsIgnoreCase(credentials.getUsername()) || !pass.equalsIgnoreCase(credentials.getPassword())) {
+			// "Mod Ash" and "mod_ash" are the same player; passwords ignore case,
+			// as the game's did
+			if (NameUtil.encodeBase37(name) != credentials.getEncodedUsername() || !pass.equalsIgnoreCase(credentials.getPassword())) {
 				return new PlayerLoaderResponse(LoginConstants.STATUS_INVALID_CREDENTIALS);
 			}
 

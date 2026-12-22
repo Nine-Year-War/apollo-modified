@@ -38,12 +38,16 @@ public final class BankUtils {
 	 * @param player The player.
 	 * @param slot The slot.
 	 * @param id The id.
-	 * @param amount The amount.
+	 * @param amount The amount, as the client sent it: a negative one, which
+	 *     only a forged packet holds, does nothing.
 	 * @return {@code false} if the chain should be broken.
 	 */
 	public static boolean deposit(Player player, int slot, int id, int amount) {
 		if (amount == 0) {
 			return true;
+		}
+		if (amount < 0) {
+			return false;
 		}
 
 		Inventory inventory = player.getInventory();
@@ -54,13 +58,13 @@ public final class BankUtils {
 		}
 
 		Item item = inventory.get(slot);
-		if (item.getId() != id) {
+		if (item == null || item.getId() != id) {
 			return false;
 		}
 
 		int newId = ItemDefinition.noteToItem(item.getId());
 
-		if (bank.freeSlots() == 0 && !bank.contains(item.getId())) {
+		if (bank.freeSlots() == 0 && !bank.contains(newId)) {
 			bank.forceCapacityExceeded();
 			return true;
 		}
@@ -76,10 +80,15 @@ public final class BankUtils {
 				inventory.startFiringEvents();
 			}
 		}
+		// what a full stack in the bank cannot take goes back where it came
+		// from, which has room for it: it was just taken from there
+		int left = bank.add(newId, removed);
+		if (left > 0) {
+			inventory.add(item.getId(), left);
+		}
 		if (amount > 1) {
 			inventory.forceRefresh();
 		}
-		bank.add(newId, removed);
 
 		return true;
 	}
@@ -95,6 +104,9 @@ public final class BankUtils {
 	public static boolean withdraw(Player player, int slot, int id, int amount) {
 		if (amount == 0) {
 			return true;
+		}
+		if (amount < 0) {
+			return false;
 		}
 
 		Inventory inventory = player.getInventory();

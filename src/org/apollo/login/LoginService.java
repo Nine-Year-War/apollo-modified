@@ -2,33 +2,79 @@ package org.apollo.login;
 
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import org.apollo.Service;
 import org.apollo.game.model.Player;
 import org.apollo.io.player.PlayerLoader;
 import org.apollo.io.player.PlayerLoaderResponse;
+import org.apollo.io.player.PlayerSave;
 import org.apollo.io.player.PlayerSaver;
 import org.apollo.net.codec.login.LoginConstants;
 import org.apollo.net.codec.login.LoginRequest;
 import org.apollo.net.release.Release;
-import org.apollo.net.session.GameSession;
 import org.apollo.net.session.LoginSession;
+import org.apollo.util.NameUtil;
 import org.apollo.util.NamedThreadFactory;
 import org.apollo.util.xml.XmlNode;
 import org.apollo.util.xml.XmlParser;
 
 /**
- * The {@link LoginService} manages {@link LoginRequest}s.
+ * The {@link LoginService} manages {@link LoginRequest}s, and saves players'
+ * games.
+ * <p>
+ * A player's name is <em>claimed</em> from before their save is read until
+ * after the save of their logout is written. Whilst it is, nobody can log in
+ * with it, so a save is never read whilst a newer one is on its way, and a
+ * player is never in the world twice.
  * @author Graham
  */
 public final class LoginService extends Service {
 
 	/**
-	 * The {@link ExecutorService} to which workers are submitted.
+	 * The logger for this class.
 	 */
-	private final ExecutorService executor = Executors.newCachedThreadPool(new NamedThreadFactory("LoginService"));
+	private static final Logger logger = Logger.getLogger(LoginService.class.getName());
+
+	/**
+	 * The number of threads that load players. A fixed number, so that a rush
+	 * of logins waits its turn instead of starting a thread each.
+	 */
+	private static final int LOADER_THREADS = 8;
+
+	/**
+	 * The number of threads that save players.
+	 */
+	private static final int SAVER_THREADS = 4;
+
+	/**
+	 * How long to wait for the last saves when the server stops, in seconds.
+	 */
+	private static final int STOP_TIMEOUT = 60;
+
+	/**
+	 * The {@link ExecutorService} to which {@link PlayerLoaderWorker}s are
+	 * submitted.
+	 */
+	private final ExecutorService loaders = Executors.newFixedThreadPool(LOADER_THREADS, new NamedThreadFactory("PlayerLoader"));
+
+	/**
+	 * The {@link ExecutorService}s to which {@link PlayerSaverWorker}s are
+	 * submitted. Each has one thread, and a player's saves all go to the same
+	 * one, so they are written in the order they were made.
+	 */
+	private final ExecutorService[] savers = new ExecutorService[SAVER_THREADS];
+
+	/**
+	 * The encoded names that are claimed: see the class description.
+	 */
+	private final Set<Long> claimedNames = ConcurrentHashMap.newKeySet();
 
 	/**
 	 * The current {@link PlayerLoader}.
@@ -46,6 +92,29 @@ public final class LoginService extends Service {
 	 */
 	public LoginService() throws Exception {
 		init();
+		startSavers();
+	}
+
+	/**
+	 * Creates the login service with a loader and saver, rather than those
+	 * {@code data/login.xml} names.
+	 * @param loader The player loader.
+	 * @param saver The player saver.
+	 */
+	public LoginService(PlayerLoader loader, PlayerSaver saver) {
+		this.loader = loader;
+		this.saver = saver;
+		startSavers();
+	}
+
+	/**
+	 * Creates the threads that save players.
+	 */
+	private void startSavers() {
+		NamedThreadFactory factory = new NamedThreadFactory("PlayerSaver");
+		for (int i = 0; i < savers.length; i++) {
+			savers[i] = Executors.newSingleThreadExecutor(factory);
+		}
 	}
 
 	/**
@@ -91,18 +160,42 @@ public final class LoginService extends Service {
 		if (release.getReleaseNumber() != request.getReleaseNumber()) {
 			// TODO check archive 0 CRCs
 			session.handlePlayerLoaderResponse(request, new PlayerLoaderResponse(LoginConstants.STATUS_GAME_UPDATED));
-		} else {
-			executor.submit(new PlayerLoaderWorker(loader, session, request));
+			return;
 		}
+		if (!NameUtil.isValidName(request.getCredentials().getUsername())) {
+			session.handlePlayerLoaderResponse(request, new PlayerLoaderResponse(LoginConstants.STATUS_INVALID_CREDENTIALS));
+			return;
+		}
+
+		long name = request.getCredentials().getEncodedUsername();
+		if (!claimedNames.add(name)) {
+			session.handlePlayerLoaderResponse(request, new PlayerLoaderResponse(LoginConstants.STATUS_ACCOUNT_ONLINE));
+			return;
+		}
+		loaders.execute(new PlayerLoaderWorker(loader, session, request, () -> claimedNames.remove(name)));
 	}
 
 	/**
-	 * Submits a save request.
-	 * @param session The session submitting this request.
+	 * Submits a save request. Called on the game thread, or under the game
+	 * lock: the player is copied before this returns, and the copy is written
+	 * on another thread.
 	 * @param player The player to save.
+	 * @param leaving Whether the player is leaving the world: their name is
+	 * free once this save is written.
 	 */
-	public void submitSaveRequest(GameSession session, Player player) {
-		executor.submit(new PlayerSaverWorker(saver, session, player));
+	public void submitSaveRequest(Player player, boolean leaving) {
+		long name = player.getEncodedName();
+		Runnable finished = leaving ? () -> claimedNames.remove(name) : () -> { };
+
+		PlayerSave save;
+		try {
+			save = saver.capture(player);
+		} catch (Exception e) {
+			logger.log(Level.SEVERE, "Unable to save " + player.getName() + "'s game.", e);
+			finished.run();
+			return;
+		}
+		savers[(int) Long.remainderUnsigned(name, savers.length)].execute(new PlayerSaverWorker(player.getName(), save, finished));
 	}
 
 	/**
@@ -111,6 +204,30 @@ public final class LoginService extends Service {
 	@Override
 	public void start() {
 		/* empty - here for consistency with other services */
+	}
+
+	/**
+	 * Stops the login service, waiting until every save has been written.
+	 * Nobody can log in or be saved afterwards.
+	 */
+	@Override
+	public void stop() {
+		loaders.shutdownNow();
+		for (ExecutorService executor : savers) {
+			executor.shutdown();
+		}
+
+		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(STOP_TIMEOUT);
+		try {
+			for (ExecutorService executor : savers) {
+				if (!executor.awaitTermination(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)) {
+					logger.severe("Gave up waiting for players' games to be saved.");
+					return;
+				}
+			}
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
 	}
 
 }

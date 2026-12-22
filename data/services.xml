@@ -1,4 +1,5 @@
 <services>
+  <!-- started, and stopped, in this order: see ServiceManager.stopAll -->
   <service>org.apollo.game.GameService</service>
   <service>org.apollo.login.LoginService</service>
   <service>org.apollo.update.UpdateService</service>

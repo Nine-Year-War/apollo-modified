@@ -44,7 +44,9 @@
   </event>
   <event>
     <type>org.apollo.game.event.impl.ObjectActionEvent</type>
-    <chain />
+    <chain>
+      <handler>org.apollo.game.event.handler.impl.ObjectActionVerificationHandler</handler>
+    </chain>
   </event>
   <event>
     <type>org.apollo.game.event.impl.EquipEvent</type>
@@ -57,6 +59,18 @@
     <chain>
       <handler>org.apollo.game.event.handler.impl.RemoveEventHandler</handler>
       <handler>org.apollo.game.event.handler.impl.BankEventHandler</handler>
+    </chain>
+  </event>
+  <event>
+    <type>org.apollo.game.event.impl.ItemOptionEvent</type>
+    <chain>
+      <handler>org.apollo.game.event.handler.impl.DropItemEventHandler</handler>
+    </chain>
+  </event>
+  <event>
+    <type>org.apollo.game.event.impl.PickupItemEvent</type>
+    <chain>
+      <handler>org.apollo.game.event.handler.impl.PickupItemEventHandler</handler>
     </chain>
   </event>
   <event>

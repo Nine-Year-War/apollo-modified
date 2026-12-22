@@ -275,6 +275,7 @@ module Combat
       damages = Array.new(shots) do
         Prayer.reduce_damage(victim, combat_style::NAME, combat_style.roll(attacker, victim, stance, special))
       end
+      ammo = Ranged.dropped_ammo(attacker) if combat_style == Ranged
       ticks = combat_style.launch(attacker, victim, from, to, special, shots)
       if ticks.zero?
         damages.each do |damage|
@@ -283,7 +284,7 @@ module Combat
           resolve_hit(attacker, victim, damage, stance.style, special)
         end
       else
-        Hits.queue(ticks, attacker, victim, damages, stance.style, special)
+        Hits.queue(ticks, attacker, victim, damages, stance.style, special, ammo:)
       end
     end
     special&.effect&.call(attacker, victim)
@@ -426,6 +427,12 @@ on :login do |player|
 
   # a player who logged out whilst dying comes back respawned
   Combat.respawn(player) if player.dead?
+end
+
+# Closing the client is no way out of a fight: the player stays in the world,
+# fighting back, until they could have logged out.
+on :logout do |player|
+  not Combat.logout_locked?(player)
 end
 
 on :player_option, Combat::ATTACK_OPTION do |player, target|

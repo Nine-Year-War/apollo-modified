@@ -8,7 +8,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Queue;
 import java.util.Random;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -27,6 +29,7 @@ import org.apollo.game.model.def.ItemDefinition;
 import org.apollo.game.model.def.ItemWeights;
 import org.apollo.game.model.def.StaticObjectDefinition;
 import org.apollo.game.model.region.CollisionMap;
+import org.apollo.game.model.region.GroundItems;
 import org.apollo.game.model.region.MapLoader;
 import org.apollo.game.model.region.PathFinder;
 import org.apollo.game.model.region.RegionRepository;
@@ -34,6 +37,7 @@ import org.apollo.game.scheduling.ScheduledTask;
 import org.apollo.game.scheduling.Scheduler;
 import org.apollo.io.EquipmentDefinitionParser;
 import org.apollo.util.CharacterRepository;
+import org.apollo.util.NameUtil;
 import org.apollo.util.plugin.PluginManager;
 
 /**
@@ -107,6 +111,12 @@ public final class World {
 	private final CharacterRepository<Player> playerRepository = new CharacterRepository<Player>(WorldConstants.MAXIMUM_PLAYERS);
 
 	/**
+	 * The players in the world by encoded name: see
+	 * {@link Player#getEncodedName()}.
+	 */
+	private final Map<Long, Player> playersByName = new HashMap<>();
+
+	/**
 	 * The map's regions: collision flags and objects.
 	 */
 	private final RegionRepository regionRepository = new RegionRepository();
@@ -120,6 +130,11 @@ public final class World {
 	 * The path finder, for the game thread.
 	 */
 	private final PathFinder pathFinder = new PathFinder(collisionMap);
+
+	/**
+	 * The items lying on the ground.
+	 */
+	private final GroundItems groundItems = new GroundItems(regionRepository, this::getTick);
 
 	/**
 	 * The order players are processed in each tick, and its PID swaps.
@@ -136,6 +151,11 @@ public final class World {
 	 * The login listeners.
 	 */
 	private final List<LoginListener> loginListeners = new CopyOnWriteArrayList<>();
+
+	/**
+	 * The logout listeners.
+	 */
+	private final List<LogoutListener> logoutListeners = new CopyOnWriteArrayList<>();
 
 	/**
 	 * The number of pulses since the server started.
@@ -223,12 +243,13 @@ public final class World {
 	 * @return A {@link RegistrationStatus}.
 	 */
 	public RegistrationStatus register(final Player player) {
-		if (isPlayerOnline(player.getName())) {
+		if (playersByName.containsKey(player.getEncodedName())) {
 			return RegistrationStatus.ALREADY_ONLINE;
 		}
 
 		boolean success = playerRepository.add(player);
 		if (success) {
+			playersByName.put(player.getEncodedName(), player);
 			pidOrder.add(player);
 			logger.info("Registered player: " + player + " [online=" + playerRepository.size() + "]");
 			newPlayers.add(player);
@@ -240,27 +261,34 @@ public final class World {
 	}
 
 	/**
+	 * Gets the player online with the specified name. Names that are the same
+	 * player ("mod ash", "Mod_Ash") are treated as equal.
+	 * @param name The player's name.
+	 * @return The player, or {@code null} if they are not online.
+	 */
+	public Player getPlayer(String name) {
+		return NameUtil.isValidName(name) ? playersByName.get(NameUtil.encodeBase37(name)) : null;
+	}
+
+	/**
 	 * Checks if the specified player is online.
 	 * @param name The player's name.
 	 * @return {@code true} if so, {@code false} if not.
 	 */
 	public boolean isPlayerOnline(String name) {
-		// TODO: use a hash set or map in the future?
-		for (Player player : playerRepository) {
-			if (player.getName().equalsIgnoreCase(name)) {
-				return true;
-			}
-		}
-		return false;
+		return getPlayer(name) != null;
 	}
 
 	/**
-	 * Unregisters the specified player.
+	 * Unregisters the specified player. They forget the state content kept on
+	 * them, which may refer to other players.
 	 * @param player The player.
 	 */
 	public void unregister(Player player) {
 		if (playerRepository.remove(player)) {
+			playersByName.remove(player.getEncodedName(), player);
 			pidOrder.remove(player);
+			player.clearAttributes();
 			logger.info("Unregistered player: " + player + " [online=" + playerRepository.size() + "]");
 		} else {
 			logger.warning("Could not find player to unregister: " + player + "!");
@@ -289,6 +317,7 @@ public final class World {
 			}
 		}
 
+		groundItems.pulse(); // before tasks: an item gone this tick is gone to them
 		scheduler.pulse();
 		pidOrder.pulse(tick);
 	}
@@ -315,6 +344,14 @@ public final class World {
 	 */
 	public PathFinder getPathFinder() {
 		return pathFinder;
+	}
+
+	/**
+	 * Gets the items lying on the ground.
+	 * @return The ground items.
+	 */
+	public GroundItems getGroundItems() {
+		return groundItems;
 	}
 
 	/**
@@ -393,6 +430,34 @@ public final class World {
 	 */
 	public void addLoginListener(LoginListener listener) {
 		loginListeners.add(listener);
+	}
+
+	/**
+	 * Gets whether a player may log out now: whether every logout listener
+	 * lets them.
+	 * @param player The player.
+	 * @return {@code true} if they may.
+	 */
+	public boolean mayLogOut(Player player) {
+		for (LogoutListener listener : logoutListeners) {
+			try {
+				if (!listener.mayLogOut(player)) {
+					return false;
+				}
+			} catch (Exception e) {
+				logger.log(Level.SEVERE, "Error in logout listener " + listener + " for " + player + ".", e);
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Adds a listener which is asked, on the game thread, whether a player may
+	 * log out.
+	 * @param listener The listener.
+	 */
+	public void addLogoutListener(LogoutListener listener) {
+		logoutListeners.add(listener);
 	}
 
 	/**
