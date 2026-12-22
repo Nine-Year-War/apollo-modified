@@ -33,8 +33,8 @@
 #                     [:heal, fraction]         the caster heals a share of
 #                                               the damage dealt (blood)
 #                     [:teleblock, ticks]
-#                     [:poison, damage]         (smoke; there is no poison
-#                                               yet, so it does nothing)
+#                     [:poison, damage]         may poison, the first hit
+#                                               of it that much (smoke)
 #   autocast      - its buttons on the staff tab's autocast menus
 #   targets       - :any, or :undead (Crumble Undead: never players)
 #   god_cape      - the cape that, with Charge, raises a god spell's max hit
@@ -58,12 +58,20 @@ module Magic
   # A staff a spell needs wielded, and how a message names it.
   Staff = Data.define(:ids, :name)
 
+  # The families of spells that hit an area.
+  AREA_FAMILIES = %i[burst barrage].freeze
+
   Spell = Data.define(:key, :name, :book, :family, :button, :level, :skills, :runes, :staff, :animation,
                       :cast_graphic, :missile, :release, :impact, :max_hit, :experience, :effect, :autocast,
                       :targets, :god_cape) do
     # Whether it deals damage (curses, Bind and Tele Block do not).
     def damaging?
       !max_hit.nil?
+    end
+
+    # Whether it hits those round its target too, in multi-way combat.
+    def area?
+      AREA_FAMILIES.include?(family)
     end
   end
 

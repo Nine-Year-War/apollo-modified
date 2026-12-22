@@ -1,23 +1,31 @@
-# Who may attack whom, and when.
+# Who may attack whom, where, and when. What the places themselves say is the
+# areas plugin's: the Wilderness, multi-way combat, arenas and safe spots.
 
 module Combat
   module Rules
-    module_function
+    NOT_HERE = "You can't fight here."
 
-    # The Wilderness level at a position, or 0 outside the Wilderness.
-    def wilderness_level(position)
-      WILDERNESS.contains?(position) ? (position.y - WILDERNESS.min_y) / 8 + 1 : 0
-    end
+    module_function
 
     # Whether one player may attack another where they stand. Returns nil if
     # so, or the message explaining why not.
     def refusal(attacker, victim)
       return 'You are dead!' if Combat.dying?(attacker)
       return 'That player is already dead.' if Combat.dying?(victim)
-      return nil if Combat.pvp_everywhere
 
-      attacker_level = wilderness_level(attacker.position)
-      victim_level = wilderness_level(victim.position)
+      place_refusal(attacker, victim)
+    end
+
+    # Whether where two players stand lets one attack the other: nil if so,
+    # or the message. Areas decide first: an arena (pvp: true) lets anyone
+    # fight inside it, a safe spot (pvp: false) nobody.
+    def place_refusal(attacker, victim)
+      here, there = Areas.pvp(attacker.position), Areas.pvp(victim.position)
+      return NOT_HERE if here == false or there == false
+      return nil if Combat.pvp_everywhere or (here and there)
+
+      attacker_level = Wilderness.level(attacker.position)
+      victim_level = Wilderness.level(victim.position)
       return "You can't attack players outside the Wilderness." if attacker_level.zero?
       return 'That player is not in the Wilderness.' if victim_level.zero?
 
@@ -29,13 +37,33 @@ module Combat
     end
 
     # Single-way combat: whilst two players are fighting, nobody else can
-    # attack either of them. Returns nil if allowed, or the message.
+    # attack either of them. Each is protected where they stand: not in a
+    # multi-way area, where any number may fight one. Asked before every
+    # attack, so a crowd fighting in a multi-way area cannot follow its
+    # victim out of it. Returns nil if allowed, or the message.
     def single_combat_refusal(attacker, victim)
-      if fighting_someone_else?(victim, attacker)
+      if fighting_someone_else?(victim, attacker) and not Areas.multi?(victim.position)
         'Someone else is fighting that player.'
-      elsif fighting_someone_else?(attacker, victim)
+      elsif fighting_someone_else?(attacker, victim) and not Areas.multi?(attacker.position)
         'You are already under attack!'
       end
+    end
+
+    # The players round a character that someone may also hit, for what hits
+    # everyone there (bursts, barrages, Retribution): those they may attack,
+    # themselves aside. Only in multi-way combat, and only the first few up
+    # to a limit.
+    def others_near(attacker, character, limit)
+      others = []
+      return others unless Areas.multi?(character.position)
+
+      World.world.get_players_near(character, 1).each do |other|
+        break if others.size == limit
+        next if other == attacker or Combat.dying?(other) or not Areas.multi?(other.position)
+
+        others << other if place_refusal(attacker, other).nil?
+      end
+      others
     end
 
     # Whether a character was recently hit by an active player other than

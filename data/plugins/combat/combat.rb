@@ -94,7 +94,7 @@ module Combat
     def attack(attacker, combat_style, from, target_at)
       return unless Combat.ready_to_attack?(attacker)
 
-      refusal = combat_style.refusal(attacker, @target)
+      refusal = Rules.single_combat_refusal(attacker, @target) || combat_style.refusal(attacker, @target)
       if refusal
         attacker.send_message refusal
         stop
@@ -281,7 +281,8 @@ module Combat
         damages.each do |damage|
           break if dying?(victim)
 
-          resolve_hit(attacker, victim, damage, stance.style, special)
+          dealt = resolve_hit(attacker, victim, damage, stance.style, special)
+          Poison.from_weapon(attacker, victim, profile) if dealt.positive?
         end
       else
         Hits.queue(ticks, attacker, victim, damages, stance.style, special, ammo:)
@@ -291,12 +292,17 @@ module Combat
   end
 
   # Starts an attack, whatever its style: the attack animation's tick, the
-  # attacker's next attack that many ticks away, a skull if it is the
-  # aggressor, and the fight marked.
+  # attacker's next attack that many ticks away, and the attack itself.
   def begin_attack(attacker, victim, speed)
     now = Combat.tick
     State.set(attacker, State::ATTACK_ANIM_TICK, now)
     State.set(attacker, State::NEXT_ATTACK_TICK, now + speed)
+    aggress(attacker, victim)
+  end
+
+  # One character attacks another: a skull if it is the aggressor, and the
+  # fight marked.
+  def aggress(attacker, victim)
     Skulls.attacked(attacker, victim)
     mark_hit(attacker, victim)
   end
@@ -311,6 +317,7 @@ module Combat
     combat_style = combat_style_for(attacker)
     return unless combat_style and combat_style != Magic and can_continue?(attacker, victim)
     return unless combat_style.in_reach?(attacker, attacker.position, victim.position)
+    return if Rules.single_combat_refusal(attacker, victim)
 
     attack(attacker, victim, combat_style)
   end
@@ -416,9 +423,10 @@ module Combat
     skills.add_experience(Skill::HITPOINTS, dealt * HITPOINTS_EXPERIENCE_PER_DAMAGE)
   end
 
-  # An idle victim with auto retaliate on fights back.
+  # An idle victim with auto retaliate on fights back, unless it is busy
+  # (teleporting away).
   def retaliate(victim, attacker)
-    return unless auto_retaliate?(victim)
+    return if not auto_retaliate?(victim) or victim.busy?
     return unless victim.action.nil? and victim.walking_queue.size.zero?
 
     victim.start_action CombatAction.new(victim, attacker)

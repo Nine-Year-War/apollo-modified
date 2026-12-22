@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<plugin>
+  <id>areas</id>
+  <version>1</version>
+  <name>Areas</name>
+  <description>The parts of the map with rules of their own: multi-way combat, where players may fight or not teleport, and the overlays and crossed swords the client shows there. Defines the Wilderness, its dungeons and its multi-way combat zones. Minigames define theirs with it. See README.md in this folder.</description>
+  <authors>
+    <author>Apollo contributors</author>
+  </authors>
+  <scripts>
+    <script>areas.rb</script>
+    <script>wilderness.rb</script>
+    <script>commands.rb</script>
+  </scripts>
+  <dependencies />
+</plugin>

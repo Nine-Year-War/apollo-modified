@@ -6,7 +6,8 @@
 # for as long after the aggressor's last attack on them. Attacking someone new
 # starts the time again; going on with the same fight does not, but an
 # aggressor whose skull runs out in the middle of one gets another with the
-# next blow. Dying takes the skull away.
+# next blow. Dying takes the skull away. Nobody is skulled for fighting in an
+# arena (an area with pvp: true: see the areas plugin).
 #
 # The time left is what is saved, in ticks, not when it ends: the tick count
 # starts again with the server, and a skull does not run down whilst its
@@ -37,6 +38,7 @@ module Combat
 
       name, victim_name = attacker.encoded_name, victim.encoded_name
       return if remembered?(@attacks.dig(victim_name, name)) # fighting back
+      return if Areas.pvp(victim.position)
 
       victims = (@attacks[name] ||= {})
       same_fight = remembered?(victims[victim_name])

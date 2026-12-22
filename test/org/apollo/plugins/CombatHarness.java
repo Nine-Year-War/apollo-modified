@@ -3,14 +3,20 @@ package org.apollo.plugins;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Queue;
 
+import org.apollo.game.event.Event;
+import org.apollo.game.event.impl.ServerMessageEvent;
 import org.apollo.game.model.EquipmentConstants;
 import org.apollo.game.model.Item;
 import org.apollo.game.model.Player;
 import org.apollo.game.model.Position;
 import org.apollo.game.model.World;
+import org.apollo.game.model.World.RegistrationStatus;
 import org.apollo.security.PlayerCredentials;
-import org.apollo.util.CharacterRepository;
 import org.jruby.embed.ScriptingContainer;
 
 /**
@@ -39,14 +45,88 @@ final class CombatHarness implements AutoCloseable {
 	 */
 	CombatHarness(Position from, Position to) throws IOException {
 		ruby = CombatScripts.load();
-		ruby.runScriptlet("Combat::Hits.clear; Combat::Skulls.clear");
+		ruby.runScriptlet("Combat::Hits.clear; Combat::Skulls.clear; Combat::Poison.forget_all");
 		attacker = new Player(new PlayerCredentials("harness1", "pw", 0, 0), from);
 		target = new Player(new PlayerCredentials("harness2", "pw", 0, 0), to);
-		CharacterRepository<Player> repository = World.getWorld().getPlayerRepository();
-		assertTrue(repository.add(attacker) && repository.add(target));
+		assertEquals(RegistrationStatus.OK, World.getWorld().register(attacker));
+		assertEquals(RegistrationStatus.OK, World.getWorld().register(target));
 		ruby.put("$attacker", attacker);
 		ruby.put("$target", target);
 		ruby.runScriptlet("Combat::State.set($target, Combat::State::AUTO_RETALIATE, false)");
+	}
+
+	/**
+	 * Players who joined the two.
+	 */
+	private final List<Player> others = new ArrayList<>();
+
+	/**
+	 * Puts another player in the world, with auto retaliate off. Everyone sees
+	 * everyone from then on.
+	 * @param name Their name, also the Ruby global they can be found by.
+	 * @param at Where they stand.
+	 * @return The player.
+	 */
+	Player join(String name, Position at) {
+		Player player = new Player(new PlayerCredentials(name, "pw", 0, 0), at);
+		assertEquals(RegistrationStatus.OK, World.getWorld().register(player));
+		others.add(player);
+		ruby.put("$" + name, player);
+		ruby.runScriptlet("Combat::State.set($" + name + ", Combat::State::AUTO_RETALIATE, false)");
+		see();
+		return player;
+	}
+
+	/**
+	 * Lets everyone see everyone, as synchronization would.
+	 */
+	void see() {
+		List<Player> everyone = everyone();
+		for (Player player : everyone) {
+			player.getLocalPlayerList().clear();
+			everyone.stream().filter(other -> other != player).forEach(player.getLocalPlayerList()::add);
+		}
+	}
+
+	/**
+	 * Gets everyone in the fight.
+	 * @return The attacker, the target, and those who joined.
+	 */
+	private List<Player> everyone() {
+		List<Player> everyone = new ArrayList<>(List.of(attacker, target));
+		everyone.addAll(others);
+		return everyone;
+	}
+
+	/**
+	 * Takes what a player has been sent since this was last asked: with no
+	 * client to send it to, it waits in a queue.
+	 * @param player The player.
+	 * @return The events, oldest first.
+	 */
+	@SuppressWarnings("unchecked")
+	static List<Event> sent(Player player) {
+		try {
+			Field field = Player.class.getDeclaredField("queuedEvents");
+			field.setAccessible(true);
+			Queue<Event> queue = (Queue<Event>) field.get(player);
+			List<Event> events = new ArrayList<>(queue);
+			queue.clear();
+			return events;
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	/**
+	 * Takes the chat box messages a player has been sent since anything they
+	 * were sent was last asked for.
+	 * @param player The player.
+	 * @return The messages, oldest first.
+	 */
+	static List<String> messages(Player player) {
+		return sent(player).stream().filter(ServerMessageEvent.class::isInstance)
+				.map(event -> ((ServerMessageEvent) event).getMessage()).toList();
 	}
 
 	/**
@@ -60,8 +140,7 @@ final class CombatHarness implements AutoCloseable {
 			ruby.runScriptlet("Combat.start($attacker, $target)");
 		}
 		World.getWorld().pulse();
-		attacker.getWalkingQueue().pulse();
-		target.getWalkingQueue().pulse();
+		everyone().forEach(player -> player.getWalkingQueue().pulse());
 		return World.getWorld().getTick();
 	}
 
@@ -132,13 +211,13 @@ final class CombatHarness implements AutoCloseable {
 	public void close() {
 		World.getWorld().getRegionRepository().clear();
 		World.getWorld().getGroundItems().clear();
-		attacker.stopAction();
-		target.stopAction();
-		World.getWorld().getPidOrder().remove(attacker);
-		World.getWorld().getPidOrder().remove(target);
-		World.getWorld().getPlayerRepository().remove(attacker);
-		World.getWorld().getPlayerRepository().remove(target);
-		ruby.runScriptlet("Combat::Hits.clear; Combat::Skulls.clear");
+		for (Player player : everyone()) {
+			player.stopAction();
+			if (player.isActive()) { // a test may have had them leave
+				World.getWorld().unregister(player);
+			}
+		}
+		ruby.runScriptlet("Combat::Hits.clear; Combat::Skulls.clear; Combat::Poison.forget_all");
 	}
 
 	/**

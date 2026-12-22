@@ -419,11 +419,11 @@ public class TestCombatPlugin {
 	 */
 	@Test
 	public void testWildernessLevel() {
-		assertEquals(0, integer("Combat::Rules.wilderness_level(Position.new(3222, 3222, 0))"));
-		assertEquals(1, integer("Combat::Rules.wilderness_level(Position.new(3100, 3520, 0))"));
-		assertEquals(1, integer("Combat::Rules.wilderness_level(Position.new(3100, 3527, 0))"));
-		assertEquals(2, integer("Combat::Rules.wilderness_level(Position.new(3100, 3528, 0))"));
-		assertEquals(56, integer("Combat::Rules.wilderness_level(Position.new(3100, 3967, 0))"));
+		assertEquals(0, integer("Wilderness.level(Position.new(3222, 3222, 0))"));
+		assertEquals(1, integer("Wilderness.level(Position.new(3100, 3520, 0))"));
+		assertEquals(1, integer("Wilderness.level(Position.new(3100, 3527, 0))"));
+		assertEquals(2, integer("Wilderness.level(Position.new(3100, 3528, 0))"));
+		assertEquals(56, integer("Wilderness.level(Position.new(3100, 3967, 0))"));
 	}
 
 	/**

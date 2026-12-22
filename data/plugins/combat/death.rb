@@ -109,21 +109,28 @@ module Combat
     retribution = Prayer.retribution(victim)
     Prayer.deactivate_all(victim)
     winner.send_message "You have defeated #{victim.name}!" if winner.active? and winner != victim
-    strike_back(victim, killer, retribution) if retribution and killer
+    strike_back(victim, killer, retribution) if retribution
     World.world.schedule DeathSequence.new(victim, winner.encoded_name, kept_count)
   end
 
-  # Retribution: hits the killer, if it stands next to the dying character,
-  # for up to a maximum. In single-way combat the killer is the only enemy
-  # who can be there.
+  # Retribution: hits those standing next to the dying character, each for up
+  # to a maximum: its killer (nil if nobody was), and in multi-way combat
+  # everyone it could have fought. One it kills may strike back in turn.
   def self.strike_back(victim, killer, max)
-    return unless killer.active? and not dying?(killer)
+    targets = Rules.others_near(victim, victim, Float::INFINITY)
+    targets.unshift(killer) if killer and killer != victim and next_to?(victim, killer) and not targets.include?(killer)
+    targets.each do |target|
+      next if not target.active? or dying?(target)
 
-    here, there = victim.position, killer.position
-    return unless here.height == there.height and [(here.x - there.x).abs, (here.y - there.y).abs].max <= 1
+      Credit.add(target, victim, target.damage(rand(0..max)))
+      kill(target, victim) if target.dead?
+    end
+  end
 
-    Credit.add(killer, victim, killer.damage(rand(0..max)))
-    kill(killer, victim) if killer.dead?
+  # Whether two characters stand within a tile of each other.
+  def self.next_to?(character, other)
+    here, there = character.position, other.position
+    here.height == there.height and [(here.x - there.x).abs, (here.y - there.y).abs].max <= 1
   end
 
   # Restores every skill to its full level.
@@ -136,12 +143,13 @@ module Combat
   end
 
   # Restores a character's stats, special and run energy, ends its fight
-  # (a freeze, a stun, a Tele Block, Charge), takes its skull away and moves
-  # it to the respawn point.
+  # (a freeze, a stun, a Tele Block, Charge, poison), takes its skull away and
+  # moves it to the respawn point.
   def self.respawn(character)
     restore_stats(character)
     State.clear_fight(character)
     character.release_movement
+    character.busy_until = 0
     Hits.forget(character)
     Specials.set_energy(character, SPECIAL_ENERGY_MAX)
     Specials.set_active(character, false)

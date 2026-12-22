@@ -23,15 +23,18 @@
     <script>magic.rb</script>
     <script>skulls.rb</script>
     <script>drops.rb</script>
+    <script>poison.rb</script>
     <script>death.rb</script>
     <script>hits.rb</script>
     <script>combat.rb</script>
     <script>tabs.rb</script>
     <script>autocast.rb</script>
+    <script>antipoison.rb</script>
     <script>recovery.rb</script>
     <script>commands.rb</script>
   </scripts>
   <dependencies>
+    <dependency>areas</dependency>
     <dependency>prayer</dependency>
     <dependency>magic</dependency>
   </dependencies>

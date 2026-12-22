@@ -3,6 +3,8 @@ package org.apollo.net.release.r317;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.apollo.game.event.impl.ProjectileEvent;
+import org.apollo.game.event.impl.TileGraphicEvent;
+import org.apollo.game.model.Graphic;
 import org.apollo.game.model.Player;
 import org.apollo.game.model.Position;
 import org.apollo.game.model.Projectile;
@@ -73,6 +75,27 @@ public class TestProjectileEncoder {
 		assertEquals(76, (bytes[14] & 0xFF) << 8 | bytes[15] & 0xFF);
 		assertEquals(15, bytes[16] & 0xFF);
 		assertEquals(11, bytes[17] & 0xFF);
+	}
+
+	/**
+	 * Tests a graphic on a tile, read back as the client's readMapAnim does:
+	 * the zone base, then zone packet 4 with the tile in the zone, the graphic,
+	 * its height and its delay.
+	 */
+	@Test
+	public void testTileGraphic() {
+		Position region = new Position(3222, 3222), tile = new Position(3215, 3229);
+		GamePacket packet = new TileGraphicEventEncoder().encode(new TileGraphicEvent(region, tile, new Graphic(144, 300, 20)));
+		assertEquals(60, packet.getOpcode());
+		assertEquals(PacketType.VARIABLE_SHORT, packet.getType());
+		byte[] bytes = payload(packet);
+		assertEquals(9, bytes.length);
+		assertEquals(4, bytes[2]);
+		assertEquals(tile.getLocalX(region), (-bytes[1] & 0xFF) + (bytes[3] >> 4 & 7));
+		assertEquals(tile.getLocalY(region), (bytes[0] & 0xFF) + (bytes[3] & 7));
+		assertEquals(144, (bytes[4] & 0xFF) << 8 | bytes[5] & 0xFF);
+		assertEquals(20, bytes[6] & 0xFF);
+		assertEquals(300, (bytes[7] & 0xFF) << 8 | bytes[8] & 0xFF);
 	}
 
 	/**

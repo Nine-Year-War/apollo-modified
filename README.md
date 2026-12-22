@@ -4,7 +4,7 @@ A game server for a classic version of RuneScape. Run it on your own computer, c
 
 It is a modified version of [Apollo](https://github.com/apollo-rsps/apollo), an open-source server written to be easy to extend. The focus so far has been player-versus-player combat that feels like the original game.
 
-**Current version: 1.0.5F** ([what the number means](#version-numbers)) · [Full list of changes](CHANGELOG.md)
+**Current version: 1.0.6S** ([what the number means](#version-numbers)) · [Full list of changes](CHANGELOG.md)
 
 > **This is a testing build, not a public server.** Passwords are saved without encryption, and any player can use commands that hand out items and levels. Play with people you trust, and don't reuse a real password.
 
@@ -14,6 +14,8 @@ Finished:
 
 ```
 Player combat         [████████████████████] 100%
+Group fights          [████████████████████] 100%
+Magic                 [████████████████████] 100%
 Prayer                [████████████████████] 100%
 Skulls and death      [████████████████████] 100%
 Items on the ground   [████████████████████] 100%
@@ -25,7 +27,7 @@ Under way:
 
 ```
 Accounts and saving   [██████████████████░░]  90%   passwords still need encrypting
-Magic                 [██████████░░░░░░░░░░]  50%   combat spells work; teleports, alchemy and enchanting don't
+Poison                [██████████████████░░]  90%   you can't poison your own weapons yet
 Mining                [██████████░░░░░░░░░░]  50%   you can mine, but rocks never run out
 Doors and scenery     [█████░░░░░░░░░░░░░░░]  25%   banks and altars work; doors don't open
 ```
@@ -45,14 +47,16 @@ Other trade skills    [░░░░░░░░░░░░░░░░░░░
 
 - **Fight other players** with melee weapons, bows, crossbows, thrown weapons and magic. Weapons have their real speeds, animations, bonuses and attack styles.
 - **Use special attacks**, such as the dragon dagger's double stab or the granite maul's instant smash.
-- **Cast every combat spell** in the modern and Ancient spellbooks, or have a staff cast one for you automatically.
+- **Cast every spell** in the modern and Ancient spellbooks. Fight with them (a staff can cast one for you automatically), teleport around the world, turn items into gold, enchant jewellery, smelt ore, charge orbs, or grab an item from across the room.
+- **Fight in groups.** Parts of the Wilderness let any number of players fight at once, marked by crossed swords on your screen. There, one Ice Barrage can freeze a whole crowd.
+- **Poison people.** Poisoned weapons, arrows and smoke spells do lasting damage. An antipoison potion cures it.
 - **Pray.** All 18 prayers work. You can bury bones for experience and recharge at altars.
 - **Risk your items.** When you die you keep your three most valuable items and drop the rest. Attack someone who hasn't attacked you and you get a skull, which means you keep none. The Protect Item prayer saves one more.
 - **Drop and pick up items.** Only you can see what you drop for the first minute. After that, anyone can take it.
 - **Use the terrain.** Walls block you, fences stop you but not arrows, and a chasing player can get stuck behind a tree, just as in the original.
 - **Run, bank and mine**, and pick up where you left off next time you log in.
 
-Fights are one against one. Areas where several players can fight at once are not in yet.
+Outside those parts of the Wilderness, fights are one against one.
 
 ## Getting started
 
@@ -100,21 +104,22 @@ Players can fight anywhere, not only in the Wilderness, so that combat is easy t
 
 ## Version numbers
 
-Versions look like `1.0.5F`: **Version.Phase.Step**, then a letter for how far along the step is.
+Versions look like `1.0.6S`: **Version.Phase.Step**, then a letter for how far along the step is.
 
-| Part | In `1.0.5F` | Meaning |
+| Part | In `1.0.6S` | Meaning |
 |---|---|---|
 | Version | 1 | The major version of the project |
 | Phase | 0 | The stage of that version |
-| Step | 5 | The set of features being worked on |
-| Letter | F | **S** started, **U** unfinished, **F** finished |
+| Step | 6 | The set of features being worked on |
+| Letter | S | **S** started, **U** unfinished, **F** finished |
 
 ## For developers
 
 The engine is written in Java and the game content in Ruby plugins, in `data/plugins/`. The larger plugins have their own guides:
 
-- [Combat](data/plugins/combat/README.md): fighting, skulls, death, and how to add weapons and special attacks
-- [Magic](data/plugins/magic/README.md): spells, runes and spellbooks
+- [Combat](data/plugins/combat/README.md): fighting, poison, skulls, death, and how to add weapons and special attacks
+- [Magic](data/plugins/magic/README.md): spells, teleports, runes and spellbooks
+- [Areas](data/plugins/areas/README.md): the Wilderness, group fighting, and how to add an arena or a minigame's grounds
 - [Prayer](data/plugins/prayer/README.md): prayers, bones and altars
 
 The server is designed for 2,000 players online at once. Networking uses Netty 4.2.22.

@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,8 @@ import org.apollo.fs.parser.ItemDefinitionParser;
 import org.apollo.fs.parser.StaticObjectDefinitionParser;
 import org.apollo.game.command.CommandDispatcher;
 import org.apollo.game.event.impl.ProjectileEvent;
+import org.apollo.game.event.impl.TileGraphicEvent;
+import org.apollo.game.model.area.AreaMap;
 import org.apollo.game.model.def.EquipmentDefinition;
 import org.apollo.game.model.def.ItemDefinition;
 import org.apollo.game.model.def.ItemWeights;
@@ -136,6 +139,11 @@ public final class World {
 	 * The items lying on the ground.
 	 */
 	private final GroundItems groundItems = new GroundItems(regionRepository, this::getTick);
+
+	/**
+	 * The parts of the map with rules of their own.
+	 */
+	private final AreaMap areaMap = new AreaMap();
 
 	/**
 	 * The order players are processed in each tick, and its PID swaps.
@@ -364,6 +372,14 @@ public final class World {
 	}
 
 	/**
+	 * Gets the parts of the map with rules of their own.
+	 * @return The area map.
+	 */
+	public AreaMap getAreaMap() {
+		return areaMap;
+	}
+
+	/**
 	 * Gets the order players are processed in each tick.
 	 * @return The PID order.
 	 */
@@ -404,6 +420,62 @@ public final class World {
 				&& inLoadedMap(destination, region)) {
 			viewer.send(new ProjectileEvent(region, projectile));
 		}
+	}
+
+	/**
+	 * Plays a graphic on a tile, to every player who can see a character (the
+	 * one who caused it): the character itself, if a player, and the players
+	 * it sees. A player whose loaded map does not hold the tile, or who is on
+	 * another plane, is skipped. Call it on the game thread, outside
+	 * synchronization.
+	 * @param source The character.
+	 * @param position The tile.
+	 * @param graphic The graphic.
+	 */
+	public void sendGraphic(Character source, Position position, Graphic graphic) {
+		if (source instanceof Player player) {
+			sendGraphic(player, position, graphic);
+		}
+		for (Player viewer : source.getLocalPlayerList()) {
+			sendGraphic(viewer, position, graphic);
+		}
+	}
+
+	/**
+	 * Plays a graphic on a tile to one player, if they can see it.
+	 * @param viewer The player.
+	 * @param position The tile.
+	 * @param graphic The graphic.
+	 */
+	private static void sendGraphic(Player viewer, Position position, Graphic graphic) {
+		if (viewer.hasLastKnownRegion() && position.getHeight() == viewer.getPosition().getHeight()
+				&& inLoadedMap(position, viewer.getLastKnownRegion())) {
+			viewer.send(new TileGraphicEvent(viewer.getLastKnownRegion(), position, graphic));
+		}
+	}
+
+	/**
+	 * Gets the players standing within a distance of a character, other than
+	 * itself: for what hits everyone around it. They are found among the
+	 * players the character sees, so it costs the same however many are
+	 * online.
+	 * @param character The character.
+	 * @param distance The distance, in tiles counted the long way: 1 is the 3
+	 * by 3 tiles round it.
+	 * @return The players, a new list.
+	 */
+	public List<Player> getPlayersNear(Character character, int distance) {
+		Position position = character.getPosition();
+		List<Player> near = new ArrayList<>();
+		for (Player other : character.getLocalPlayerList()) {
+			Position there = other.getPosition();
+			if (other != character && other.isActive() && there.getHeight() == position.getHeight()
+					&& Math.abs(there.getX() - position.getX()) <= distance
+					&& Math.abs(there.getY() - position.getY()) <= distance) {
+				near.add(other);
+			}
+		}
+		return near;
 	}
 
 	/**

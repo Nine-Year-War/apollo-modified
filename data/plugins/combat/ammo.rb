@@ -90,6 +90,12 @@ module Combat
 
     BY_ID = TYPES.each_with_object({}) { |type, by_id| type.ids.each { |id| by_id[id] = type } }.freeze
 
+    # The poison on each poisoned item (a mark in RANGED_POISON): ammo that
+    # can be poisoned lists its ids clean, (p), (+) and (s).
+    POISON = TYPES.select { |type| type.ids.size == 4 }.each_with_object({}) do |type, marks|
+      type.ids.drop(1).zip(RANGED_POISON.keys) { |id, mark| marks[id] = mark }
+    end.freeze
+
     module_function
 
     # The ammo type of an item, or nil.

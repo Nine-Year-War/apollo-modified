@@ -4,6 +4,75 @@ Versions are numbered Version.Phase.Step, with a letter for how far along the
 step is: S (started), U (unfinished) or F (finished). So 1.0.5F is version 1,
 phase 0, step 5, finished. The newest is first.
 
+## apollo-mod 1.0.6S — started
+
+The rest of magic, poison, and combat with more than two sides.
+
+### Poison
+
+- **Poison**: hurts every 18 seconds, less and less, until it wears off, is
+  cured, or kills. Poisoned melee weapons, arrows, bolts and thrown weapons
+  inflict it by the mark after their names, and smoke spells now do too.
+  Anything else can: `Combat::Poison.inflict(victim, damage, source)`.
+- A kill by poison is the poisoner's. Poison and immunity to it are saved.
+- **Antipoison, superantipoison, antidote+ and antidote++** can be drunk:
+  each cures, and keeps poison off for a while.
+
+### Multi-way combat
+
+- **Areas** (the new areas plugin): named parts of the map with properties,
+  which may overlap, and `on :enter_area` and `on :leave_area` for plugins.
+  Made for minigames: arenas, safe spots and no-teleport zones are a line
+  each.
+- **The Wilderness's multi-way zones**, where any number may fight one. The
+  client shows the crossed swords there, and the Wilderness level, which now
+  counts in the dungeons below it too.
+- **Bursts and barrages hit up to nine players** in multi-way combat, each
+  with its own roll, damage and effect, so one Ice Barrage can freeze a
+  crowd. **Retribution** hits everyone next to its player.
+- Single-way combat is asked about before every attack, not only when a
+  fight starts: a crowd cannot follow its victim out of a multi-way area.
+
+### Magic
+
+- **Every spell that is not cast in a fight**, 35 of them: the teleports of
+  both spellbooks, Teleother, Low and High Level Alchemy, Superheat Item, the
+  six Enchants, charging orbs, Bones to Bananas and Peaches, and Telekinetic
+  Grab. Every button on both spellbooks now does something.
+- **Teleports** can be used by any plugin (`Magic::Teleports.teleport`). Tele
+  Block and the Wilderness above level 20 stop them.
+- Watchtower and Ape Atoll Teleport land on the ground until ladders can be
+  climbed.
+
+### Engine
+
+- `AreaMap`: which areas a tile or a player is in. A question costs the same
+  however many areas there are, and a player costs one only when they move.
+- `Inventory#transact`: a change of several steps that happens whole or not
+  at all.
+- `Character#setBusyUntil`: busy with something that cannot be broken off.
+  The server ignores all but buttons and chat meanwhile, as when dying.
+- `World#sendGraphic` (a graphic on a tile) and `World#getPlayersNear`.
+- Packets: spells on items (237), items on the ground (181) and objects (35);
+  the crossed swords (61), overlays (208), choosing a tab (106) and graphics
+  on tiles.
+
+### Tests
+
+- 342 tests. New: `TestAreaMap`, `TestMultiCombat`, `TestPoison`,
+  `TestUtilitySpells` and `TestPlacesOnTheMap`. Thirty of the safeguards were
+  taken out one at a time, and a test failed for all but one, which a second
+  safeguard covers.
+
+### Under load
+
+- With 2000 players: all of them moving costs the areas about 2 ms a tick;
+  250 Ice Barrages hitting nine each on one tick, 28 ms, and their hits
+  landing 6 ms; poison hurting all 2000 on one tick, 15 ms; 2000 High Level
+  Alchemies on one tick, 22 ms. A tick has 600 ms.
+- Players who leave poisoned, frozen, fighting, half-way through a teleport
+  or with an offer open are all freed from memory.
+
 ## apollo-mod 1.0.5F — finished
 
 The last two goals of 1.0.5F: skulling, and what dying costs.
@@ -703,3 +772,4 @@ plugin ahead of 1.0.4S and 1.0.5S.
 - **1.0.5S:** ranged combat and prayer (done).
 - **1.0.5U:** magic combat and ground items (done).
 - **1.0.5F:** skulling, and drop on death (done).
+- **1.0.6S:** poison, multi-way combat, and the rest of magic (done).

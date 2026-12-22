@@ -2,6 +2,7 @@ package org.apollo.game.model;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 import org.apollo.game.model.def.ItemDefinition;
 import org.apollo.game.model.inv.InventoryListener;
@@ -167,6 +168,37 @@ public final class Inventory implements Cloneable {
 			taken += used;
 		}
 		return taken;
+	}
+
+	/**
+	 * Makes a change of several steps, all or nothing: taking what something
+	 * costs and giving what it makes, say. If a step cannot be done, or
+	 * throws, every item goes back where it was. Listeners hear of the change
+	 * once, when it is complete, and of a change that was not made not at all.
+	 * @param change Makes the change to this inventory. It returns
+	 * {@code true} if every step was done.
+	 * @return {@code true} if the change was made.
+	 */
+	public boolean transact(BooleanSupplier change) {
+		Item[] itemsBefore = items.clone();
+		int sizeBefore = size;
+		boolean wasFiringEvents = firingEvents;
+		boolean made = false;
+		firingEvents = false;
+		try {
+			made = change.getAsBoolean();
+		} finally {
+			firingEvents = wasFiringEvents;
+			if (!made) {
+				items = itemsBefore;
+				size = sizeBefore;
+				modifications++;
+			}
+		}
+		if (made) {
+			notifyItemsUpdated();
+		}
+		return made;
 	}
 
 	/**

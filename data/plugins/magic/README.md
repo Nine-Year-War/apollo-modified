@@ -1,14 +1,15 @@
 # Magic plugin
 
 The Magic skill: runes, combination runes and elemental staffs, the modern
-and Ancient spellbooks with every combat spell in them, what casting a spell
-needs, and switching spellbooks at the Ancient altar. Current as of
-apollo-mod 1.0.5F.
+and Ancient spellbooks with every spell in them, what casting a spell needs,
+teleports, alchemy and the other spells not cast in a fight, and switching
+spellbooks at the Ancient altar. Current as of apollo-mod 1.0.6S.
 
 Casting spells in a fight, autocasting and what spells do when they hit
 belong to the combat plugin (`combat/magic.rb` and `combat/autocast.rb`),
-which depends on this one. This plugin depends on the prayer plugin, whose
-altar code walks a player to the Ancient altar.
+which depends on this one. This plugin depends on the areas plugin, which
+says where players cannot teleport, and on the prayer plugin, whose altar
+code walks a player to the Ancient altar and the obelisks.
 
 ## Files
 
@@ -18,6 +19,12 @@ altar code walks a player to the Ancient altar.
 | `spells.rb` | Every combat spell of both books, and Charge: levels, runes, staffs, animations, graphics, max hits, experience, effects, autocast buttons |
 | `spellbooks.rb` | The player's spellbook (saved), shown on the magic tab at login, and switching it |
 | `casting.rb` | What casting needs (`Magic.refusal`), and using the runes up |
+| `utility.rb` | Every spell not cast in a fight: levels, runes, items, experience, animations; casting them (`Utility.cast`), and casting at something from afar |
+| `teleports.rb` | Teleporting, by a spell or anything else, and what stops it |
+| `teleother.rb` | Teleother: the offer, and its answer |
+| `items.rb` | Alchemy, Superheat Item, the Enchant spells, Bones to Bananas and Peaches |
+| `telekinetic_grab.rb` | Telekinetic Grab |
+| `orbs.rb` | Charging orbs at the obelisks |
 | `altar.rb` | The Ancient altar: praying there switches between the books |
 | `commands.rb` | Admin `::spellbook [modern\|ancient]` |
 
@@ -46,8 +53,57 @@ Stun's impact (175, the set's own) and Blood Rush's missile (372; every rush
 has one). Max hits, experience and the durations of effects are the
 commonly documented ones for the game of the time.
 
-The teleports, alchemy, enchanting and other spells that are not cast in a
-fight are not here yet.
+## Spells not cast in a fight
+
+All 35 of them: 16 teleports, 3 Teleothers, both alchemies, Superheat Item, 6
+Enchants, 4 orbs, Bones to Bananas and Peaches, and Telekinetic Grab.
+`TestMagic` checks them against the client's scripts too, and that no button
+on either spellbook is missing.
+
+Each names an effect, and a script says what the effect does:
+
+```ruby
+Magic::Utility.effect(:alchemy) { |player, spell, slot| ... }
+```
+
+`Utility.cast` checks what they share: the player is alive, not busy, done
+with the last spell, and has the spellbook, level, runes and items. The
+effect checks its target, and only then uses anything up.
+
+- **Nothing is made or lost by accident.** What a spell takes and what it
+  gives change hands in one step or not at all (`Inventory#transact`). A
+  nature rune cannot pay for the spell that turns it into gold, and a full
+  inventory or too many coins refuses the spell instead of losing its result.
+- **Alchemy** gives 40% or 60% of an item's value, one item a cast. Coins and
+  items that cannot be traded are refused.
+- **Superheat Item** makes steel of iron ore when there are 2 coal and the
+  level for it, iron otherwise, and gives Smithing experience (more for gold
+  with goldsmith gauntlets).
+- **Telekinetic Grab** needs the item in sight and within 10 tiles, so it
+  works over a fence or a counter. The item is taken when the spell reaches
+  it, by whoever gets to it first; the runes are spent either way.
+- **Orbs** go on being charged until the orbs or the runes run out.
+- **Teleother** asks its target, whose answer counts only whilst the window
+  asking is open. A player who is busy, or could not teleport, is not asked.
+
+### Teleporting
+
+Anything can teleport a player the way the spells do, tablets, jewellery and
+minigames included:
+
+```ruby
+Magic::Teleports.teleport(player, Position.new(3222, 3218))          # looks modern
+Magic::Teleports.teleport(player, position, Magic::Teleports::ANCIENT)
+```
+
+It returns whether it began, having told the player why if not. They are held
+still and busy for 4 ticks, then land up to two steps from the spot, never
+through a wall. They can be hit meanwhile, and dying ends it. Landing breaks
+a freeze.
+
+What stops one: being above level 20 in the Wilderness, an area's
+`no_teleport`, and any check a plugin adds with `Teleports.refuse`. The
+combat plugin's is Tele Block. `Teleports.arrived` runs a block on landing.
 
 ## Runes
 
@@ -95,6 +151,12 @@ modern book). Switching books forgets the spell chosen to autocast.
   `.use(player, runes)`.
 - `Magic::Spellbooks.book(player)` and `.switch(player, book)`.
 
+- `Magic::Utility.find(key)`, `.cast(player, spell, *target)` and
+  `.effect(name) { ... }`.
+- `Magic::Teleports.teleport(player, position, style)`, `.refusal(player)`,
+  `.refuse { ... }` and `.arrived { ... }`.
+- `Magic::CastFromAfar`: an action that walks up to something and casts.
+
 ## Testing
 
 `test/org/apollo/plugins/TestMagic` checks every spell and every autocast
@@ -103,12 +165,18 @@ what casting needs, and real fights: casting on a click and on arrival, when
 hits land, the impact graphic's timing, splashes, Protect from Magic, max
 hits, magic defence, freezing, curses, Tele Block, the Ancient spells'
 effects, autocasting and its menus, a spell cast while autocasting, and the
-Ancient altar. `TestClientIds` checks every spell's animation and graphics.
+Ancient altar. `TestUtilitySpells` tests the spells not cast in a fight, most
+of all what must not be doubled or lost. `TestPlacesOnTheMap` checks that
+every teleport lands on open ground in the cache's map, and `TestClientIds`
+every spell's animation and graphics, and the items they take and make.
 
 ## Limits
 
-- Bursts and barrages hit only their target: combat is single-way.
-- Smoke spells do not poison: there is no poison yet.
+- Watchtower and Ape Atoll Teleport land on the ground, not on the upper
+  floors the game uses: ladders do not work yet, so nobody could get down.
+- Teleports need no quests first, and Bones to Peaches no Mage Training
+  Arena. Enchanted jewellery has its name but not its powers.
+- Bones to Bananas and Peaches turn ordinary bones only.
 - Combination runes always count, as the client counts them in a members
   world (its default).
 - God spells need no casts in the Mage Arena first, and Iban Blast and

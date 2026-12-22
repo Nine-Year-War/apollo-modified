@@ -105,6 +105,12 @@ public abstract class Character {
 	private long holdFrom, holdUntil;
 
 	/**
+	 * The first tick this character may act again (see {@link
+	 * #setBusyUntil(long)}).
+	 */
+	private long busyUntil;
+
+	/**
 	 * Creates a new character with the specified initial position.
 	 * @param position The initial position of this character.
 	 */
@@ -225,6 +231,26 @@ public abstract class Character {
 	public boolean isMovementHeld() {
 		long tick = World.getWorld().getTick();
 		return tick >= holdFrom && tick < holdUntil;
+	}
+
+	/**
+	 * Keeps this character busy with something it cannot break off, such as
+	 * teleporting, until a tick. Meanwhile what its client asks for is ignored
+	 * (all but buttons and chat: see {@code GameSession}), and content that
+	 * would make it act should leave it alone. It can still be moved, and
+	 * hurt: {@link #holdMovement(long, long)} keeps it where it is.
+	 * @param tick The first tick it may act again, or 0 to let it at once.
+	 */
+	public void setBusyUntil(long tick) {
+		busyUntil = tick;
+	}
+
+	/**
+	 * Checks if this character is busy this tick.
+	 * @return {@code true} if it cannot act.
+	 */
+	public boolean isBusy() {
+		return World.getWorld().getTick() < busyUntil;
 	}
 
 	/**

@@ -1,6 +1,7 @@
 package org.apollo.game.model;
 
 import java.util.ArrayDeque;
+import java.util.List;
 import java.util.Queue;
 
 import org.apollo.game.event.Event;
@@ -8,6 +9,7 @@ import org.apollo.game.event.impl.IdAssignmentEvent;
 import org.apollo.game.event.impl.LogoutEvent;
 import org.apollo.game.event.impl.SwitchTabInterfaceEvent;
 import org.apollo.game.event.impl.UpdateWeightEvent;
+import org.apollo.game.model.area.Area;
 import org.apollo.game.model.def.ItemWeights;
 import org.apollo.game.model.inter.bank.BankConstants;
 import org.apollo.game.model.inv.AppearanceInventoryListener;
@@ -149,6 +151,17 @@ public final class Player extends Character {
 	 * #NO_GROUND_ITEM_PLANE} before any were (see GroundItems).
 	 */
 	private int groundItemPlane = NO_GROUND_ITEM_PLANE;
+
+	/**
+	 * The areas the player is in, and where they were when that was worked
+	 * out (see AreaMap).
+	 */
+	private List<Area> areas = List.of();
+
+	/**
+	 * See {@link #areas}.
+	 */
+	private Position areaPosition;
 
 	/**
 	 * The player's appearance.
@@ -543,6 +556,34 @@ public final class Player extends Character {
 	 */
 	public void setGroundItemPlane(int plane) {
 		this.groundItemPlane = plane;
+	}
+
+	/**
+	 * Gets the areas the player was in at the end of the last tick. For where
+	 * they are at this moment (they may have teleported since), ask the
+	 * {@link World#getAreaMap() area map} about their position.
+	 * @return The areas.
+	 */
+	public List<Area> getAreas() {
+		return areas;
+	}
+
+	/**
+	 * Gets where the player was when their areas were worked out.
+	 * @return The position, or {@code null} if they have not been yet.
+	 */
+	public Position getAreaPosition() {
+		return areaPosition;
+	}
+
+	/**
+	 * Sets the areas the player is in. Only the area map does.
+	 * @param areas The areas.
+	 * @param position Where the player was when they were worked out.
+	 */
+	public void setAreas(List<Area> areas, Position position) {
+		this.areas = areas;
+		this.areaPosition = position;
 	}
 
 	/**

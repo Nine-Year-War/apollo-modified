@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.nio.charset.StandardCharsets;
 
 import org.apollo.game.event.impl.ConfigEvent;
+import org.apollo.game.event.impl.MultiCombatEvent;
+import org.apollo.game.event.impl.OpenOverlayEvent;
+import org.apollo.game.event.impl.SelectTabEvent;
 import org.apollo.game.event.impl.SetInterfaceHiddenEvent;
 import org.apollo.game.event.impl.SetInterfaceItemModelEvent;
 import org.apollo.game.event.impl.SetInterfaceTextEvent;
@@ -103,6 +106,43 @@ public class TestInterfaceEncoders {
 		assertEquals(110, packet.getOpcode());
 		assertEquals(PacketType.FIXED, packet.getType());
 		assertArrayEquals(new byte[] { 100 }, payload(packet));
+	}
+
+	/**
+	 * Tests the multi-way combat packet (61): a byte the client compares
+	 * with 1.
+	 */
+	@Test
+	public void testMultiCombat() {
+		GamePacket packet = new MultiCombatEventEncoder().encode(new MultiCombatEvent(true));
+		assertEquals(61, packet.getOpcode());
+		assertEquals(PacketType.FIXED, packet.getType());
+		assertArrayEquals(new byte[] { 1 }, payload(packet));
+		assertArrayEquals(new byte[] { 0 }, payload(new MultiCombatEventEncoder().encode(new MultiCombatEvent(false))));
+	}
+
+	/**
+	 * Tests the overlay packet (208): a signed little endian short.
+	 */
+	@Test
+	public void testOverlay() {
+		GamePacket packet = new OpenOverlayEventEncoder().encode(new OpenOverlayEvent(12000));
+		assertEquals(208, packet.getOpcode());
+		assertEquals(PacketType.FIXED, packet.getType());
+		assertArrayEquals(new byte[] { (byte) (12000 & 0xFF), 12000 >> 8 }, payload(packet));
+		assertArrayEquals(new byte[] { -1, -1 },
+				payload(new OpenOverlayEventEncoder().encode(new OpenOverlayEvent(OpenOverlayEvent.NONE))));
+	}
+
+	/**
+	 * Tests the select tab packet (106): the client negates the byte.
+	 */
+	@Test
+	public void testSelectTab() {
+		GamePacket packet = new SelectTabEventEncoder().encode(new SelectTabEvent(6));
+		assertEquals(106, packet.getOpcode());
+		assertEquals(PacketType.FIXED, packet.getType());
+		assertArrayEquals(new byte[] { -6 }, payload(packet));
 	}
 
 	/**

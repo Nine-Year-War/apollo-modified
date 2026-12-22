@@ -40,12 +40,18 @@ module Combat
     # How much longer a skull lasts: saved, and gone when its player dies.
     SKULL_TICKS_LEFT = 'combat.skull_ticks_left' # ticks (see skulls.rb)
 
-    SAVED = [STANCE, AUTO_RETALIATE, SPECIAL_ENERGY, SKULL_TICKS_LEFT].freeze
+    # How poisoned a character is, or how immune: saved, and gone when it
+    # dies. The rest starts afresh at login (see poison.rb).
+    POISON      = 'combat.poison'          # above 0 poisoned, below 0 immune
+    POISON_TICK = 'combat.poison_tick'     # the tick it next hurts, or immunity next runs down
+    POISONER    = 'combat.poisoner'        # the name of the player whose poison it is
+
+    SAVED = [STANCE, AUTO_RETALIATE, SPECIAL_ENERGY, SKULL_TICKS_LEFT, POISON].freeze
 
     # The state of the current fight, cleared when a character respawns.
     FIGHT = [NEXT_ATTACK_TICK, LAST_HIT_TICK, LAST_ATTACKER, DAMAGE_TAKEN, LAST_COMBAT_TICK, ATTACK_ANIM_TICK,
              STUNNED_UNTIL, DYING, SPECIAL_ACTIVE, CHASE, CHASE_FAILED, FROZEN_UNTIL, TELEBLOCKED_UNTIL,
-             CHARGED_UNTIL].freeze
+             CHARGED_UNTIL, POISON, POISON_TICK, POISONER].freeze
 
     SAVED.each { |key| SavedAttributes.register(key) }
 

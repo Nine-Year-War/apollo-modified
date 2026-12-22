@@ -59,9 +59,10 @@ module Combat
 
   # How a particular item fights: its class, and its own speed and
   # animations. attack_animations has one animation per stance, in the order
-  # of the tab's buttons. Its special attack, if any, is in specials.rb.
+  # of the tab's buttons. poison is the mark after a poisoned weapon's name
+  # ('p', '+'...), or nil. Its special attack, if any, is in specials.rb.
   WeaponProfile = Data.define(:item_id, :name, :weapon_class, :speed, :attack_animations, :block_animation,
-                              :movement, :range, :ammo) do
+                              :movement, :range, :ammo, :poison) do
     # The animation of an attack with the stance at an index on the tab.
     def attack_animation(index)
       attack_animations[index]
@@ -257,12 +258,15 @@ module Combat
       rule(/longbow|shortbow|\Aseercull\z|bow\z|bow full\z/, :bow),
     ].freeze
 
+    # The mark after a poisoned weapon's name (see MELEE_POISON).
+    POISON_MARK = /\((p|\+|s|kp)\)\z/
+
     # Items in the weapon slot that match no rule, such as a rubber chicken.
     DEFAULT_CLASS = :scimitar
 
     UNARMED = WeaponProfile.new(item_id: nil, name: 'Unarmed', weapon_class: CLASSES.fetch(:unarmed), speed: 4,
                                 attack_animations: CLASSES.fetch(:unarmed).stances.map(&:animation).freeze,
-                                block_animation: 424, movement: DEFAULT_MOVEMENT, range: nil, ammo: nil)
+                                block_animation: 424, movement: DEFAULT_MOVEMENT, range: nil, ammo: nil, poison: nil)
 
     @profiles = {}
 
@@ -281,7 +285,8 @@ module Combat
                           block_animation: overrides.fetch(:block_animation, weapon_class.block_animation),
                           movement: overrides.fetch(:movement, weapon_class.movement),
                           range: overrides.fetch(:range, weapon_class.range),
-                          ammo: overrides.fetch(:ammo, weapon_class.ammo))
+                          ammo: overrides.fetch(:ammo, weapon_class.ammo),
+                          poison: name[POISON_MARK, 1])
       end
     end
 

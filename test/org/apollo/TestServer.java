@@ -12,6 +12,10 @@ import java.util.Map;
 import java.util.Set;
 
 import org.apollo.fs.IndexedFileSystem;
+import org.apollo.game.model.def.ItemDefinition;
+import org.apollo.game.model.area.Area;
+import org.apollo.game.event.impl.MagicOnObjectEvent;
+import org.apollo.game.event.impl.MagicOnItemEvent;
 import org.apollo.game.GameService;
 import org.apollo.game.event.handler.impl.DropItemEventHandler;
 import org.apollo.game.event.impl.ButtonEvent;
@@ -97,6 +101,11 @@ public final class TestServer {
 	 * The services.
 	 */
 	private static ServerContext context;
+
+	/**
+	 * The obelisk that charges air orbs.
+	 */
+	private static final int AIR_OBELISK = 2152;
 
 	/**
 	 * The game.
@@ -215,6 +224,67 @@ public final class TestServer {
 		client.send(new SecondObjectActionEvent(BANK_BOOTH, booth));
 		pulse(2);
 		assertTrue(player.getInterfaceSet().contains(BankConstants.BANK_WINDOW_ID));
+	}
+
+	/**
+	 * Tests magic outside fights as a client asks for it: charging an orb at
+	 * the air obelisk in the Wilderness, alchemy, and teleporting home, during
+	 * which the player can do nothing else; and the areas they go through.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	@Test
+	public void testMagic() throws InterruptedException {
+		Position obelisk = null, beside = null;
+		for (Region region : World.getWorld().getRegionRepository().getRegions()) {
+			for (StaticObject object : region.getObjects()) {
+				if (object.id() == AIR_OBELISK) {
+					obelisk = object.position();
+				}
+			}
+		}
+		assertNotNull(obelisk);
+		for (int x = obelisk.getX() - 1; x <= obelisk.getX() + 3 && beside == null; x++) { // round its south side
+			Position south = new Position(x, obelisk.getY() - 1);
+			if (World.getWorld().getCollisionMap().getFlags(x, south.getY(), 0) == 0 && x >= obelisk.getX()) {
+				beside = south;
+			}
+		}
+		assertNotNull(beside);
+
+		EmbeddedClient client = logIn("wizard", beside.getX(), beside.getY());
+		Player player = client.player();
+		assertEquals(List.of("wilderness"), player.getAreas().stream().map(Area::getName).toList());
+		player.getSkillSet().setSkill(Skill.MAGIC, new Skill(13034431, 99, 99));
+		int[][] items = { { 556, 100 }, { 564, 100 }, { 567, 1 }, { 554, 100 }, { 561, 10 }, { 563, 10 }, { 1333, 1 } };
+		for (int slot = 0; slot < items.length; slot++) {
+			player.getInventory().set(slot, new Item(items[slot][0], items[slot][1]));
+		}
+
+		client.send(new MagicOnObjectEvent(AIR_OBELISK, obelisk.getX(), obelisk.getY(), 1186));
+		pulse(2);
+		assertEquals(1, player.getInventory().getAmount(573), client.messages().toString());
+		assertEquals(70, player.getInventory().getAmount(556));
+
+		pulse(4);
+		client.send(new MagicOnItemEvent(SynchronizationInventoryListener.INVENTORY_ID, 6, 4151, 1178)); // not what is there
+		pulse(1);
+		assertEquals(0, player.getInventory().getAmount(COINS));
+		client.send(new MagicOnItemEvent(SynchronizationInventoryListener.INVENTORY_ID, 6, 1333, 1178));
+		pulse(1);
+		assertEquals(ItemDefinition.forId(1333).getValue() * 3 / 5, player.getInventory().getAmount(COINS));
+
+		pulse(5);
+		client.send(new ButtonEvent(1164)); // Varrock
+		pulse(1);
+		assertTrue(player.isBusy());
+		client.send(new ItemOptionEvent(DropItemEventHandler.DROP_OPTION, SynchronizationInventoryListener.INVENTORY_ID, 554, 3));
+		pulse(3);
+		assertEquals(95 - 1, player.getInventory().getAmount(554), "nothing dropped on the way");
+		pulse(2);
+		assertTrue(player.getPosition().getY() >= 3422 && player.getPosition().getY() <= 3426, player.getPosition().toString());
+		assertEquals(List.of(), player.getAreas());
+		client.disconnect();
+		pulse(1);
 	}
 
 	/**

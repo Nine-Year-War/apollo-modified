@@ -8,11 +8,11 @@ import java.nio.file.Path;
 import org.jruby.embed.ScriptingContainer;
 
 /**
- * Loads the combat plugin, and the prayer and magic plugins it depends on,
+ * Loads the combat plugin, and the areas, prayer and magic plugins it needs,
  * into a JRuby runtime for tests, without a running game: the game's hooks
  * ({@code on}, {@code schedule}) are replaced by ones that do nothing, so
- * every script but the {@code commands.rb} files loads. The task landing hits
- * in flight is scheduled in the world by hand.
+ * every script but the {@code commands.rb} files loads. The tasks landing hits
+ * in flight and hurting the poisoned are scheduled in the world by hand.
  */
 final class CombatScripts {
 
@@ -20,6 +20,16 @@ final class CombatScripts {
 	 * The plugin's directory.
 	 */
 	static final Path PLUGIN = Path.of("data", "plugins", "combat");
+
+	/**
+	 * The areas plugin's directory, and its scripts in load order.
+	 */
+	private static final Path AREAS_PLUGIN = Path.of("data", "plugins", "areas");
+
+	/**
+	 * See {@link #AREAS_PLUGIN}.
+	 */
+	private static final String[] AREAS_SCRIPTS = { "areas.rb", "wilderness.rb" };
 
 	/**
 	 * The prayer plugin's directory.
@@ -40,14 +50,16 @@ final class CombatScripts {
 	 * The magic plugin's scripts, in load order (not commands.rb, which needs
 	 * the game's command rights).
 	 */
-	private static final String[] MAGIC_SCRIPTS = { "runes.rb", "spells.rb", "spellbooks.rb", "casting.rb", "altar.rb" };
+	private static final String[] MAGIC_SCRIPTS = { "runes.rb", "spells.rb", "spellbooks.rb", "casting.rb",
+		"utility.rb", "teleports.rb", "teleother.rb", "items.rb", "telekinetic_grab.rb", "orbs.rb", "altar.rb" };
 
 	/**
 	 * The scripts loaded, in load order.
 	 */
 	private static final String[] SCRIPTS = { "config.rb", "state.rb", "styles.rb", "formulas.rb", "equipment.rb",
 		"ammo.rb", "weapons.rb", "rules.rb", "specials.rb", "chase.rb", "melee.rb", "ranged.rb", "magic.rb", "skulls.rb",
-		"drops.rb", "death.rb", "hits.rb", "combat.rb", "tabs.rb", "autocast.rb", "recovery.rb" };
+		"drops.rb", "poison.rb", "death.rb", "hits.rb", "combat.rb", "tabs.rb", "autocast.rb", "antipoison.rb",
+		"recovery.rb" };
 
 	/**
 	 * The runtime, once loaded. JRuby's runtime is one per JVM by default, so
@@ -69,6 +81,9 @@ final class CombatScripts {
 		ruby.runScriptlet("java_import 'org.apollo.security.PlayerCredentials'");
 		ruby.runScriptlet("java_import 'org.apollo.game.model.World'");
 		ruby.runScriptlet("def on(*args, &block); end; def schedule(*args, &block); end");
+		for (String script : AREAS_SCRIPTS) {
+			run(AREAS_PLUGIN.resolve(script));
+		}
 		for (String script : PRAYER_SCRIPTS) {
 			run(PRAYER_PLUGIN.resolve(script));
 		}
@@ -79,6 +94,7 @@ final class CombatScripts {
 			run(PLUGIN.resolve(script));
 		}
 		ruby.runScriptlet("World.world.schedule(Combat::Hits::Lander.new)");
+		ruby.runScriptlet("World.world.schedule(Combat::Poison::Ticker.new)");
 		return ruby;
 	}
 

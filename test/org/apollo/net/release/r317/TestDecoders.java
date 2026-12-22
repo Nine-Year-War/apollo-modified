@@ -8,6 +8,9 @@ import java.util.Arrays;
 import org.apollo.game.event.impl.ChatEvent;
 import org.apollo.game.event.impl.FifthItemActionEvent;
 import org.apollo.game.event.impl.ItemActionEvent;
+import org.apollo.game.event.impl.MagicOnGroundItemEvent;
+import org.apollo.game.event.impl.MagicOnItemEvent;
+import org.apollo.game.event.impl.MagicOnObjectEvent;
 import org.apollo.game.event.impl.MagicOnPlayerEvent;
 import org.apollo.game.event.impl.SecondItemActionEvent;
 import org.apollo.game.event.impl.SwitchItemEvent;
@@ -48,6 +51,15 @@ public class TestDecoders {
 		ClientBuffer p1(int value) {
 			bytes.write(value);
 			return this;
+		}
+
+		/**
+		 * Writes a big endian short (317 write16).
+		 * @param value The value.
+		 * @return This buffer.
+		 */
+		ClientBuffer p2(int value) {
+			return p1(value >> 8).p1(value);
 		}
 
 		/**
@@ -209,6 +221,35 @@ public class TestDecoders {
 	}
 
 	/**
+	 * Tests a spell cast on an item (237), an item on the ground (181) and an
+	 * object (35), as the client's useSpellOnItem, castSpellOnGroundObj and
+	 * castSpellOnLoc write them.
+	 */
+	@Test
+	public void testMagicOnThings() {
+		MagicOnItemEvent item = new MagicOnItemEventDecoder()
+				.decode(new ClientBuffer().p2(27).p2a(4151).p2(3214).p2a(1178).packet(237));
+		assertEquals(27, item.getSlot());
+		assertEquals(4151, item.getId());
+		assertEquals(3214, item.getInterfaceId());
+		assertEquals(1178, item.getSpellId());
+
+		MagicOnGroundItemEvent ground = new MagicOnGroundItemEventDecoder()
+				.decode(new ClientBuffer().p2le(3473).p2(245).p2le(2933).p2a(1168).packet(181));
+		assertEquals(245, ground.getId());
+		assertEquals(2933, ground.getX());
+		assertEquals(3473, ground.getY());
+		assertEquals(1168, ground.getSpellId());
+
+		MagicOnObjectEvent object = new MagicOnObjectEventDecoder()
+				.decode(new ClientBuffer().p2le(3088).p2a(1186).p2a(3569).p2le(2152).packet(35));
+		assertEquals(2152, object.getId());
+		assertEquals(3088, object.getX());
+		assertEquals(3569, object.getY());
+		assertEquals(1186, object.getSpellId());
+	}
+
+	/**
 	 * Tests packet lengths that were once wrong: the 317 client sends 8
 	 * bytes for using an item on an NPC (57) and for a name entered in the
 	 * chat box (60), and the 377 client's private message (227) is
@@ -223,7 +264,7 @@ public class TestDecoders {
 		int[][] sizes = { { 4, -1 }, { 101, 13 }, { 164, -1 }, { 248, -1 }, { 98, -1 }, { 185, 2 }, { 128, 2 },
 			{ 153, 2 }, { 73, 2 }, { 139, 2 }, { 39, 2 }, { 103, -1 }, { 214, 7 }, { 132, 6 }, { 252, 6 },
 			{ 70, 6 }, { 41, 6 }, { 145, 6 }, { 117, 6 }, { 43, 6 }, { 129, 6 }, { 135, 6 }, { 130, 0 },
-			{ 208, 4 }, { 249, 4 }, { 0, 0 } };
+			{ 208, 4 }, { 249, 4 }, { 237, 8 }, { 181, 8 }, { 35, 8 }, { 0, 0 } };
 		for (int[] size : sizes) {
 			assertEquals(size[1], Release317.PACKET_LENGTHS[size[0]], "length of packet " + size[0]);
 		}

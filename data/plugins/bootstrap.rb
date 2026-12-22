@@ -132,6 +132,8 @@ end
 #   * :login
 #   * :logout
 #   * :player_option
+#   * :enter_area
+#   * :leave_area
 #
 # A command takes one or two arguments (the command name and optionally the
 # minimum rights level to use it). The minimum rights level defaults to
@@ -154,6 +156,11 @@ end
 # A player option takes one argument: the right-click option slot (1-5) set
 # with SetPlayerActionEvent. The block should have two arguments: the player
 # who chose the option and the player they chose it on.
+#
+# Entering or leaving an area takes one argument: the area's name (see the
+# areas plugin). The block should have two arguments: the player and the area.
+# It runs on the game thread once the tick's movement is over, however the
+# player came or went: logging in enters an area, logging out leaves it.
 def on(kind, *args, &block)
   case kind
     when :command       then on_command(args, block)
@@ -162,6 +169,8 @@ def on(kind, *args, &block)
     when :login         then on_login(args, block)
     when :logout        then on_logout(args, block)
     when :player_option then on_player_option(args, block)
+    when :enter_area    then on_area_change(:enter_area, args, block) { |_left, entered| entered }
+    when :leave_area    then on_area_change(:leave_area, args, block) { |left, _entered| left }
     else raise "unknown event type"
   end
 end
@@ -199,6 +208,21 @@ def on_player_option(args, proc)
       target = World.world.player_repository.get(event.index)
       proc.call(player, target) unless target.nil? or target == player
     end
+  end
+end
+
+# Defines an action to be taken when a player enters or leaves an area. The
+# block given picks which of the areas they have left and entered count.
+def on_area_change(kind, args, proc, &areas)
+  if args.length != 1
+    raise "#{kind} must have one argument: the area's name"
+  end
+
+  name = args[0].to_s
+
+  World.world.area_map.add_listener do |player, left, entered|
+    area = areas.call(left, entered).find { |changed| changed.name == name }
+    proc.call(player, area) if area
   end
 end
 

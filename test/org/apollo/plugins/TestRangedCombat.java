@@ -349,7 +349,7 @@ public class TestRangedCombat {
 	public void testHitLandsAfterLogout() throws IOException {
 		fight(5, SHORTBOW, BRONZE_ARROW);
 		long clicked = fight.tick(true);
-		World.getWorld().getPlayerRepository().remove(fight.attacker);
+		World.getWorld().unregister(fight.attacker);
 		assertFalse(fight.attacker.isActive());
 		fight.ticks(3);
 		assertEquals(0, fight.pending());

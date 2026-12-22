@@ -132,4 +132,21 @@ public class TestMovementHold {
 		assertEquals(new Position(3223, 3222), player.getPosition());
 	}
 
+	/**
+	 * Tests being busy: until the tick given, not on it, and ended early.
+	 */
+	@Test
+	public void testBusy() {
+		assertFalse(player.isBusy());
+		player.setBusyUntil(now() + 2);
+		assertTrue(player.isBusy());
+		tick();
+		assertTrue(player.isBusy());
+		tick();
+		assertFalse(player.isBusy());
+		player.setBusyUntil(now() + 2);
+		player.setBusyUntil(0);
+		assertFalse(player.isBusy());
+	}
+
 }

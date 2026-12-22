@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -11,6 +12,8 @@ import java.util.stream.Collectors;
 
 import org.apollo.fs.IndexedFileSystem;
 import org.apollo.fs.archive.Archive;
+import org.apollo.fs.parser.ItemDefinitionParser;
+import org.apollo.game.model.def.ItemDefinition;
 import org.apollo.tools.InterfaceDumper;
 import org.apollo.tools.InterfaceDumper.Component;
 import org.jruby.embed.ScriptingContainer;
@@ -91,7 +94,9 @@ public class TestClientIds {
 				+ "Combat::Specials::BY_ITEM.values.flat_map { |s| [s.graphic&.first, s.target_graphic&.first, s.projectile] } + "
 				+ "[Prayer::REDEMPTION_GRAPHIC, Prayer::RETRIBUTION_GRAPHIC] + "
 				+ "(Magic::Spells::ALL + [Magic::Spells::CHARGE]).flat_map { |s| [s.cast_graphic&.first, s.missile&.graphic, "
-				+ "s.impact&.first] } + [Combat::Magic::SPLASH.first]");
+				+ "s.impact&.first] } + [Combat::Magic::SPLASH.first] + Magic::Utility::ALL.map { |s| s.graphic&.first } + "
+				+ "[Magic::TelekineticGrab::MISSILE, Magic::TelekineticGrab::IMPACT] + "
+				+ "[Magic::Teleports::MODERN, Magic::Teleports::ANCIENT, Magic::Teleports::TELEOTHER].map { |t| t.graphic.id }");
 		assertTrue(ids.size() > 150);
 		for (long id : ids) {
 			assertTrue(id < graphics, "graphic " + id + " is not in the cache (" + graphics + ")");
@@ -112,11 +117,77 @@ public class TestClientIds {
 				+ "o[:block_animation], *m.(o[:movement])] } + "
 				+ "Combat::Specials::BY_ITEM.values.map(&:animation) + "
 				+ "[Combat::DEATH_ANIMATION, Combat::SHIELD_BLOCK_ANIMATION, Prayer::Bones::BURY_ANIMATION, "
-				+ "Prayer::Altars::PRAY_ANIMATION] + (Magic::Spells::ALL + [Magic::Spells::CHARGE]).map(&:animation)");
+				+ "Prayer::Altars::PRAY_ANIMATION] + (Magic::Spells::ALL + [Magic::Spells::CHARGE] + Magic::Utility::ALL).map(&:animation) + "
+				+ "[Combat::Antipoison::DRINK_ANIMATION] + [Magic::Teleports::MODERN, Magic::Teleports::ANCIENT, "
+				+ "Magic::Teleports::TELEOTHER].flat_map { |t| [t.animation, t.landing] }");
 		assertTrue(ids.size() > 50);
 		for (long id : ids) {
 			assertTrue(id < animations, "animation " + id + " is not in the cache (" + animations + ")");
 		}
+	}
+
+	/**
+	 * Tests the interfaces that are opened: the Wilderness's level overlays,
+	 * and Teleother's window with its texts and buttons.
+	 * @throws Exception if the cache cannot be read.
+	 */
+	@Test
+	public void testInterfaces() throws Exception {
+		Map<Integer, Component> components = InterfaceDumper.load(CACHE).stream().filter(Objects::nonNull)
+				.collect(Collectors.toMap(Component::id, component -> component, (a, b) -> a));
+		for (long id : ids("[Wilderness::SURFACE_OVERLAY, Wilderness::DUNGEONS_OVERLAY, Magic::Teleother::WINDOW]")) {
+			assertNotNull(components.get((int) id), "interface " + id);
+		}
+		for (long id : ids("[Magic::Teleother::CASTER_TEXT, Magic::Teleother::PLACE_TEXT, Magic::Teleother::ACCEPT_BUTTON, "
+				+ "Magic::Teleother::DECLINE_BUTTON]")) {
+			assertNotNull(components.get((int) id), "component " + id);
+			assertEquals(12468, components.get((int) id).parent(), "component " + id);
+		}
+	}
+
+	/**
+	 * Tests the items that are named by id against the cache's names: the
+	 * poison marks on ammo, antipoisons and their doses, and what superheating
+	 * and enchanting take and make.
+	 * @throws Exception if the cache cannot be read.
+	 */
+	@Test
+	public void testItemNames() throws Exception {
+		ItemDefinition[] items;
+		try (IndexedFileSystem fs = new IndexedFileSystem(CACHE, true)) {
+			items = new ItemDefinitionParser(fs).parse();
+		}
+		@SuppressWarnings("unchecked")
+		List<List<Object>> expected = (List<List<Object>>) ruby.runScriptlet("""
+				Combat::Ammo::POISON.map { |id, mark| [id, "(#{mark})"] } +
+				Combat::Antipoison::POTIONS.flat_map { |p| p.doses.each_with_index.map { |id, i| [id, "(#{4 - i})"] } } +
+				[[Combat::Antipoison::EMPTY_VIAL, 'vial'], [Magic::Items::BONES, 'bones'], [Magic::Items::COINS, 'coins'],
+				 [Magic::Items::GOLDSMITH_GAUNTLETS, 'goldsmith gauntlet'], [Magic::Utility::BANANA, 'banana'],
+				 [Magic::Utility::PEACH, 'peach'], [Magic::Utility::UNPOWERED_ORB, 'unpowered orb'],
+				 [571, 'water orb'], [575, 'earth orb'], [569, 'fire orb'], [573, 'air orb']] +
+				Magic::Items::SMELTINGS.zip(%w[bronze steel iron silver gold mithril adamantite runite]).flat_map { |s, metal|
+				  ores = { 'bronze' => ['copper ore', 'tin ore'], 'steel' => ['iron ore', 'coal'], 'iron' => ['iron ore'],
+				           'silver' => ['silver ore'], 'gold' => ['gold ore'] }.fetch(metal, ["#{metal} ore", 'coal'])
+				  [[s.bar, "#{metal} bar"]] + s.ores.map(&:first).zip(ores)
+				} +
+				%w[sapphire emerald ruby diamond dragon onyx].zip(Magic::Utility::ENCHANTMENTS).flat_map { |gem, e|
+				  e[3].keys.map { |id| [id, gem] }
+				} +
+				{ 2550 => 'ring of recoil', 1727 => 'amulet of magic', 3853 => 'games necklace', 2552 => 'ring of dueling',
+				  1729 => 'amulet of defence', 5521 => 'binding necklace', 2568 => 'ring of forging', 1725 => 'amulet of strength',
+				  2570 => 'ring of life', 1731 => 'amulet of power', 2572 => 'ring of wealth', 1704 => 'amulet of glory',
+				  6583 => 'ring of stone', 6585 => 'amulet of fury' }.to_a
+				""");
+		assertTrue(expected.size() > 80);
+		List<String> wrong = new ArrayList<>();
+		for (List<Object> item : expected) {
+			int id = ((Number) item.get(0)).intValue();
+			String name = String.valueOf(items[id].getName()).toLowerCase();
+			if (!name.contains(item.get(1).toString())) {
+				wrong.add(id + " is " + name + ", not " + item.get(1));
+			}
+		}
+		assertEquals(List.of(), wrong);
 	}
 
 	/**

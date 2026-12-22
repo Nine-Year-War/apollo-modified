@@ -29,11 +29,15 @@
 # - Effects, when the spell hits: freezing (binds, ice: Character's
 #   movement hold, halved by Protect from Magic, then FREEZE_IMMUNITY_TICKS
 #   before the next), lowering a stat not already lowered (curses, shadow,
-#   god spells), draining prayer, healing the caster (blood) and Tele Block
-#   (5 minutes, halved by Protect from Magic). Smoke spells would poison;
-#   there is no poison yet.
+#   god spells), draining prayer, healing the caster (blood), poisoning
+#   (smoke, sometimes: poison.rb) and Tele Block (5 minutes, halved by
+#   Protect from Magic).
 #
-# Bursts and barrages hit only their target: there is no multi-way combat.
+# In multi-way combat a burst or barrage also hits those on the tiles round
+# its target, AREA_SPELL_TARGETS in all, each with its own accuracy and
+# damage rolls, its own effect and its own experience for the damage: so one
+# Ice Barrage can freeze a crowd. It is still one cast, with one set of runes.
+# Anyone the caster may not attack there is left out (Rules.others_near).
 
 require 'java'
 java_import 'org.apollo.game.model.Animation'
@@ -173,16 +177,18 @@ module Combat
                             Equipment.bonuses_for(victim).defence_magic)
     end
 
-    # Whether a spell cast by an attacker hits a victim.
-    def hits?(attacker, victim, random = Random)
-      random.rand < Formulas.hit_chance(attack_roll(attacker), defence_roll(victim))
+    # Whether a spell cast by an attacker hits a victim. A spell cast at
+    # several works its attack roll out once.
+    def hits?(attacker, victim, random = Random, attack_roll = attack_roll(attacker))
+      random.rand < Formulas.hit_chance(attack_roll, defence_roll(victim))
     end
 
     # Casts an attacker's spell at a victim, from a tile at a tile: the
     # animation and graphics, the runes and the spell's experience, the
     # accuracy and damage rolls, the missile, and the hit queued to land
-    # when it arrives. Casting stops the caster where this tick's step (if
-    # it is casting on arrival) takes it.
+    # when it arrives, on the victim and any others the spell catches.
+    # Casting stops the caster where this tick's step (if it is casting on
+    # arrival) takes it.
     def cast(attacker, victim, from, to, random = Magic.random)
       spell = spell(attacker)
       attacker.walking_queue.stop_after_next_move
@@ -192,10 +198,6 @@ module Combat
       attacker.play_graphic Graphic.new(spell.cast_graphic[0], 0, spell.cast_graphic[1]) if spell.cast_graphic
       attacker.skill_set.add_experience(Skill::MAGIC, spell.experience)
 
-      hit = hits?(attacker, victim, random)
-      damages = []
-      damages << Prayer.reduce_damage(victim, NAME, random.rand(0..max_hit(attacker, spell))) if hit and spell.damaging?
-
       flight = FLIGHTS.fetch(spell.key)
       arrival = flight.arrival(Ranged.distance(from, to))
       if spell.missile
@@ -203,6 +205,25 @@ module Combat
                                                              flight.start_height, flight.end_height, flight.delay,
                                                              arrival, flight.pitch, flight.offset))
       end
+
+      attack_roll = attack_roll(attacker)
+      highest = max_hit(attacker, spell)
+      strike(attacker, victim, spell, attack_roll, highest, arrival, random)
+      return unless spell.area?
+
+      Rules.others_near(attacker, victim, AREA_SPELL_TARGETS - 1).each do |other|
+        Combat.aggress(attacker, other)
+        strike(attacker, other, spell, attack_roll, highest, arrival, random)
+      end
+    end
+
+    # Rolls a spell's accuracy and damage against one victim, and queues its
+    # hit to land when the spell arrives (a client cycle).
+    def strike(attacker, victim, spell, attack_roll, highest, arrival, random)
+      hit = hits?(attacker, victim, random, attack_roll)
+      damages = []
+      damages << Prayer.reduce_damage(victim, NAME, random.rand(0..highest)) if hit and spell.damaging?
+
       ticks = Ranged.ticks_until(arrival)
       id, height = hit ? spell.impact : SPLASH
       # shown on the tick before it lands (see hits.rb), on the arrival cycle
@@ -247,7 +268,7 @@ module Combat
       when :lower then lower(victim, args[0], args[1])
       when :drain_prayer then drain_prayer(victim, args[0])
       when :teleblock then teleblock(victim, args[0])
-      when :poison then nil # there is no poison yet
+      when :poison then Poison.roll(attacker, victim, args[0], SPELL_POISON_CHANCE)
       else raise ArgumentError, "unknown spell effect #{kind}"
       end
     end
@@ -262,6 +283,15 @@ module Combat
       State.set(victim, State::FROZEN_UNTIL, now + ticks)
       victim.hold_movement(now, now + ticks)
       victim.send_message FROZEN
+    end
+
+    # Lets a victim move again, its freeze broken. It can be frozen again at
+    # once.
+    def thaw(victim)
+      return unless frozen?(victim)
+
+      victim.remove_attribute(State::FROZEN_UNTIL)
+      victim.release_movement
     end
 
     # Whether a character is held still by a spell.
@@ -302,7 +332,7 @@ module Combat
     end
 
     # Blocks a victim from teleporting for some ticks (half with Protect
-    # from Magic). Teleporting asks Combat.teleblocked?.
+    # from Magic). Teleports are told of it below.
     def teleblock(victim, ticks)
       return if teleblocked?(victim)
 
@@ -359,14 +389,19 @@ module Combat
     end
   end
 
-  # Whether a character may not teleport (for teleports to ask).
+  # Whether a character may not teleport.
   def self.teleblocked?(character)
     Magic.teleblocked?(character)
   end
+
+  # Fights and teleports: a Tele Block stops one, however it is done, and
+  # getting away by one breaks a freeze.
+  ::Magic::Teleports.refuse { |player| Magic::TELEBLOCKED if teleblocked?(player) }
+  ::Magic::Teleports.arrived { |player| Magic.thaw(player) }
 end
 
 # A spell from the spellbook cast on a player: the client sends the spell's
-# button. Other spells cast on players (Teleother) are not combat.
+# button. Other spells cast on players (Teleother) are the magic plugin's.
 on :event, :magic_on_player do |ctx, player, event|
   target = World.world.player_repository.get(event.index)
   spell = Magic::Spells.for_button(event.spell_id)

@@ -3,11 +3,11 @@
 Player-versus-player melee, ranged and magic combat, written as Ruby content
 on top of a small set of engine hooks: the combat tab and its attack styles,
 special attacks, equipment bonuses, ammo and projectiles, casting spells and
-autocasting them, chasing, auto retaliate, recovery, skulls, and death: the
-items it costs and the respawn.
-Prayers come from the `prayer` plugin and spells, runes and spellbooks from
-the `magic` plugin; this one depends on both. Current as of apollo-mod
-1.0.5F.
+autocasting them, multi-way combat, poison, chasing, auto retaliate, recovery,
+skulls, and death: the items it costs and the respawn.
+Prayers come from the `prayer` plugin, spells, runes and spellbooks from the
+`magic` plugin, and the Wilderness and multi-way zones from the `areas`
+plugin; this one depends on all three. Current as of apollo-mod 1.0.6S.
 
 ## Words used
 
@@ -41,14 +41,14 @@ and `::Magic` the magic plugin.
 
 | File | Contents |
 |---|---|
-| `config.rb` | Tunable numbers and client ids: areas, timings, energy, experience rates, configs |
+| `config.rb` | Tunable numbers and client ids: timings, poison, energy, experience rates, configs |
 | `state.rb` | Per-character state in character attributes; registers what is saved |
 | `styles.rb` | Attack styles: boosts, trained skills and experience rates, rapid's speed and longrange's range, and the style spells are cast in |
 | `formulas.rb` | Accuracy and max hit maths. Pure Ruby, unit tested |
 | `equipment.rb` | Item bonuses, read from `data/item-bonuses.txt`, and each character's total, cached until the items worn change |
 | `ammo.rb` | Every ammo type (arrows, bolts, thrown weapons): ids, ranged strength, graphics, and how its projectile flies |
 | `weapons.rb` | Weapon classes, their tabs and stances, which items belong to which, their animations, and ranged weapons' range and ammo |
-| `rules.rb` | Who may attack whom: Wilderness, single-way combat, logout lock |
+| `rules.rb` | Who may attack whom, by where they stand: the Wilderness, arenas, single-way and multi-way combat; who else an area attack hits; the logout lock |
 | `specials.rb` | Special attack energy and every special attack |
 | `chase.rb` | Moving towards a target: the clicked path, then following |
 | `melee.rb` | The melee combat style: reach and the damage roll; the combat style interface |
@@ -56,11 +56,13 @@ and `::Magic` the magic plugin.
 | `magic.rb` | The magic combat style: casting a spell (runes, accuracy, splashes, missiles, impacts), what spells do when they land (freezes, lowered stats, Tele Block, healing), Charge, and the spell-on-player packet |
 | `skulls.rb` | Who is skulled, and for how long |
 | `drops.rb` | What a player keeps when they die, and where the rest lands and whose it is |
+| `poison.rb` | Poison: what inflicts it, what it does, immunity |
 | `death.rb` | Who gets a kill, the death sequence, Retribution, and respawn |
 | `hits.rb` | Hits in flight, landed by one task each tick, and spells' impact graphics timed to their arrival |
 | `combat.rb` | The per-tick `CombatAction`, attacks, specials in a fight, spells cast once from the spellbook, stuns, hit resolution |
 | `tabs.rb` | The combat tab, auto retaliate and equipment bonuses, and their buttons; weapon stand/walk/run animations |
 | `autocast.rb` | A staff's autocast: the "Attack with" box, "Choose Spell" and its menus of spells, config 108 |
+| `antipoison.rb` | Drinking antipoison potions |
 | `recovery.rb` | Special energy coming back, Hitpoints healing, boosts wearing off (Rapid Restore and Rapid Heal doubling them), spread over the ticks by player index |
 | `commands.rb` | `::style`, `::retaliate`, `::combat`, and admin `::pvp` and `::heal` |
 
@@ -209,11 +211,65 @@ The magic plugin has the spells, runes and spellbooks; `magic.rb` casts them:
     Zamorak (Magic), rounded up. They recover as other drained stats do.
   - Saradomin Strike drains a Prayer point; blood spells heal the caster a
     quarter of the damage dealt.
-  - Tele Block: 500 ticks (5 minutes), half with Protect from Magic. There
-    are no teleports yet; they are to ask `Combat.teleblocked?`.
+  - Smoke spells poison one time in four: for 2 from a rush or burst, 4 from
+    a blitz or barrage.
+  - Tele Block: 500 ticks (5 minutes), half with Protect from Magic. The
+    magic plugin asks before every teleport (`Teleports.refuse`).
 - **Charge** (cast on oneself, 80 Magic) lasts 600 ticks; "Your magical
   charge fades away." when it ends.
 - Freezes, Tele Block and Charge end on death.
+
+## Multi-way combat
+
+Where the areas plugin says an area is `multi`, any number may fight one.
+Everywhere else, whilst two players fight, nobody else may attack either.
+
+- Each is protected **where they stand**, and it is asked before every
+  attack: a crowd cannot follow its victim out of a multi-way area and go on.
+- **Bursts and barrages** hit the target and up to 8 more round it
+  (`AREA_SPELL_TARGETS`), each with its own accuracy roll, damage and effect:
+  one Ice Barrage can freeze nine players. It costs one spell's runes, and
+  counts as an attack on each, for skulls too.
+- **Retribution** hits everyone next to the player who dies, not only their
+  killer.
+- `Rules.others_near(attacker, character, limit)` says who those are, for any
+  attack that hits several: those the attacker may attack, in multi-way
+  combat, not dying. It looks only through the players the character can see,
+  so it costs the same however many are online.
+- **Arenas** (`pvp: true`) let anyone inside fight, whatever their levels,
+  without a skull. **Safe spots** (`pvp: false`) let nobody.
+
+## Poison
+
+`Combat::Poison` works on any character, from any source:
+
+```ruby
+Combat::Poison.inflict(victim, 6, attacker) # first hit 6, and whose it is
+Combat::Poison.inflict(player, 2)           # a trap: nobody's
+Combat::Poison.cure(player)
+Combat::Poison.protect(player, 5)           # cured, and immune for 5 periods
+```
+
+- It hurts every 18 seconds (`POISON_TICKS`), five times for each amount: 6,
+  6, 6, 6, 6, 5 and so on down to 1.
+- Stronger poison takes over; weaker, or as strong, does nothing.
+- **Weapons and ammo** poison by the mark after their names, when they do
+  damage:
+
+  | | (p) | (+) | (s) | (kp) | Chance |
+  |---|---|---|---|---|---|
+  | Melee weapons | 4 | 5 | 6 | 6 | 1 in 4 |
+  | Arrows, bolts, thrown weapons | 2 | 3 | 4 | | 1 in 8 |
+
+- **Antipoison** cures and keeps poison off for a minute and a half,
+  superantipoison 6 minutes, antidote+ 9 and antidote++ 12.
+- Whoever poisoned a player gets the credit for the damage, and the kill,
+  whilst they are online. Being hurt by poison is not being in a fight: it
+  does not stop anyone logging out.
+- It is saved, immunity too, and waits whilst its player is away. Dying cures
+  it.
+- Those poisoned wait in one queue by the tick they are next hurt, so a tick
+  costs only those it hurts.
 
 ## Autocasting
 
@@ -303,6 +359,9 @@ Written for 2000 players online at all times:
   drain of 2000 praying players about 3 ms. 2000 players casting every 5
   ticks (400 casts a tick, rune checks included) take about 6 to 8 ms, and
   their spells landing about 3 to 4 ms.
+- 250 Ice Barrages on one tick, hitting 9 players each, take about 28 ms, and
+  their 2250 hits landing about 6 ms. Poison hurting 2000 players on one tick
+  takes about 15 ms; with nobody due it costs nothing to speak of.
 - Skulls: 2000 players all attacking on one tick add about 1 ms, and
   counting down 1000 skulls takes about 1 ms, every 10 ticks. 20 deaths on
   one tick, with 38 items each, take about 2 ms, and all 2000 players dying
@@ -392,6 +451,9 @@ top of `spells.rb`), and its effect, if it is a new kind, to
 `Combat::Magic.affect`. `TestMagic` checks it against the client's
 spellbook.
 
+**A poisoned weapon.** Name it like the game does, with the mark last
+("Dragon dagger(s)"), or call `Poison.inflict` from a special's `on_hit:`.
+
 **A combat style.** Write a module answering what `Melee` and `Ranged`
 answer (see the top of `melee.rb`): `NAME`, `in_reach?`, `approach`,
 `refusal`, `shots`, `roll`, `launch` (returning the ticks until the hits
@@ -435,6 +497,8 @@ Other plugins may call:
 - `Combat::Equipment.bonuses_for(character)`,
   `Combat::Weapons.profile_for(character)`,
   `Combat::Specials.energy(player)` and `set_energy(player, percent)`.
+- `Combat::Poison.inflict`, `cure`, `protect`, `poisoned?` and `immune?`.
+- `Combat::Rules.others_near(attacker, character, limit)`.
 
 Run energy is not the plugin's: it belongs to the engine
 (`Player#getRunEnergy`, see `org.apollo.game.model.RunEnergy`), which the
@@ -446,12 +510,13 @@ Everything else is internal and may change between versions.
 
 Java: `Character#damage`, `#dead?`, `#interact_with`, `#reset_interaction`,
 `#force_chat`, `#play_graphic`, `#get_attribute`/`#set_attribute`, `#action`,
-`#hold_movement`/`#release_movement`/`#movement_held?`;
+`#hold_movement`/`#release_movement`/`#movement_held?`, `#busy?`;
 `WalkingQueue#next_position` and `#stop_after_next_move`;
 `Player#run_energy`, `#movement_animations=`, `#skulled=`, `#request_save`,
 `#interface_set`; `World#tick`,
 `#collision_map` (`reached_object`, `traversable`, `has_line_of_sight`),
-`#path_finder` (`find_object`), `#send_projectile`; `Projectile`;
+`#path_finder` (`find_object`), `#send_projectile`, `#get_players_near`;
+`Projectile`;
 `Inventory#get_amount` and `#take`; `World#ground_items` (`drop`);
 `ItemDefinition#value`, `UntradeableItems`; `SavedAttributes`;
 `InventoryAdapter`;
@@ -463,7 +528,7 @@ Ruby (`bootstrap.rb`): `on :login`, `on :logout`, `on :player_option`,
 
 ## Testing
 
-Tests in `test/org/apollo/plugins` load the combat, prayer and magic
+Tests in `test/org/apollo/plugins` load the areas, prayer, magic and combat
 scripts into JRuby (`CombatScripts`; the game's hooks are replaced by ones
 that do nothing, so every script but the `commands.rb` files loads):
 
@@ -489,6 +554,11 @@ that do nothing, so every script but the `commands.rb` files loads):
   a skull and Protect Item, whose the rest is, full tiles, two players
   killing each other, a death that fails half way, and 200 random deaths
   after which every item is accounted for.
+- `TestMultiCombat`: who may join a fight, leaving a multi-way area in the
+  middle of one, bursts and barrages on a crowd and who they leave out,
+  Retribution, arenas and safe spots.
+- `TestPoison`: how it wears off, what inflicts it, the potions, credit for a
+  kill, and logging out poisoned.
 - `TestClientIds`: every animation and graphic the plugins send (every
   spell's too), and the prayer tab, against the client's (377) cache.
 
@@ -503,15 +573,14 @@ Run the tests with `./mvnw test`.
 
 - No NPCs. Doors stay as the cache has
   them (closed doors block), until objects can be interacted with.
-- Single-way combat only, so nothing needs multi-combat (the rune
-  thrownaxe's Chainhit, Retribution hitting several players, bursts and
-  barrages hitting those round the target).
+- The rune thrownaxe's Chainhit special is not in.
+- Players cannot put poison on a weapon themselves (using a weapon poison on
+  it): the packet for using one item on another is not read yet.
 - The crystal bow does not degrade.
 - There is no screen showing what would be kept on death: the 377 cache has
   none.
 - With PvP on everywhere, so are skulls and the loss of items.
-- Smoke spells do not poison (there is no poison), and nothing teleports
-  yet for Tele Block to stop. Freezes and Tele Block end at logout.
+- Freezes and Tele Block end at logout.
 - The combat interfaces and update blocks are only encoded for 317-protocol
   clients.
 - PvP is on everywhere by default (`Combat.pvp_everywhere`), for testing.

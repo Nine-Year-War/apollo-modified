@@ -68,6 +68,12 @@
     </chain>
   </event>
   <event>
+    <type>org.apollo.game.event.impl.MagicOnItemEvent</type>
+    <chain>
+      <handler>org.apollo.game.event.handler.impl.MagicOnItemVerificationHandler</handler>
+    </chain>
+  </event>
+  <event>
     <type>org.apollo.game.event.impl.PickupItemEvent</type>
     <chain>
       <handler>org.apollo.game.event.handler.impl.PickupItemEventHandler</handler>

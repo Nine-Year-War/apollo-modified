@@ -7,13 +7,23 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.apollo.fs.IndexedFileSystem;
 import org.apollo.fs.parser.StaticObjectDefinitionParser;
+import org.apollo.game.model.Player;
+import org.apollo.game.model.Position;
+import org.apollo.game.model.World;
+import org.apollo.game.model.area.Area;
+import org.apollo.game.model.area.AreaMap;
 import org.apollo.game.model.def.StaticObjectDefinition;
+import org.apollo.security.PlayerCredentials;
+import org.jruby.embed.LocalContextScope;
+import org.jruby.embed.LocalVariableBehavior;
+import org.jruby.embed.ScriptingContainer;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
@@ -47,6 +57,40 @@ public class TestPluginEvents {
 		for (Path script : scripts) {
 			assertFalse(NUMBERED.matcher(Files.readString(script)).find(),
 					script + " handles a numbered option event, hiding the bank's chain");
+		}
+	}
+
+	/**
+	 * Tests {@code on :enter_area} and {@code on :leave_area}: called with the
+	 * player and the area they name, for no other area, and once each time.
+	 * @throws IOException if the script cannot be read.
+	 */
+	@Test
+	public void testAreaEvents() throws IOException {
+		ScriptingContainer ruby = new ScriptingContainer(LocalContextScope.SINGLETHREAD, LocalVariableBehavior.PERSISTENT);
+		ruby.runScriptlet(Files.readString(Path.of("data", "plugins", "bootstrap.rb")));
+		AreaMap areas = World.getWorld().getAreaMap();
+		Area pit = new Area("pit", List.of(new Area.Bounds(3200, 3200, 3207, 3207, 0, 3)), Map.of());
+		Area lobby = new Area("lobby", List.of(new Area.Bounds(3208, 3200, 3215, 3207, 0, 3)), Map.of());
+		areas.add(pit);
+		areas.add(lobby);
+		try {
+			ruby.runScriptlet("$seen = []; "
+					+ "on(:enter_area, :pit) { |player, area| $seen << \"#{player.name} in #{area.name}\" }; "
+					+ "on(:leave_area, :pit) { |player, area| $seen << \"#{player.name} out of #{area.name}\" }");
+			Player player = new Player(new PlayerCredentials("walker", "pw", 0, 0), new Position(3210, 3203));
+			for (int x : new int[] { 3210, 3207, 3206, 3208, 3220, 3200 }) {
+				player.setPosition(new Position(x, 3203));
+				areas.update(List.of(player));
+			}
+			areas.leave(player); // logging out
+			assertEquals(List.of("walker in pit", "walker out of pit", "walker in pit", "walker out of pit"),
+					ruby.runScriptlet("$seen"));
+		} finally {
+			areas.remove(pit);
+			areas.remove(lobby);
+			ruby.runScriptlet("$seen = nil");
+			ruby.terminate();
 		}
 	}
 

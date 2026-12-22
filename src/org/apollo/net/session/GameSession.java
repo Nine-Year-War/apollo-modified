@@ -114,15 +114,16 @@ public final class GameSession extends Session {
 	}
 
 	/**
-	 * Checks if a player with no hitpoints left may still do something. They
-	 * may not walk, use items or give commands until they respawn: what they
-	 * have on them is what their death costs them. Buttons are left to their
-	 * handlers, as the client switches some (prayers) before it asks and must
-	 * be put right.
+	 * Checks if a player who cannot act may still do something. One with no
+	 * hitpoints left may not walk, use items or give commands until they
+	 * respawn: what they have on them is what their death costs them. Nor may
+	 * one who is busy (teleporting: see {@link Player#isBusy()}). Buttons are
+	 * left to their handlers, as the client switches some (prayers) before it
+	 * asks and must be put right.
 	 * @param event What they did.
 	 * @return {@code true} if they may.
 	 */
-	private static boolean allowedWhenDead(Event event) {
+	private static boolean allowedWhenHelpless(Event event) {
 		return event instanceof ButtonEvent || event instanceof ChatEvent || event instanceof ClosedInterfaceEvent
 				|| event instanceof KeepAliveEvent;
 	}
@@ -136,7 +137,7 @@ public final class GameSession extends Session {
 	public void handlePendingEvents(EventHandlerChainGroup chainGroup) {
 		Event event;
 		for (int i = 0; i < GameConstants.EVENTS_PER_PULSE && (event = eventQueue.poll()) != null; i++) {
-			if (player.isDead() && !allowedWhenDead(event)) {
+			if ((player.isDead() || player.isBusy()) && !allowedWhenHelpless(event)) {
 				continue;
 			}
 

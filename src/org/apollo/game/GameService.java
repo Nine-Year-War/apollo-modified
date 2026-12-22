@@ -176,6 +176,7 @@ public final class GameService extends Service {
 
 			synchronizer.synchronize();
 			world.getGroundItems().endTick(); // every player has been sent this tick's changes
+			world.getAreaMap().update(world.getPlayerRepository()); // everyone has moved
 
 			// send everything written this pulse in one write per client
 			for (Player p : world.getPlayerRepository()) {
@@ -224,6 +225,7 @@ public final class GameService extends Service {
 		try {
 			player.stopAction();
 			player.getInterfaceSet().close(); // whoever opened it may have items to give back
+			world.getAreaMap().leave(player); // so may whoever runs the area they are in
 		} catch (Throwable t) {
 			logger.log(Level.SEVERE, "Error whilst logging " + player + " out.", t);
 		}

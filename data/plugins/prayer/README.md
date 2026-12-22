@@ -57,7 +57,8 @@ player's drain is guarded, so one that fails is logged and the rest go on
   of their Hitpoints, heals a quarter of their Prayer level and uses every
   point.
 - **Retribution**, when its player dies, hits the killer, if next to them,
-  for up to a quarter of their Prayer level.
+  for up to a quarter of their Prayer level. In multi-way combat it hits
+  everyone next to them.
 - **Rapid Restore** and **Rapid Heal** double how fast drained stats and
   Hitpoints come back (in the combat plugin's `recovery.rb`).
 - **Protect Item** keeps its player one more item when they die, with a skull

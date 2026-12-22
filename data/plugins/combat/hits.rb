@@ -12,6 +12,9 @@
 # died in the meantime. The attacker may have logged out, died or started
 # another fight: the hit still lands, as a projectile in the air does.
 #
+# A poisoned arrow, bolt or thrown weapon that does damage may poison
+# (poison.rb).
+#
 # An arrow, bolt or thrown weapon lands under the victim with its hit, where
 # the shooter can pick it up, unless it breaks (AMMO_BREAK_CHANCE); it joins
 # the shooter's pile there (see org.apollo.game.model.region.GroundItems).
@@ -90,7 +93,8 @@ module Combat
             pending.damages.each do |damage|
               break unless victim.active? and not Combat.dying?(victim)
 
-              Combat.resolve_hit(pending.attacker, victim, damage, pending.style, pending.special)
+              dealt = Combat.resolve_hit(pending.attacker, victim, damage, pending.style, pending.special)
+              Poison.from_ammo(pending.attacker, victim, pending.ammo) if dealt.positive?
             end
           end
         end

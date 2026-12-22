@@ -8,15 +8,6 @@ require 'java'
 java_import 'org.apollo.game.model.Position'
 
 module Combat
-  # A rectangular area of the map, inclusive of its bounds.
-  Area = Data.define(:min_x, :min_y, :max_x, :max_y) do
-    def contains?(position)
-      position.x.between?(min_x, max_x) and position.y.between?(min_y, max_y)
-    end
-  end
-
-  WILDERNESS = Area.new(min_x: 2944, min_y: 3520, max_x: 3391, max_y: 3967)
-
   # Where players reappear after dying (Lumbridge).
   RESPAWN_POSITION = Position.new(3222, 3218, 0)
 
@@ -87,6 +78,28 @@ module Combat
   # How long after a freezing spell wears off its victim cannot be frozen
   # again.
   FREEZE_IMMUNITY_TICKS = 5
+
+  # How many characters a burst or barrage can hit in multi-way combat: its
+  # target, and others on the tiles round it.
+  AREA_SPELL_TARGETS = 9
+
+  # How often poison hurts, and how often immunity to it is counted down: 18
+  # seconds.
+  POISON_TICKS = 30
+
+  # How many times poison hits for an amount before it hits for one less.
+  POISON_HITS_PER_DAMAGE = 5
+
+  # What a poisoned weapon's first hit of poison deals, by the mark after the
+  # weapon's name: (p) weapon poison, (+) and (s) the two stronger ones,
+  # which players call p+ and p++, and (kp) a spear's karambwan paste.
+  MELEE_POISON = { 'p' => 4, '+' => 5, 's' => 6, 'kp' => 6 }.freeze
+  RANGED_POISON = { 'p' => 2, '+' => 3, 's' => 4 }.freeze
+
+  # The chance a hit that does damage poisons.
+  MELEE_POISON_CHANCE = 0.25
+  RANGED_POISON_CHANCE = 0.125
+  SPELL_POISON_CHANCE = 0.25
 
   # The dragon scimitar's special: how long its victim cannot run. 17 ticks
   # is 10.2 seconds, the nearest to 10.

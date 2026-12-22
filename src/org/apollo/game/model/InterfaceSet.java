@@ -139,6 +139,14 @@ public final class InterfaceSet {
 	}
 
 	/**
+	 * Checks if any interface is open.
+	 * @return {@code true} if so, {@code false} if not.
+	 */
+	public boolean isOpen() {
+		return !interfaces.isEmpty();
+	}
+
+	/**
 	 * Checks if this interface sets contains the specified interface.
 	 * @param id The interface's id.
 	 * @return {@code true} if so, {@code false} if not.

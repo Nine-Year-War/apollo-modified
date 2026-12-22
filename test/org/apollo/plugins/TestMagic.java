@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -208,18 +209,19 @@ public class TestMagic {
 		Map<Integer, Component> components = components();
 		fight(1);
 		@SuppressWarnings("unchecked")
-		List<List<Object>> spells = (List<List<Object>>) java(fight.ruby.runScriptlet("(Magic::Spells::ALL + [Magic::Spells::CHARGE]).map { |s| "
+		List<List<Object>> spells = (List<List<Object>>) java(fight.ruby.runScriptlet("(Magic::Spells::ALL + [Magic::Spells::CHARGE] + Magic::Utility::ALL).map { |s| "
 				+ "[s.button, Magic::Spellbooks::INTERFACES.fetch(s.book), s.name, s.level, s.skills.to_a, "
 				+ "s.staff ? s.staff.ids : [], s.runes.map { |r, n| [r, n, Magic::Runes::COMBINED_IN[r].sort, "
-				+ "Magic::Runes::STAFFS.fetch(r, []).sort] }] }"));
-		assertEquals(49, spells.size());
+				+ "Magic::Runes::STAFFS.fetch(r, []).sort] } + (s.respond_to?(:items) ? s.items.map { |i, n| [i, n, [], []] } : [])] }"));
+		assertEquals(49 + 35, spells.size());
 		for (List<Object> spell : spells) {
 			int button = ((Number) spell.get(0)).intValue();
 			String name = (String) spell.get(2);
 			Component component = components.get(button);
 			assertNotNull(component, name);
 			assertEquals(((Number) spell.get(1)).intValue(), component.parent(), name + "'s book");
-			assertTrue(component.option().toLowerCase().endsWith(name.toLowerCase()), name + " is " + component.option());
+			String option = component.option().toLowerCase();
+			assertTrue(option.isEmpty() || option.endsWith(name.toLowerCase()), name + " is " + component.option());
 
 			List<List<Long>> levels = new ArrayList<>();
 			List<Long> staffs = new ArrayList<>();
@@ -256,21 +258,22 @@ public class TestMagic {
 	}
 
 	/**
-	 * Tests that every spell on either spellbook that is cast on a player in
-	 * a fight is one magic has.
+	 * Tests that every spell on either spellbook that is cast on something,
+	 * and every button on them that needs a Magic level, is a spell magic has.
 	 * @throws Exception if the cache cannot be read.
 	 */
 	@Test
-	public void testEveryCombatSpell() throws Exception {
+	public void testEverySpell() throws Exception {
 		Map<Integer, Component> components = components();
 		fight(1);
 		@SuppressWarnings("unchecked")
-		List<Long> buttons = (List<Long>) fight.ruby.runScriptlet("Magic::Spells::ALL.map(&:button)");
+		List<Long> buttons = (List<Long>) fight.ruby.runScriptlet("(Magic::Spells::ALL + [Magic::Spells::CHARGE] + Magic::Utility::ALL).map(&:button)");
 		Set<Integer> known = buttons.stream().map(Number::intValue).collect(Collectors.toSet());
 		List<String> missing = components.values().stream()
-				.filter(c -> (c.parent() == 1151 || c.parent() == 12855) && c.optionType() == 2)
-				.filter(c -> !c.option().matches("(?i).*(enchant|alchemy|grab|superheat|orb|teleother).*"))
-				.filter(c -> !known.contains(c.id())).map(Component::option).toList();
+				.filter(c -> c.parent() == 1151 || c.parent() == 12855)
+				.filter(c -> c.optionType() == 2 || c.optionType() == 1 && c.scripts() != null
+						&& Arrays.stream(c.scripts()).anyMatch(script -> script[0] == 1 && script[1] == Skill.MAGIC))
+				.filter(c -> !known.contains(c.id())).map(c -> c.id() + " " + c.option()).toList();
 		assertEquals(List.of(), missing);
 	}
 
