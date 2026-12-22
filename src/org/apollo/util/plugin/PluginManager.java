@@ -10,9 +10,11 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.SortedSet;
+import java.util.TreeMap;
 import java.util.TreeSet;
 
 import org.apollo.io.PluginMetaDataParser;
@@ -76,15 +78,65 @@ public final class PluginManager {
 	 * @throws DependencyException if a dependency could not be resolved.
 	 */
 	public void start() throws IOException, SAXException, DependencyException {
-		Map<String, PluginMetaData> plugins = createMap(findPlugins());
-		Set<PluginMetaData> started = new HashSet<PluginMetaData>();
-
 		PluginEnvironment env = new RubyPluginEnvironment(); // TODO isolate plugins if possible in the future!
 		env.setContext(context);
 
-		for (PluginMetaData plugin : plugins.values()) {
-			start(env, plugin, plugins, started);
+		for (PluginMetaData plugin : loadOrder(findPlugins())) {
+			for (String script : plugin.getScripts()) {
+				File f = new File("./data/plugins/" + plugin.getId() + "/" + script); // TODO get from metadata obj?
+				try (InputStream is = new FileInputStream(f)) {
+					env.parse(is, f.getAbsolutePath());
+				}
+			}
 		}
+	}
+
+	/**
+	 * Puts plugins in the order they load in: every plugin after the plugins
+	 * it depends on, and otherwise by id, so the order is the same on every
+	 * machine. A plugin's scripts may then use its dependencies' as they
+	 * load, not only once the game runs.
+	 * @param plugins The plugins.
+	 * @return The plugins, in load order.
+	 * @throws DependencyException if a dependency is missing or plugins
+	 *     depend on each other in a cycle.
+	 */
+	static List<PluginMetaData> loadOrder(Collection<PluginMetaData> plugins) throws DependencyException {
+		Map<String, PluginMetaData> byId = new TreeMap<>(createMap(plugins));
+		List<PluginMetaData> order = new ArrayList<>();
+		Set<PluginMetaData> loading = new HashSet<>();
+		for (PluginMetaData plugin : byId.values()) {
+			visit(plugin, byId, loading, order);
+		}
+		return order;
+	}
+
+	/**
+	 * Adds a plugin to the load order after its dependencies.
+	 * @param plugin The plugin.
+	 * @param plugins The plugins, by id.
+	 * @param loading The plugins whose dependencies are being added.
+	 * @param order The load order so far.
+	 * @throws DependencyException if a dependency is missing or plugins
+	 *     depend on each other in a cycle.
+	 */
+	private static void visit(PluginMetaData plugin, Map<String, PluginMetaData> plugins, Set<PluginMetaData> loading,
+			List<PluginMetaData> order) throws DependencyException {
+		if (order.contains(plugin)) {
+			return;
+		}
+		if (!loading.add(plugin)) {
+			throw new DependencyException("Cyclic dependency involving " + plugin.getId() + ".");
+		}
+		for (String dependencyId : plugin.getDependencies()) {
+			PluginMetaData dependency = plugins.get(dependencyId);
+			if (dependency == null) {
+				throw new DependencyException("Unresolved dependency: " + dependencyId + ".");
+			}
+			visit(dependency, plugins, loading, order);
+		}
+		loading.remove(plugin);
+		order.add(plugin);
 	}
 
 	/**
@@ -115,45 +167,11 @@ public final class PluginManager {
 	}
 
 	/**
-	 * Starts a specific plugin.
-	 * @param env The environment.
-	 * @param plugin The plugin.
-	 * @param plugins The plugin map.
-	 * @param started A set of started plugins.
-	 * @throws DependencyException if a dependency error occurs.
-	 * @throws IOException if an I/O error occurs.
-	 */
-	private void start(PluginEnvironment env, PluginMetaData plugin, Map<String, PluginMetaData> plugins, Set<PluginMetaData> started) throws DependencyException, IOException {
-		// TODO check for cyclic dependencies! this way just won't cut it, we need an exception
-		if (started.contains(plugin)) {
-			return;
-		}
-		started.add(plugin);
-
-		for (String dependencyId : plugin.getDependencies()) {
-			PluginMetaData dependency = plugins.get(dependencyId);
-			if (dependency == null) {
-				throw new DependencyException("Unresolved dependency: " + dependencyId + ".");
-			}
-
-			start(env, plugin, plugins, started);
-		}
-
-		String[] scripts = plugin.getScripts();
-
-		for (String script : scripts) {
-			File f = new File("./data/plugins/" + plugin.getId() + "/" + script); // TODO get from metadata obj?
-			InputStream is = new FileInputStream(f);
-			env.parse(is, f.getAbsolutePath());
-		}
-	}
-
-	/**
 	 * Creates a plugin map from a collection.
 	 * @param plugins The plugin collection.
 	 * @return The plugin map.
 	 */
-	private Map<String, PluginMetaData> createMap(Collection<PluginMetaData> plugins) {
+	private static Map<String, PluginMetaData> createMap(Collection<PluginMetaData> plugins) {
 		Map<String, PluginMetaData> map = new HashMap<String, PluginMetaData>();
 		for (PluginMetaData plugin : plugins) {
 			map.put(plugin.getId(), plugin);

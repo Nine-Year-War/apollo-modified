@@ -50,6 +50,8 @@ module Combat
     # after it. Returns false if the target cannot be reached at all (the
     # fight should end).
     def towards(attacker, target_position)
+      return true if attacker.movement_held? # frozen or stunned: the fight waits
+
       chase = State.get(attacker, State::CHASE)
       return true if chase == target_position and attacker.walking_queue.size.positive?
 

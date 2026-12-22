@@ -82,14 +82,17 @@ public class TestClientIds {
 
 	/**
 	 * Tests every graphic: ammo draws and projectiles, specials' graphics,
-	 * Redemption's and Retribution's.
+	 * Redemption's and Retribution's, and every spell's (cast, missile,
+	 * impact) and the splash.
 	 */
 	@Test
 	public void testGraphics() {
 		List<Long> ids = ids("Combat::Ammo::TYPES.flat_map { |t| [t.draw, t.projectile] } + "
 				+ "Combat::Specials::BY_ITEM.values.flat_map { |s| [s.graphic&.first, s.target_graphic&.first, s.projectile] } + "
-				+ "[Prayer::REDEMPTION_GRAPHIC, Prayer::RETRIBUTION_GRAPHIC]");
-		assertTrue(ids.size() > 50);
+				+ "[Prayer::REDEMPTION_GRAPHIC, Prayer::RETRIBUTION_GRAPHIC] + "
+				+ "(Magic::Spells::ALL + [Magic::Spells::CHARGE]).flat_map { |s| [s.cast_graphic&.first, s.missile&.graphic, "
+				+ "s.impact&.first] } + [Combat::Magic::SPLASH.first]");
+		assertTrue(ids.size() > 150);
 		for (long id : ids) {
 			assertTrue(id < graphics, "graphic " + id + " is not in the cache (" + graphics + ")");
 		}
@@ -97,7 +100,7 @@ public class TestClientIds {
 
 	/**
 	 * Tests every animation: weapons' attacks, blocks and movement, the
-	 * specials, death, and the prayer plugin's.
+	 * specials, death, the prayer plugin's and every spell's.
 	 */
 	@Test
 	public void testAnimations() {
@@ -109,8 +112,8 @@ public class TestClientIds {
 				+ "o[:block_animation], *m.(o[:movement])] } + "
 				+ "Combat::Specials::BY_ITEM.values.map(&:animation) + "
 				+ "[Combat::DEATH_ANIMATION, Combat::SHIELD_BLOCK_ANIMATION, Prayer::Bones::BURY_ANIMATION, "
-				+ "Prayer::Altars::PRAY_ANIMATION]");
-		assertTrue(ids.size() > 40);
+				+ "Prayer::Altars::PRAY_ANIMATION] + (Magic::Spells::ALL + [Magic::Spells::CHARGE]).map(&:animation)");
+		assertTrue(ids.size() > 50);
 		for (long id : ids) {
 			assertTrue(id < animations, "animation " + id + " is not in the cache (" + animations + ")");
 		}

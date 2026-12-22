@@ -40,6 +40,13 @@ on :command, :combat do |player, command|
   special = Combat::Specials.of(player)
   style = Combat.combat_style_for(player)
   max_hit = style ? style.max_hit(player) : 0
+  if style == Combat::Magic
+    spell = Combat::Magic.spell(player)
+    player.send_message "Autocasting #{spell.name} with #{profile.name}: speed #{Combat::Magic::SPEED}, " \
+                        "max hit #{max_hit}, range #{Combat::Magic::RANGE}."
+    player.send_message "Bonuses: magic attack +#{bonuses.magic}, magic defence +#{bonuses.defence_magic}."
+    next
+  end
   player.send_message "#{profile.name} (#{profile.weapon_class.name}): speed #{Combat.attack_speed(player)}, " \
                       "#{stance.name} (#{type}, #{stance.style_name}), max hit #{max_hit}."
   if style == Combat::Ranged

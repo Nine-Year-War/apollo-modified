@@ -91,6 +91,7 @@ public final class Release317 extends Release {
 		register(73, new PlayerActionEventDecoder(3, DataOrder.LITTLE));
 		register(139, new PlayerActionEventDecoder(4, DataOrder.LITTLE));
 		register(39, new PlayerActionEventDecoder(5, DataOrder.LITTLE));
+		register(249, new MagicOnPlayerEventDecoder());
 		register(103, new CommandEventDecoder());
 		register(214, new SwitchItemEventDecoder());
 		register(132, new FirstObjectActionEventDecoder());

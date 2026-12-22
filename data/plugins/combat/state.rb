@@ -4,23 +4,31 @@
 # The fight state disappears when the player logs out. The preferences and
 # special energy are saved with the player (see SavedAttributes). Values are
 # integers (ticks, percentages, indices), players, positions, booleans or
-# small frozen arrays of those.
+# small frozen arrays of those, or spells (frozen Magic::Spell values).
 
 require 'java'
 java_import 'org.apollo.game.model.SavedAttributes'
 
 module Combat
   module State
-    NEXT_ATTACK_TICK = 'combat.next_attack_tick' # the tick the next attack may land on
-    LAST_HIT_TICK    = 'combat.last_hit_tick'    # the tick this character was last hit
-    LAST_ATTACKER    = 'combat.last_attacker'    # who last hit this character
-    LAST_COMBAT_TICK = 'combat.last_combat_tick' # last hit given or taken (logout lock)
-    ATTACK_ANIM_TICK = 'combat.attack_anim_tick' # the tick of the last attack animation
-    STUNNED_UNTIL    = 'combat.stunned_until'    # the tick a stun wears off
-    CHASE            = 'combat.chase'            # where the target was when the chase last moved on
-    CHASE_FAILED     = 'combat.chase_failed'     # [target tile, own tile, tick] of the last search that found no way
-    DYING            = 'combat.dying'            # true from the killing blow to the respawn
-    SPECIAL_ACTIVE   = 'combat.special_active'   # true whilst the special attack is switched on
+    NEXT_ATTACK_TICK  = 'combat.next_attack_tick'     # the tick the next attack may land on
+    LAST_HIT_TICK     = 'combat.last_hit_tick'        # the tick this character was last hit
+    LAST_ATTACKER     = 'combat.last_attacker'        # who last hit this character
+    LAST_COMBAT_TICK  = 'combat.last_combat_tick'     # last hit given or taken (logout lock)
+    ATTACK_ANIM_TICK  = 'combat.attack_anim_tick'     # the tick of the last attack animation
+    STUNNED_UNTIL     = 'combat.stunned_until'        # the tick a stun wears off
+    CHASE             = 'combat.chase'                # where the target was when the chase last moved on
+    CHASE_FAILED      = 'combat.chase_failed'         # [target tile, own tile, tick] of the last search that found no way
+    DYING             = 'combat.dying'                # true from the killing blow to the respawn
+    SPECIAL_ACTIVE    = 'combat.special_active'       # true whilst the special attack is switched on
+    FROZEN_UNTIL      = 'combat.frozen_until'         # the tick a freezing spell wears off
+    TELEBLOCKED_UNTIL = 'combat.teleblocked_until'    # the tick a Tele Block wears off
+    CHARGED_UNTIL     = 'combat.charged_until'        # the tick a Charge spell wears off
+
+    # The spell a staff's combat tab autocasts, and whether it is switched
+    # on: kept through death, forgotten at logout (see autocast.rb).
+    AUTOCAST_SPELL    = 'combat.autocast_spell'       # a Magic::Spell
+    AUTOCAST_ON       = 'combat.autocast_on'          # true whilst autocasting
 
     # Preferences and special energy, which survive death and are saved.
     STANCE         = 'combat.stance'         # the combat tab button chosen, 0 to 3 (see weapons.rb)
@@ -31,7 +39,8 @@ module Combat
 
     # The state of the current fight, cleared when a character respawns.
     FIGHT = [NEXT_ATTACK_TICK, LAST_HIT_TICK, LAST_ATTACKER, LAST_COMBAT_TICK, ATTACK_ANIM_TICK,
-             STUNNED_UNTIL, DYING, SPECIAL_ACTIVE, CHASE, CHASE_FAILED].freeze
+             STUNNED_UNTIL, DYING, SPECIAL_ACTIVE, CHASE, CHASE_FAILED, FROZEN_UNTIL, TELEBLOCKED_UNTIL,
+             CHARGED_UNTIL].freeze
 
     SAVED.each { |key| SavedAttributes.register(key) }
 

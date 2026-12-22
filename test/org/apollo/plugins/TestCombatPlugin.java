@@ -144,8 +144,10 @@ public class TestCombatPlugin {
 		assertEquals(3, integer("Combat::Styles.find('aggressive').strength_boost"));
 		assertEquals(3, integer("Combat::Styles.find('controlled').trained_skills.size"));
 		assertNull(ruby.runScriptlet("Combat::Styles.find('nonsense')"));
-		assertEquals("accurate,aggressive,defensive,controlled,ranged accurate,rapid,longrange",
+		assertEquals("accurate,aggressive,defensive,controlled,ranged accurate,rapid,longrange,magic",
 				string("Combat::Styles.names.join(',')"));
+		assertEquals(2.0, decimal("Combat::Styles.find('magic').experience_rate"), 0);
+		assertEquals(4.0, decimal("Combat::Styles.find('aggressive').experience_rate"), 0);
 	}
 
 	/**

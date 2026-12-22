@@ -1,7 +1,8 @@
 # Prayer plugin
 
 The Prayer skill: the prayer book, burying bones and praying at altars. The
-combat plugin depends on it for what prayers do in a fight.
+combat plugin depends on it for what prayers do in a fight, and the magic
+plugin for the Ancient altar.
 
 ## Files
 
@@ -10,7 +11,7 @@ combat plugin depends on it for what prayers do in a fight.
 | `prayers.rb` | The prayer book: each prayer's level, button, config, drain rate, group, boosts, protection and head icon |
 | `prayer.rb` | Switching prayers on and off, the drain, head icons, and what prayers do in a fight (the API combat uses) |
 | `bones.rb` | The "Bury" option on bones, for experience |
-| `altars.rb` | "Pray-at" on any altar refills Prayer points |
+| `altars.rb` | "Pray-at" on any altar refills Prayer points, unless another plugin says what praying at it does |
 
 ## The prayer book
 
@@ -72,13 +73,19 @@ Any object whose first option is "Pray-at" is an altar. The client walks the
 player there; when they stand where the altar can be used from (the client's
 own test), their points are refilled.
 
+Some altars do something else. Another plugin says what with
+`Prayer::Altars.use(object_id) { |player, altar| ... }`, and praying at that
+altar calls the block instead, once the player has reached it. The magic
+plugin makes the Ancient altar (6552) switch spellbooks this way.
+
 ## API
 
 `Prayer.active?(character, key)`, `Prayer.multiplier(character, skill)`,
 `Prayer.protection(character)`, `Prayer.reduce_damage(victim,
 combat_style, damage)`, `Prayer.on_hit(attacker, victim, dealt)`,
 `Prayer.retribution(victim)`, `Prayer.deactivate_all(character)`,
-`Prayer.points(player)` and `Prayer.set_points(player, points)`.
+`Prayer.points(player)`, `Prayer.set_points(player, points)`,
+`Prayer.run_out(player)` and `Prayer::Altars.use(object_id, &block)`.
 
 The prayer bonus comes from the combat plugin's equipment bonuses when that
 plugin is loaded, and is 0 otherwise.

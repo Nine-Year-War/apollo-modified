@@ -2,14 +2,16 @@
 #
 # A combat style is a module the CombatAction (combat.rb) asks:
 #
-#   NAME                                          -> :melee, :ranged (what
-#                                                    protection prayers see)
+#   NAME                                          -> :melee, :ranged, :magic
+#                                                    (what protection
+#                                                    prayers see)
 #   in_reach?(attacker, from, to)                 -> can an attack land from
 #                                                    here?
 #   approach(attacker, target_position)           -> move closer for a tick;
 #                                                    false if it never can
-#   refusal(attacker)                             -> why it cannot attack at
-#                                                    all (no ammo), or nil
+#   refusal(attacker, victim)                     -> why it cannot attack at
+#                                                    all (no ammo, no runes),
+#                                                    or nil
 #   shots(attacker, wanted)                       -> how many hits it can
 #                                                    make (ammo permitting)
 #   roll(attacker, victim, stance, special)       -> the damage of one hit
@@ -20,8 +22,10 @@
 #                                                    returns the ticks until
 #                                                    they land, 0 for now
 #
-# Ranged (ranged.rb) is the other; magic will be a third.
-#
+# Ranged (ranged.rb) is another. Magic (magic.rb) answers the first four and
+# max_hit, but casts a spell in place of the rest (Magic.cast): no specials,
+# runes, and a spell can splash or do more than damage.
+
 # Reach uses the map's collision (org.apollo.game.model.region): a melee
 # attack needs no wall between the two tiles. Chasing is chase.rb's.
 
@@ -46,7 +50,7 @@ module Combat
       Chase.towards(attacker, target_position)
     end
 
-    def refusal(_attacker)
+    def refusal(_attacker, _victim = nil)
       nil
     end
 

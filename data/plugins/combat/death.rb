@@ -73,11 +73,13 @@ module Combat
     end
   end
 
-  # Restores a character's stats, special and run energy, ends its fight and
-  # moves it to the respawn point.
+  # Restores a character's stats, special and run energy, ends its fight
+  # (a freeze, a stun, a Tele Block, Charge) and moves it to the respawn
+  # point.
   def self.respawn(character)
     restore_stats(character)
     State.clear_fight(character)
+    character.release_movement
     Hits.forget(character)
     Specials.set_energy(character, SPECIAL_ENERGY_MAX)
     Specials.set_active(character, false)

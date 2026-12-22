@@ -1,10 +1,12 @@
 # Combat plugin
 
-Player-versus-player melee and ranged combat, written as Ruby content on top
-of a small set of engine hooks: the combat tab and its attack styles,
-special attacks, equipment bonuses, ammo and projectiles, chasing, auto
-retaliate, recovery, death and respawn. Prayers come from the `prayer`
-plugin, which this one depends on. Current as of apollo-mod 1.0.5S.
+Player-versus-player melee, ranged and magic combat, written as Ruby content
+on top of a small set of engine hooks: the combat tab and its attack styles,
+special attacks, equipment bonuses, ammo and projectiles, casting spells and
+autocasting them, chasing, auto retaliate, recovery, death and respawn.
+Prayers come from the `prayer` plugin and spells, runes and spellbooks from
+the `magic` plugin; this one depends on both. Current as of apollo-mod
+1.0.5U.
 
 ## Words used
 
@@ -12,7 +14,7 @@ The plugin uses RuneScape's own terms, which are easy to mix up:
 
 | Term | Meaning | Examples | Where |
 |---|---|---|---|
-| Combat style | How a character fights | melee, ranged (magic to come) | `melee.rb`, `ranged.rb` |
+| Combat style | How a character fights | melee, ranged, magic | `melee.rb`, `ranged.rb`, `magic.rb` |
 | Weapon class | A kind of weapon, with its own combat tab | scimitar, whip, bow | `weapons.rb` |
 | Stance | One button on a combat tab | Scimitar "Lunge" | `weapons.rb` |
 | Attack style | The kind of a stance: its boosts and trained skills | accurate, aggressive, rapid, longrange | `styles.rb` |
@@ -21,6 +23,8 @@ The plugin uses RuneScape's own terms, which are easy to mix up:
 | Bonus | A number on the equipment tab | Rune scimitar: +45 slash | `equipment.rb` |
 | Ammo type | What a ranged weapon fires | Rune arrow, Bolts, Bronze dart | `ammo.rb` |
 | Special | A weapon's special attack, paid for with energy | Dragon dagger "Puncture" | `specials.rb` |
+| Spell | A combat spell from a spellbook | Fire Wave, Ice Barrage | `magic/spells.rb` (the magic plugin) |
+| Autocast | A staff's chosen spell, cast in place of its attacks | "Attack with Fire Wave" | `autocast.rb` |
 
 A scimitar's "Lunge (Controlled)" button is a stance whose attack type is
 stab and whose attack style is controlled. A bow's "Accurate" button is a
@@ -30,13 +34,15 @@ accurate" (+3 Ranged, training Ranged).
 ## Files
 
 Scripts load in this order (see `plugin.xml`); each only uses the ones above
-it, and the `prayer` plugin's `Prayer` module.
+it, the `prayer` plugin's `Prayer` module and the `magic` plugin's `Magic`
+module. Inside `module Combat`, `Magic` is the combat style (`Combat::Magic`)
+and `::Magic` the magic plugin.
 
 | File | Contents |
 |---|---|
 | `config.rb` | Tunable numbers and client ids: areas, timings, energy, experience rates, configs |
 | `state.rb` | Per-character state in character attributes; registers what is saved |
-| `styles.rb` | Attack styles: boosts, trained skills, rapid's speed and longrange's range |
+| `styles.rb` | Attack styles: boosts, trained skills and experience rates, rapid's speed and longrange's range, and the style spells are cast in |
 | `formulas.rb` | Accuracy and max hit maths. Pure Ruby, unit tested |
 | `equipment.rb` | Item bonuses, read from `data/item-bonuses.txt`, and each character's total, cached until the items worn change |
 | `ammo.rb` | Every ammo type (arrows, bolts, thrown weapons): ids, ranged strength, graphics, and how its projectile flies |
@@ -46,10 +52,12 @@ it, and the `prayer` plugin's `Prayer` module.
 | `chase.rb` | Moving towards a target: the clicked path, then following |
 | `melee.rb` | The melee combat style: reach and the damage roll; the combat style interface |
 | `ranged.rb` | The ranged combat style: range and line of sight, ammo, projectiles, when hits land |
+| `magic.rb` | The magic combat style: casting a spell (runes, accuracy, splashes, missiles, impacts), what spells do when they land (freezes, lowered stats, Tele Block, healing), Charge, and the spell-on-player packet |
 | `death.rb` | The death animation, Retribution, and respawn |
-| `hits.rb` | Hits in flight, landed by one task each tick |
-| `combat.rb` | The per-tick `CombatAction`, attacks, specials in a fight, stuns, hit resolution |
+| `hits.rb` | Hits in flight, landed by one task each tick, and spells' impact graphics timed to their arrival |
+| `combat.rb` | The per-tick `CombatAction`, attacks, specials in a fight, spells cast once from the spellbook, stuns, hit resolution |
 | `tabs.rb` | The combat tab, auto retaliate and equipment bonuses, and their buttons; weapon stand/walk/run animations |
+| `autocast.rb` | A staff's autocast: the "Attack with" box, "Choose Spell" and its menus of spells, config 108 |
 | `recovery.rb` | Special energy coming back, Hitpoints healing, boosts wearing off (Rapid Restore and Rapid Heal doubling them), spread over the ticks by player index |
 | `commands.rb` | `::style`, `::retaliate`, `::combat`, and admin `::pvp` and `::heal` |
 
@@ -60,17 +68,21 @@ tasks, then sends every client its updates:
 
 1. Choosing **Attack** on a player sends a `PlayerActionEvent`; the
    `on :player_option` hook calls `Combat.start`, which checks `Rules` and
-   the combat style (a ranged weapon needs ammo it can fire) and starts a
-   `CombatAction`. Combat tab and prayer buttons arrive here too.
-2. Hits in flight that land this tick land first (`hits.rb`).
+   the combat style (a ranged weapon needs ammo it can fire, a spell its
+   runes) and starts a `CombatAction`. Casting a spell from the spellbook on
+   a player sends a `MagicOnPlayerEvent`, which starts one with the spell.
+   Combat tab, autocast and prayer buttons arrive here too.
+2. Hits in flight that land this tick land first (`hits.rb`), and the
+   impacts of spells landing next tick are shown.
 3. Each tick the `CombatAction` checks the fight can go on, then asks the
    combat style whether the target is in reach: next to it with no wall
-   between (melee), or within range and in sight (ranged). If so, it attacks
-   when the weapon's timer allows. If not, it moves closer (`chase.rb`) and
-   attacks on the same tick if that step brings it into reach: movement comes
-   after tasks in a tick, so the reach is checked from where the step will
-   land (`WalkingQueue#getNextPosition`), as RuneScape attacks on arrival.
-   The weapon's timer only counts after an attack, never before the first.
+   between (melee), or within range and in sight (ranged and magic). If so,
+   it attacks when the weapon's timer allows. If not, it moves closer
+   (`chase.rb`) and attacks on the same tick if that step brings it into
+   reach: movement comes after tasks in a tick, so the reach is checked from
+   where the step will land (`WalkingQueue#getNextPosition`), as RuneScape
+   attacks on arrival. The weapon's timer only counts after an attack, never
+   before the first.
 4. `Combat.attack` takes the weapon's profile and the player's stance, and
    the special if one is switched on with enough energy. It plays the
    animation (and the special's graphics), rolls each hit with the combat
@@ -79,7 +91,8 @@ tasks, then sends every client its updates:
    graphic and projectiles, and land when the projectile does.
    `Combat.resolve_hit` applies the damage (hit splat and health bar),
    Smite and Redemption, the victim's block animation and the experience,
-   and either kills the victim or makes it retaliate.
+   and either kills the victim or makes it retaliate. With magic,
+   `Magic.cast` casts the spell instead (see below).
 
 Everything an attack changes is sent to clients in the same tick.
 
@@ -138,21 +151,102 @@ unreachable, unmoved target every tick costs one search, not one a tick.
   died, as a projectile in the air does; not if the victim has, and those at
   a victim are forgotten when it respawns.
 
+## Magic
+
+Spells are cast from the spellbook on a player, or autocast with a staff.
+The magic plugin has the spells, runes and spellbooks; `magic.rb` casts them:
+
+- **A spell cast from the spellbook** is the fight's next attack, once: the
+  player walks into reach if they must, casts when their attack timer
+  allows, and then stops, unless they autocast, when the fight goes on with
+  the autocast spell. Cast on the target already being fought, the fight
+  goes on with the spell as its next attack.
+- **Reach**: 10 tiles, the long way, in the line of sight, as ranged.
+- **Before every cast**: the spellbook, levels, staff and runes
+  (`::Magic.refusal`), so a fight stops when the runes run out. Some spells
+  refuse a target: Crumble Undead never hits a player, a curse needs a stat
+  not lowered already ("Your foe's attack has already been weakened."), Tele
+  Block a player not already blocked.
+- **Speed**: every spell takes 5 ticks, whatever the staff. The attack timer
+  is shared with the weapon's.
+- **Casting** uses the runes up, plays the animation and cast graphic, gives
+  the spell's experience (hit or miss) and stops the caster where this
+  tick's step takes them (`WalkingQueue#stopAfterNextMove`).
+- **Accuracy**: the Magic level and magic attack bonus against, for a player,
+  70% of their Magic level and 30% of their Defence (with their stance's
+  boost, none while autocasting) and their magic defence bonus.
+- **A miss splashes**: the splash graphic, no damage, no hit splat, no
+  effect. The target still counts as attacked, and fights back.
+- **Damage**: 0 to the spell's max hit, cut by Protect from Magic (60% gets
+  through). Magic Dart's max hit is 10 plus a tenth of the Magic level;
+  chaos gauntlets add 3 to bolts; with Charge, a god spell cast wearing the
+  god's cape hits up to 30. Damage trains Magic at 2 experience a point.
+- **When it lands**: the missile leaves on the spell's release cycle (51,
+  Iban Blast 60) and flies 5 cycles a tile, and the hit lands on the first
+  tick after it arrives: 2 ticks next to the target, 3 up to 7 tiles away,
+  4 beyond. Bursts, barrages and god spells strike without a missile but
+  land as if one flew.
+- **The impact** (or splash) graphic is shown on the tick before the hit
+  lands, with the delay that has the client play it on the cycle the
+  missile arrives. A character shows one graphic at a time, so sent any
+  earlier it would be replaced by the target's own (casting, drawing an
+  arrow) whenever they did something in between.
+- **Effects**, when a spell hits (even for 0):
+  - Freezing (Bind 8 ticks, Snare 16, Entangle 24, ice 8 to 32): the engine
+    holds the target where it stands (`Character#holdMovement`), half as
+    long with Protect from Magic. Its walking queue drops every step, its
+    client's clicks too ("A magical force stops you from moving."), and
+    chasing waits. A frozen fighter still attacks whatever is in reach. A
+    player cannot be frozen again until 5 ticks after a freeze ends.
+  - Lowering a stat not already lowered: the curses (5% or 10%), shadow
+    spells (Attack, 10% or 15%), Claws of Guthix (Defence) and Flames of
+    Zamorak (Magic), rounded up. They recover as other drained stats do.
+  - Saradomin Strike drains a Prayer point; blood spells heal the caster a
+    quarter of the damage dealt.
+  - Tele Block: 500 ticks (5 minutes), half with Protect from Magic. There
+    are no teleports yet; they are to ask `Combat.teleblocked?`.
+- **Charge** (cast on oneself, 80 Magic) lasts 600 ticks; "Your magical
+  charge fades away." when it ends.
+- Freezes, Tele Block and Charge end on death.
+
+## Autocasting
+
+The staff tab (interface 328) has an "Attack with" box with the spell's name
+under its three stances, and a "Choose Spell" button. "Choose Spell" shows a
+menu of spells in place of the tab: the modern combat spells (1829), the
+Slayer's staff's (12050: Magic Dart, Crumble Undead and the waves), or, on
+the Ancient book and only with the Ancient staff, Ancient Magicks (1689).
+Choosing a spell needs its levels; "cancel" goes back.
+
+Client config 108 draws the box: 0 no spell (greyed), 2 a spell chosen, 3
+autocasting (lit). The box and the stances are one group: autocasting sets
+config 43 to -1, so no stance is lit, and clicking a stance goes back to
+fighting with the staff, the spell kept, for the box to switch on again. The
+spell is forgotten when the weapon or the spellbook changes, and at logout.
+
 ## Under load
 
 Written for 2000 players online at all times:
 
-- One task lands every hit in flight, one drains every praying player, and
-  recovery visits each player at a tick set by their index, spreading the
-  work. These tasks guard each player's part (`Combat.safely`): the
+- One task lands every hit in flight (and shows the impacts of the spells
+  landing next), one drains every praying player, and recovery visits each
+  player at a tick set by their index, spreading the work. Freezes and stuns
+  are held by the engine, not by a task each, and a frozen fighter does not
+  search for a path. The only task magic adds is one per Charge, to say
+  when it fades. These tasks guard each player's part (`Combat.safely`): the
   scheduler stops a task that raises for good, so one bad hit must not stop
   every hit on the server. Failures are logged.
 - What only changes when equipment does (bonuses, the combat tab, the
   appearance) is worked out when the item in a slot changes, not on every
   shot.
+- Runes are counted and taken by the inventory in Java
+  (`Inventory#getAmount`, `Inventory#take`), a call for each kind of rune,
+  not by reading 28 slots into Ruby.
 - Measured: about 500 ranged attacks in a tick (2000 players attacking every
   4 ticks) take about 6 ms, the hits landing about 2.5 ms, and the prayer
-  drain of 2000 praying players about 3 ms.
+  drain of 2000 praying players about 3 ms. 2000 players casting every 5
+  ticks (400 casts a tick, rune checks included) take about 6 to 8 ms, and
+  their spells landing about 3 to 4 ms.
 
 ## Prayers in a fight
 
@@ -233,13 +327,17 @@ the stances that use it.
 **Animations and graphics.** Every id must be one the client's cache has:
 the client looks them up without checking. `TestClientIds` checks them all.
 
-**A combat style (magic).** Write a module answering what `Melee` and
-`Ranged` answer (see the top of `melee.rb`): `NAME`, `in_reach?`,
-`approach`, `refusal`, `shots`, `roll`, `launch` (returning the ticks until
-the hits land) and `max_hit`, and return it from `Combat.combat_style_for`
-for weapon classes whose `combat_style` names it. Hits go through
-`Combat.resolve_hit`, so experience, prayers, retaliation and death come
-for free.
+**A spell.** Add it to `Magic::Spells::ALL` in the magic plugin (see the
+top of `spells.rb`), and its effect, if it is a new kind, to
+`Combat::Magic.affect`. `TestMagic` checks it against the client's
+spellbook.
+
+**A combat style.** Write a module answering what `Melee` and `Ranged`
+answer (see the top of `melee.rb`): `NAME`, `in_reach?`, `approach`,
+`refusal`, `shots`, `roll`, `launch` (returning the ticks until the hits
+land) and `max_hit`, and return it from `Combat.combat_style_for`. Hits go
+through `Combat.resolve_hit`, so experience, prayers, retaliation and death
+come for free.
 
 **A rule.** Add a check to `Rules.refusal`, which returns the message to show
 or nil. It runs when a fight starts and on every tick of it.
@@ -251,19 +349,23 @@ integers, booleans or strings.
 
 **Removing the plugin.** Delete or move this folder. Nothing else depends on
 it: the logout button checks `defined?(Combat)` before asking about the
-combat lock, and the prayer plugin checks before asking for the prayer bonus.
-Players' saved combat settings stay in their save files, unused.
+combat lock, the prayer plugin before asking for the prayer bonus, and the
+magic plugin before forgetting an autocast spell. Players' saved combat
+settings stay in their save files, unused.
 
 ## Public API
 
 Other plugins may call:
 
-- `Combat.start(attacker, victim)`: start a fight, if the rules allow it.
+- `Combat.start(attacker, victim, spell = nil)`: start a fight, if the rules
+  allow it, or cast a spell at the victim.
 - `Combat.logout_locked?(player)`: whether the player fought too recently to
   log out (used by `logout/logout.rb`).
 - `Combat.dying?(character)`, `Combat.stunned?(character)`,
-  `Combat.stun(character, ticks)`, `Combat.restore_stats(character)`,
-  `Combat.respawn(character)`.
+  `Combat.stun(character, ticks)`, `Combat.teleblocked?(character)`,
+  `Combat.restore_stats(character)`, `Combat.respawn(character)`.
+- `Combat::Magic.frozen?(character)` and `Combat::Autocast.reset(player)`
+  (the magic plugin calls it when the spellbook changes).
 - `Combat::Equipment.bonuses_for(character)`,
   `Combat::Weapons.profile_for(character)`,
   `Combat::Specials.energy(player)` and `set_energy(player, percent)`.
@@ -277,11 +379,14 @@ Everything else is internal and may change between versions.
 ## Engine hooks it relies on
 
 Java: `Character#damage`, `#dead?`, `#interact_with`, `#reset_interaction`,
-`#force_chat`, `#play_graphic`, `#get_attribute`/`#set_attribute`, `#action`;
+`#force_chat`, `#play_graphic`, `#get_attribute`/`#set_attribute`, `#action`,
+`#hold_movement`/`#release_movement`/`#movement_held?`;
+`WalkingQueue#next_position` and `#stop_after_next_move`;
 `Player#run_energy`, `#movement_animations=`; `World#tick`,
 `#collision_map` (`reached_object`, `traversable`, `has_line_of_sight`),
 `#path_finder` (`find_object`), `#send_projectile`; `Projectile`;
-`SavedAttributes`; `InventoryAdapter`; the events `SetPlayerActionEvent`,
+`Inventory#get_amount` and `#take`; `SavedAttributes`; `InventoryAdapter`;
+the events `MagicOnPlayerEvent`, `WalkEvent`, `SetPlayerActionEvent`,
 `SwitchTabInterfaceEvent`, `SetInterfaceTextEvent`,
 `SetInterfaceItemModelEvent`, `SetInterfaceHiddenEvent` and `ConfigEvent`.
 Ruby (`bootstrap.rb`): `on :login`, `on :player_option`, `on :event`,
@@ -289,9 +394,9 @@ Ruby (`bootstrap.rb`): `on :login`, `on :player_option`, `on :event`,
 
 ## Testing
 
-Tests in `test/org/apollo/plugins` load the combat and prayer scripts into
-JRuby (`CombatScripts`; the game's hooks are replaced by ones that do
-nothing, so every script but `commands.rb` loads):
+Tests in `test/org/apollo/plugins` load the combat, prayer and magic
+scripts into JRuby (`CombatScripts`; the game's hooks are replaced by ones
+that do nothing, so every script but the `commands.rb` files loads):
 
 - `TestCombatPlugin`: the formulas (including the best-of-two hit chance),
   styles, bonus table, weapon classes, rules and animations, stance buttons,
@@ -306,8 +411,13 @@ nothing, so every script but `commands.rb` loads):
   behind it when following.
 - `TestPrayer`: the prayer book, switching, drain, boosts, protection, head
   icons, Smite, Redemption, Retribution, rapid recovery, death and burying.
-- `TestClientIds`: every animation and graphic the plugins send, and the
-  prayer tab, against the client's (377) cache.
+- `TestMagic`: every spell and autocast button against the client's
+  spellbooks and menus, runes, what casting needs, and fights: casting on a
+  click and on arrival, hit delays, impact timing, splashes, Protect from
+  Magic, max hits, freezing, curses, Tele Block, the Ancient spells,
+  autocasting and the Ancient altar.
+- `TestClientIds`: every animation and graphic the plugins send (every
+  spell's too), and the prayer tab, against the client's (377) cache.
 
 Run the tests with `./mvnw test`.
 
@@ -317,10 +427,12 @@ Run the tests with `./mvnw test`.
   than dropped under the target. Doors stay as the cache has them (closed
   doors block), until objects can be interacted with.
 - Single-way combat only, so nothing needs multi-combat (the rune
-  thrownaxe's Chainhit, Retribution hitting several players).
+  thrownaxe's Chainhit, Retribution hitting several players, bursts and
+  barrages hitting those round the target).
 - The crystal bow does not degrade, and Protect Item does nothing yet (there
   are no drops).
-- Staffs fight in melee; autocasting and magic come next.
+- Smoke spells do not poison (there is no poison), and nothing teleports
+  yet for Tele Block to stop. Freezes and Tele Block end at logout.
 - The combat interfaces and update blocks are only encoded for 317-protocol
   clients.
 - PvP is on everywhere by default (`Combat.pvp_everywhere`), for testing.

@@ -45,6 +45,10 @@ module Combat
   EXPERIENCE_PER_DAMAGE = 4.0
   HITPOINTS_EXPERIENCE_PER_DAMAGE = 4.0 / 3
 
+  # Magic experience per point of damage a spell deals, on top of the
+  # spell's own experience for casting it.
+  MAGIC_EXPERIENCE_PER_DAMAGE = 2.0
+
   # Special attack energy, in percent: the maximum, and how much comes back
   # and how often.
   SPECIAL_ENERGY_MAX = 100
@@ -57,6 +61,10 @@ module Combat
 
   # How long a stunned character cannot move or attack.
   STUN_TICKS = 3
+
+  # How long after a freezing spell wears off its victim cannot be frozen
+  # again.
+  FREEZE_IMMUNITY_TICKS = 5
 
   # The dragon scimitar's special: how long its victim cannot run. 17 ticks
   # is 10.2 seconds, the nearest to 10.
@@ -75,7 +83,8 @@ module Combat
 
   # Client configs (varps) the combat interfaces read.
   module Configs
-    ATTACK_STYLE   = 43  # the selected attack style button, 0 to 3, top to bottom
+    ATTACK_STYLE   = 43  # the selected attack style button, 0 to 3, top to bottom (-1 none, when autocasting)
+    AUTOCAST       = 108 # the staff tab's spell: 0 none chosen, 2 chosen, 3 chosen and autocasting
     AUTO_RETALIATE = 172 # 0 on, 1 off
     SPECIAL_ENERGY = 300 # special attack energy in tenths of a percent, 0 to 1000
     SPECIAL_ACTIVE = 301 # 1 whilst the special attack is switched on

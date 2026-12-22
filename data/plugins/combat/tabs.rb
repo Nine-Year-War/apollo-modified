@@ -30,10 +30,12 @@ module Combat
       end
 
       # A weapon slot change that keeps the same weapon (a dart thrown, a
-      # stack added to) leaves the tab alone.
+      # stack added to) leaves the tab alone. A new weapon forgets the
+      # autocast spell.
       def itemUpdated(inventory, slot, item)
         if slot == EquipmentConstants::WEAPON and Tabs.weapon_changed?(@player, item)
           Specials.set_active(@player, false) if Specials.active?(@player)
+          Autocast.reset(@player)
           Tabs.refresh_combat_tab(@player)
           Weapons.apply_movement(@player)
         end
@@ -41,6 +43,7 @@ module Combat
       end
 
       def itemsUpdated(inventory)
+        Autocast.reset(@player) if Tabs.weapon_changed?(@player, inventory.get(EquipmentConstants::WEAPON))
         Tabs.refresh_combat_tab(@player)
         Tabs.refresh_bonuses(@player)
         Weapons.apply_movement(@player)

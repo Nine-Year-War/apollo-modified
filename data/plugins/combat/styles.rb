@@ -10,7 +10,12 @@
 # holds the style, whatever attacks them.
 #
 # speed_bonus makes attacks that many ticks faster, and range_bonus adds
-# tiles to a ranged weapon's range.
+# tiles to a ranged weapon's range. experience_rate is the experience per
+# point of damage, shared between the trained skills.
+#
+# Spells are cast in the 'magic' style: no boosts, and Magic trained at
+# half the rate of the other skills (a spell gives experience of its own
+# for being cast).
 #
 # To add a style, add an AttackStyle to ALL. Styles are looked up by name (a
 # string).
@@ -20,11 +25,11 @@ java_import 'org.apollo.game.model.Skill'
 
 module Combat
   AttackStyle = Data.define(:name, :attack_boost, :strength_boost, :defence_boost, :trained_skills,
-                            :speed_bonus, :range_bonus) do
+                            :speed_bonus, :range_bonus, :experience_rate) do
     def self.of(name:, trained_skills:, attack_boost: 0, strength_boost: 0, defence_boost: 0, speed_bonus: 0,
-                range_bonus: 0)
+                range_bonus: 0, experience_rate: EXPERIENCE_PER_DAMAGE)
       new(name:, attack_boost:, strength_boost:, defence_boost:, trained_skills: trained_skills.freeze,
-          speed_bonus:, range_bonus:)
+          speed_bonus:, range_bonus:, experience_rate:)
     end
   end
 
@@ -39,6 +44,8 @@ module Combat
       AttackStyle.of(name: 'ranged accurate', attack_boost: 3, strength_boost: 3, trained_skills: [Skill::RANGED]),
       AttackStyle.of(name: 'rapid', speed_bonus: 1, trained_skills: [Skill::RANGED]),
       AttackStyle.of(name: 'longrange', defence_boost: 3, range_bonus: 2, trained_skills: [Skill::RANGED, Skill::DEFENCE]),
+      # spells, cast from the spellbook or autocast
+      AttackStyle.of(name: 'magic', trained_skills: [Skill::MAGIC], experience_rate: MAGIC_EXPERIENCE_PER_DAMAGE),
     ].to_h { |style| [style.name, style] }.freeze
 
     module_function

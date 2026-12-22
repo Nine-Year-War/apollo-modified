@@ -165,4 +165,30 @@ public class TestInventory {
 		assertEquals(count, inventory.getModificationCount(), "reading is not a change");
 	}
 
+	/**
+	 * Tests counting an item across slots and taking some of it, from a
+	 * stack and from single items, without its definition (the item ids are
+	 * past the definitions loaded).
+	 */
+	@Test
+	public void testAmountAndTake() {
+		Inventory inventory = new Inventory(28);
+		inventory.set(3, new Item(554, 10)); // a stack
+		inventory.set(5, new Item(4151, 1)); // single items
+		inventory.set(9, new Item(4151, 1));
+		assertEquals(10, inventory.getAmount(554));
+		assertEquals(2, inventory.getAmount(4151));
+		assertEquals(0, inventory.getAmount(995));
+
+		assertEquals(7, inventory.take(554, 7));
+		assertEquals(new Item(554, 3).getAmount(), inventory.get(3).getAmount());
+		assertEquals(3, inventory.take(554, 5), "only what there is");
+		assertNull(inventory.get(3), "a stack taken whole empties its slot");
+		assertEquals(2, inventory.take(4151, 2));
+		assertNull(inventory.get(5));
+		assertNull(inventory.get(9));
+		assertEquals(0, inventory.take(4151, 1));
+		assertEquals(0, inventory.size());
+	}
+
 }

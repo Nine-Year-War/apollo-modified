@@ -8,6 +8,7 @@ import java.util.Arrays;
 import org.apollo.game.event.impl.ChatEvent;
 import org.apollo.game.event.impl.FifthItemActionEvent;
 import org.apollo.game.event.impl.ItemActionEvent;
+import org.apollo.game.event.impl.MagicOnPlayerEvent;
 import org.apollo.game.event.impl.SecondItemActionEvent;
 import org.apollo.game.event.impl.SwitchItemEvent;
 import org.apollo.game.event.impl.ThirdItemActionEvent;
@@ -193,6 +194,19 @@ public class TestDecoders {
 	}
 
 	/**
+	 * Tests the magic on player packet (249): the player's index with 128
+	 * added to its low byte, then the spell's button little endian, as the
+	 * client's castSpellOnPlayer writes them.
+	 */
+	@Test
+	public void testMagicOnPlayer() {
+		GamePacket packet = new ClientBuffer().p2a(1234).p2le(12891).packet(249);
+		MagicOnPlayerEvent event = new MagicOnPlayerEventDecoder().decode(packet);
+		assertEquals(1234, event.getIndex());
+		assertEquals(12891, event.getSpellId());
+	}
+
+	/**
 	 * Tests packet lengths that were once wrong: the 317 client sends 8
 	 * bytes for using an item on an NPC (57) and for a name entered in the
 	 * chat box (60), and the 377 client's private message (227) is
@@ -207,7 +221,7 @@ public class TestDecoders {
 		int[][] sizes = { { 4, -1 }, { 101, 13 }, { 164, -1 }, { 248, -1 }, { 98, -1 }, { 185, 2 }, { 128, 2 },
 			{ 153, 2 }, { 73, 2 }, { 139, 2 }, { 39, 2 }, { 103, -1 }, { 214, 7 }, { 132, 6 }, { 252, 6 },
 			{ 70, 6 }, { 41, 6 }, { 145, 6 }, { 117, 6 }, { 43, 6 }, { 129, 6 }, { 135, 6 }, { 130, 0 },
-			{ 208, 4 }, { 0, 0 } };
+			{ 208, 4 }, { 249, 4 }, { 0, 0 } };
 		for (int[] size : sizes) {
 			assertEquals(size[1], Release317.PACKET_LENGTHS[size[0]], "length of packet " + size[0]);
 		}

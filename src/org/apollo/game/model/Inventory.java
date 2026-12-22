@@ -132,6 +132,44 @@ public final class Inventory implements Cloneable {
 	}
 
 	/**
+	 * Gets how many of an item this inventory holds, in every slot.
+	 * @param id The item's id.
+	 * @return The total amount, 0 if it holds none.
+	 */
+	public int getAmount(int id) {
+		long amount = 0;
+		for (int i = 0; i < capacity; i++) {
+			Item item = items[i];
+			if (item != null && item.getId() == id) {
+				amount += item.getAmount();
+			}
+		}
+		return (int) Math.min(amount, Integer.MAX_VALUE);
+	}
+
+	/**
+	 * Takes up to an amount of an item from the slots holding it, lowering a
+	 * stack or emptying slots as it goes. Unlike {@link #remove(int, int)} it
+	 * goes by each slot's own amount, so it needs no item definition.
+	 * @param id The item's id.
+	 * @param amount The most to take.
+	 * @return How many it took.
+	 */
+	public int take(int id, int amount) {
+		int taken = 0;
+		for (int slot = 0; slot < capacity && taken < amount; slot++) {
+			Item item = items[slot];
+			if (item == null || item.getId() != id) {
+				continue;
+			}
+			int used = Math.min(item.getAmount(), amount - taken);
+			set(slot, used == item.getAmount() ? null : new Item(id, item.getAmount() - used));
+			taken += used;
+		}
+		return taken;
+	}
+
+	/**
 	 * Gets the number of free slots.
 	 * @return The number of free slots.
 	 */

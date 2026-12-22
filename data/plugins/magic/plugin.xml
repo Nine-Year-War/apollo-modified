@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<plugin>
+  <id>magic</id>
+  <version>1</version>
+  <name>Magic</name>
+  <description>The Magic skill: runes, combination runes and elemental staffs, the modern and Ancient spellbooks and their combat spells, what casting a spell needs, and switching spellbooks at the Ancient altar. Casting spells in a fight is the combat plugin's. See README.md in this folder.</description>
+  <authors>
+    <author>Apollo contributors</author>
+  </authors>
+  <scripts>
+    <script>runes.rb</script>
+    <script>spells.rb</script>
+    <script>spellbooks.rb</script>
+    <script>casting.rb</script>
+    <script>altar.rb</script>
+    <script>commands.rb</script>
+  </scripts>
+  <dependencies>
+    <dependency>prayer</dependency>
+  </dependencies>
+</plugin>

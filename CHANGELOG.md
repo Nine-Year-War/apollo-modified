@@ -2,6 +2,92 @@
 
 Versions are suffixed S (started), U (unfinished) or F (finished).
 
+## apollo-mod 1.0.5U — unfinished
+
+Magic combat, the first of the 1.0.5F goals: every combat spell of both
+spellbooks, autocasting, and what the engine needed for them.
+
+### Magic combat
+
+- **A new `magic` plugin** for the Magic skill: runes, the modern and
+  Ancient spellbooks and their 48 combat spells, what casting needs, and
+  the Ancient altar. Combat depends on it, as on prayer.
+- **Casting a spell on a player** from the spellbook (the client's spell on
+  player packet, 249, now decoded): the caster walks into reach (10 tiles,
+  in sight), casts once when their attack timer allows, and stops, as in the
+  game. Cast while autocasting, the fight goes on with the autocast spell.
+- **Every combat spell**: the strikes, bolts, blasts and waves; Confuse to
+  Stun; Bind, Snare and Entangle; Crumble Undead (never on players), Iban
+  Blast, Magic Dart, the three god spells and Tele Block; the rushes,
+  bursts, blitzes and barrages of smoke, shadow, blood and ice; and Charge.
+- **The client's own requirements**: each spell's levels, runes and staff
+  are read from the cache's spellbook, where the client checks them to
+  light a spell up, and a test checks every one. Combination runes count for
+  both their elements and elemental, battle, mystic, lava and mud staffs
+  give endless runes, exactly as the client counts. Magic Dart needs 55
+  Slayer, as its button says.
+- **Accuracy and splashes**: the Magic level and magic attack bonus against
+  70% of the target's Magic and 30% of its Defence, and its magic defence
+  bonus. A miss splashes: no damage, no hit splat, no effect; the runes and
+  the spell's experience are spent anyway, and the target still fights
+  back.
+- **Damage** up to each spell's max hit (Magic Dart's grows with the Magic
+  level, chaos gauntlets add 3 to bolts, Charge and a god's cape raise a god
+  spell to 30), cut by Protect from Magic. Spells give their own experience
+  on casting, and 2 Magic experience per point of damage.
+- **Timing**: every spell takes 5 ticks; missiles leave on the spell's
+  release cycle and the hit lands when the missile arrives (2 to 4 ticks by
+  distance). The impact graphic plays on the very cycle the missile
+  arrives: it is sent on the tick before the hit, with a delay, so the
+  target's own graphics in between cannot replace it.
+- **Effects**: freezes (Bind 8 ticks to Ice Barrage 32, halved by Protect
+  from Magic, with 5 ticks' immunity after), curses and shadow spells
+  lowering a stat not already lowered, Claws of Guthix and Flames of Zamorak
+  lowering Defence and Magic, Saradomin Strike draining prayer, blood spells
+  healing the caster, and Tele Block (5 minutes, for teleports to come).
+- **Autocasting** from the staff tab: "Choose Spell" opens the modern, the
+  Slayer's staff's or (with the Ancient staff) the Ancient menu of the 377
+  cache, and the "Attack with" box and the stances work as one group, as
+  the client draws them (config 108). A new weapon or spellbook forgets the
+  spell.
+- **Spellbooks**: the Ancient altar in the Jaldraocht Pyramid switches
+  between them, and the book is saved. Admins can use `::spellbook`.
+
+### Engine
+
+- **Holding a character still** (`Character#holdMovement`): freezes and
+  stuns now hold a character in the walking queue itself, which drops its
+  steps, from the client or the server, and reports it staying where it is.
+  Stuns no longer need a task each to clear the queue every tick.
+- `WalkingQueue#stopAfterNextMove`: a spell cast on arrival stops the
+  caster there.
+- `Inventory#getAmount` and `Inventory#take`, which count and take an item
+  without reading the inventory into a plugin, or needing its definition.
+- `Prayer::Altars.use`: another plugin can say what praying at an altar
+  does.
+
+### Fixes
+
+- **Plugins load after the plugins they depend on.** Apollo's plugin manager
+  recursed on the plugin itself instead of each dependency, so dependencies
+  were never loaded first and plugins loaded in whatever order a hash map
+  gave: a plugin only worked if it used its dependencies once the game ran,
+  never as its scripts loaded. Plugins now load after their dependencies,
+  and by id otherwise, the same on every machine; a missing dependency or a
+  cycle stops the server with the reason. A plugin's scripts are closed once
+  read.
+- **172 items had no name**, every rune among them. The item definition
+  parser did not know code 113 and read code 114 as a short (the client
+  reads a byte for each), so for any item with lighting values it read the
+  rest of the definition wrongly, the name included. Every item of the 317
+  cache that is not a note now has its name.
+
+### Under load
+
+- Freezes and stuns cost no task. Runes are counted and taken in Java, a
+  call for each kind of rune. 2000 players casting every 5 ticks take about
+  6 to 8 ms a tick, and their spells landing about 3 to 4 ms.
+
 ## apollo-mod 1.0.5S — started
 
 Ranged combat and the Prayer skill, chasing as the game does it, and a
@@ -405,4 +491,5 @@ plugin ahead of 1.0.4 and 1.0.5.
 - **1.0.4:** complete melee: combat-tab interfaces, special attacks, correct
   equipment bonuses.
 - **1.0.5S:** ranged combat and prayer (done).
-- **1.0.5F:** magic combat, skulling, and ground items with drop on death.
+- **1.0.5U:** magic combat (done).
+- **1.0.5F:** skulling, and ground items with drop on death.

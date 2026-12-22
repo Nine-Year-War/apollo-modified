@@ -1,5 +1,6 @@
 # Praying at an altar: any object whose first option is "Pray-at" refills
-# Prayer points.
+# Prayer points, unless another plugin says what praying at it does instead
+# (Prayer::Altars.use: the magic plugin's Ancient altar switches spellbooks).
 #
 # The client walks the player to the altar itself and sends the option at
 # once, so the player's AltarAction waits until they stand where the altar
@@ -17,7 +18,16 @@ module Prayer
     OPTION = 'Pray-at'
     PRAY_ANIMATION = 645
 
+    # What praying at particular altars does instead, by object id.
+    @uses = {}
+
     module_function
+
+    # Makes praying at an altar call a block with the player and the altar,
+    # instead of refilling their Prayer points.
+    def use(id, &block)
+      @uses[id] = block
+    end
 
     # Whether an object is an altar to pray at.
     def altar?(id)
@@ -44,9 +54,13 @@ module Prayer
         World.world.collision_map.reached_object(here.x, here.y, here.height, at.x, at.y, width, length, sides)
     end
 
-    # Refills a player's Prayer points.
+    # Prays at an altar: refills a player's Prayer points, or does what
+    # another plugin made praying at it do.
     def pray(player, object)
       player.turn_to object.position
+      use = @uses[object.id]
+      return use.call(player, object) if use
+
       skill = player.skill_set.get_skill(Skill::PRAYER)
       if skill.current_level < skill.maximum_level
         Prayer.set_points(player, skill.maximum_level)

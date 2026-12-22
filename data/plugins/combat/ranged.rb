@@ -83,7 +83,7 @@ module Combat
 
     # Why a character cannot fire, or nil if it can: no ammo, or ammo its
     # weapon does not take.
-    def refusal(attacker)
+    def refusal(attacker, _victim = nil)
       ammo = Weapons.profile_for(attacker).ammo
       return nil unless ammo.is_a?(Set)
 

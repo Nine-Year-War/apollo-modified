@@ -89,6 +89,13 @@ public final class WalkingQueue {
 	 * Called every pulse, updates the queue.
 	 */
 	public void pulse() {
+		if (character.isMovementHeld()) {
+			clear(); // a held character's path is dropped, not walked when the hold ends
+			character.setDirections(Direction.NONE, Direction.NONE);
+			character.moved(false);
+			return;
+		}
+
 		Position position = character.getPosition();
 
 		Direction first = Direction.NONE;
@@ -116,12 +123,14 @@ public final class WalkingQueue {
 	 * along the queue, or two if it may run, exactly as {@link #pulse()} will
 	 * move it unless the queue changes first. Movement comes after scheduled
 	 * tasks in a tick, so this lets a task act on where the character is
-	 * about to be (combat attacks on the tick the attacker arrives).
+	 * about to be (combat attacks on the tick the attacker arrives). A
+	 * character held still (see {@link Character#holdMovement(long, long)})
+	 * stays where it is.
 	 * @return The position.
 	 */
 	public Position getNextPosition() {
 		Point first = points.peekFirst();
-		if (first == null) {
+		if (first == null || character.isMovementHeld()) {
 			return character.getPosition();
 		}
 		if (points.size() > 1 && character.mayRun(runningQueue)) {
@@ -275,6 +284,18 @@ public final class WalkingQueue {
 		points.clear();
 		oldPoints.clear();
 		blocked = false;
+	}
+
+	/**
+	 * Drops every step after those the next pulse takes, so the character
+	 * stops where {@link #getNextPosition()} says: a spell cast on the tick
+	 * its caster arrives in reach ends the walk there.
+	 */
+	public void stopAfterNextMove() {
+		int keep = points.size() > 1 && character.mayRun(runningQueue) ? 2 : 1;
+		while (points.size() > keep) {
+			points.removeLast();
+		}
 	}
 
 	/**

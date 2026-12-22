@@ -21,9 +21,13 @@
 # where it is going (Combat.position_seen).
 #
 # A melee hit lands at once. A ranged one lands when its projectile does, a
-# tick or more later (hits.rb); its damage, and the target's protection
-# prayer, are settled when it is fired. Either way the fight counts as
-# started from the attack, for single-way combat and the logout lock.
+# tick or more later (hits.rb), and so does a spell (magic.rb); the damage,
+# and the target's protection prayer, are settled when it is fired or cast.
+# Either way the fight counts as started from the attack, for single-way
+# combat and the logout lock.
+#
+# A spell cast from the spellbook on a player is the fight's next attack,
+# once: then the fight stops, unless the player autocasts (autocast.rb).
 
 require 'java'
 java_import 'org.apollo.game.action.Action'
@@ -40,13 +44,21 @@ module Combat
   # every tick: approaching when out of reach, attacking when the weapon is
   # ready, including on the tick a step brings the attacker into reach.
   class CombatAction < Action
-    attr_reader :target
+    # The target, and the spell chosen to cast at it next (or nil).
+    attr_reader :target, :spell
 
-    def initialize(attacker, target)
+    def initialize(attacker, target, spell = nil)
       super(1, true, attacker)
       @target = target
+      @spell = spell
       @engaged = false
       State.set(attacker, State::CHASE, nil) # a new fight searches afresh
+    end
+
+    # Makes the next attack a spell, cast once (or, for nil, an attack with
+    # the weapon or the autocast spell again).
+    def cast(spell)
+      @spell = spell
     end
 
     def execute
@@ -59,7 +71,7 @@ module Combat
         @engaged = true
       end
 
-      combat_style = Combat.combat_style_for(attacker)
+      combat_style = @spell ? Magic : Combat.combat_style_for(attacker)
       if combat_style.nil?
         attacker.send_message UNSUPPORTED_WEAPON
         return stop
@@ -82,13 +94,21 @@ module Combat
     def attack(attacker, combat_style, from, target_at)
       return unless Combat.ready_to_attack?(attacker)
 
-      refusal = combat_style.refusal(attacker)
+      refusal = combat_style.refusal(attacker, @target)
       if refusal
         attacker.send_message refusal
         stop
       else
         Combat.attack(attacker, @target, combat_style, from, target_at)
+        cast_once if @spell
       end
+    end
+
+    # A spell chosen from the spellbook is cast once. Then a player who
+    # autocasts fights on with their autocast spell; anyone else stops.
+    def cast_once
+      @spell = nil
+      stop unless Autocast.active?(character)
     end
 
     # Stops facing the target on the next tick, so a face block added this
@@ -124,18 +144,24 @@ module Combat
 
   # --- the public API, for other plugins ------------------------------------
 
-  # Starts a fight, if the rules allow it.
-  def start(attacker, victim)
-    combat_style = combat_style_for(attacker)
+  # Starts a fight, if the rules allow it: with the player's weapon (or
+  # autocast spell), or with a spell cast on the victim from the spellbook.
+  def start(attacker, victim, spell = nil)
     refusal = Rules.refusal(attacker, victim) || Rules.single_combat_refusal(attacker, victim)
-    refusal ||= combat_style ? combat_style.refusal(attacker) : UNSUPPORTED_WEAPON
+    refusal ||= if spell
+                  Magic.refusal(attacker, victim, spell)
+                else
+                  combat_style = combat_style_for(attacker)
+                  combat_style ? combat_style.refusal(attacker, victim) : UNSUPPORTED_WEAPON
+                end
     if refusal
       attacker.send_message refusal
     else
       # clicking the target being fought again searches for a path afresh,
       # as the client does: it is how a player gets round what stopped them
       State.set(attacker, State::CHASE, nil)
-      attacker.start_action CombatAction.new(attacker, victim)
+      # the same target: the fight goes on, its next attack the one chosen
+      attacker.action.cast(spell) unless attacker.start_action(CombatAction.new(attacker, victim, spell))
     end
   end
 
@@ -146,9 +172,11 @@ module Combat
 
   # --- the fight -------------------------------------------------------------
 
-  # The combat style a character fights with, from its weapon, or nil if it
-  # cannot fight with it yet (magic is still to come).
+  # The combat style a character fights with: magic if it autocasts,
+  # otherwise its weapon's, or nil if it cannot fight with the weapon.
   def combat_style_for(character)
+    return Magic if Autocast.active?(character)
+
     profile = Weapons.profile_for(character)
     case profile.weapon_class.combat_style
     when :melee then Melee
@@ -161,10 +189,17 @@ module Combat
     (character.skill_set.get_skill(skill).current_level * Prayer.multiplier(character, skill)).floor
   end
 
-  # How well a victim defends against an attack of a type, with its stance.
+  # How well a victim defends against a melee or ranged attack of a type,
+  # with its stance (magic.rb has magic's).
   def defence_roll(victim, attack_type)
-    Formulas.defence_roll(level(victim, Skill::DEFENCE), Weapons.stance_for(victim).style.defence_boost,
+    Formulas.defence_roll(level(victim, Skill::DEFENCE), defence_boost(victim),
                           Equipment.bonuses_for(victim).defence(attack_type))
+  end
+
+  # The Defence boost a character's stance gives it: none while it
+  # autocasts, which leaves the staff's stances.
+  def defence_boost(character)
+    Autocast.active?(character) ? 0 : Weapons.stance_for(character).style.defence_boost
   end
 
   # Rolls one hit's damage from the attack and defence rolls and the max hit,
@@ -216,16 +251,15 @@ module Combat
   # Performs one attack with a combat style, from a tile (where the attacker
   # stands, or will after this tick's step) at a target on a tile: a special
   # attack if one is switched on and there is the energy for it, otherwise a
-  # normal one. Its hits land now or later, as the style says.
+  # normal one. Its hits land now or later, as the style says. A spell is
+  # cast instead with magic (specials stay switched on for the weapon).
   def attack(attacker, victim, combat_style, from = attacker.position, to = victim.position)
-    now = Combat.tick
+    return Magic.cast(attacker, victim, from, to) if combat_style == Magic
+
     profile = Weapons.profile_for(attacker)
     stance = Weapons.stance_for(attacker)
     special = Specials.armed(attacker)
-
-    State.set(attacker, State::ATTACK_ANIM_TICK, now)
-    State.set(attacker, State::NEXT_ATTACK_TICK, now + attack_speed(attacker))
-    mark_hit(attacker, victim)
+    begin_attack(attacker, victim, attack_speed(attacker))
 
     if special
       Specials.spend(attacker, special)
@@ -255,6 +289,15 @@ module Combat
     special&.effect&.call(attacker, victim)
   end
 
+  # Starts an attack, whatever its style: the attack animation's tick, the
+  # attacker's next attack that many ticks away, and the fight marked.
+  def begin_attack(attacker, victim, speed)
+    now = Combat.tick
+    State.set(attacker, State::ATTACK_ANIM_TICK, now)
+    State.set(attacker, State::NEXT_ATTACK_TICK, now + speed)
+    mark_hit(attacker, victim)
+  end
+
   # Performs an :instant special (the granite maul) at once, if the player is
   # fighting a target in reach; otherwise it waits for the next attack.
   def instant_special(attacker)
@@ -263,7 +306,7 @@ module Combat
 
     victim = action.target
     combat_style = combat_style_for(attacker)
-    return unless combat_style and can_continue?(attacker, victim)
+    return unless combat_style and combat_style != Magic and can_continue?(attacker, victim)
     return unless combat_style.in_reach?(attacker, attacker.position, victim.position)
 
     attack(attacker, victim, combat_style)
@@ -281,17 +324,13 @@ module Combat
   end
 
   # Stops a character moving or attacking for a number of ticks, starting
-  # with the next one (so a push this tick still happens).
+  # with the next one (so a push this tick still happens). The engine holds
+  # it still (Character#holdMovement); the fight checks the stun itself.
   def stun(victim, ticks)
-    State.set(victim, State::STUNNED_UNTIL, Combat.tick + ticks + 1)
+    now = Combat.tick
+    State.set(victim, State::STUNNED_UNTIL, now + ticks + 1)
+    victim.hold_movement(now + 1, now + ticks + 1)
     victim.send_message "You've been stunned!"
-    schedule 1 do |task|
-      if victim.active? and stunned?(victim)
-        victim.walking_queue.clear
-      else
-        task.stop
-      end
-    end
   end
 
   # Records that one character attacked or hit another: for single-way
@@ -308,7 +347,8 @@ module Combat
   # the damage, prayers that act on hits (Smite, Redemption), the special's
   # effect on a hit, the victim's block animation, experience, and then
   # death or retaliation. An attacker who has since logged out gains nothing
-  # and gets no retaliation, but the hit still counts.
+  # and gets no retaliation, but the hit still counts. Returns the damage
+  # dealt.
   def resolve_hit(attacker, victim, damage, style, special = nil)
     dealt = victim.damage(damage)
     mark_hit(attacker, victim)
@@ -328,6 +368,15 @@ module Combat
     elsif attacker.active? and not dying?(attacker)
       retaliate(victim, attacker)
     end
+    dealt
+  end
+
+  # Lands an attack that leaves no hit splat (a spell that splashed, or one
+  # that deals no damage): it still counts as an attack, for single-way
+  # combat and the logout lock, and the victim fights back.
+  def resolve_unharmed(attacker, victim)
+    mark_hit(attacker, victim)
+    retaliate(victim, attacker) if attacker.active? and not dying?(attacker)
   end
 
   # Whether a character is fighting a particular target.
@@ -359,7 +408,7 @@ module Combat
 
     skills = attacker.skill_set
     trained = style.trained_skills
-    trained.each { |id| skills.add_experience(id, dealt * EXPERIENCE_PER_DAMAGE / trained.size) }
+    trained.each { |id| skills.add_experience(id, dealt * style.experience_rate / trained.size) }
     skills.add_experience(Skill::HITPOINTS, dealt * HITPOINTS_EXPERIENCE_PER_DAMAGE)
   end
 

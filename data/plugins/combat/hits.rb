@@ -1,5 +1,5 @@
 # Hits in flight: those that land on a later tick than the attack, such as
-# arrows.
+# arrows and spells.
 #
 # Every pending hit waits in one queue, keyed by the tick it lands on, and a
 # single task lands the tick's hits at the start of each tick's scheduled
@@ -11,15 +11,22 @@
 # melee hit does (Combat.resolve_hit), unless the victim has logged out or
 # died in the meantime. The attacker may have logged out, died or started
 # another fight: the hit still lands, as a projectile in the air does.
+#
+# A spell's hit carries its Cast (magic.rb): it lands as Magic.land says,
+# and its impact graphic (or the splash) is shown on the tick before, with
+# the delay that makes the client play it on the very cycle the missile
+# arrives. Shown any earlier, a graphic the target plays in the meantime
+# (its own spell, an arrow's draw) would replace it: a character shows one
+# at a time.
 
 require 'java'
 java_import 'org.apollo.game.scheduling.ScheduledTask'
 
 module Combat
   module Hits
-    # The hits one attack sends: their damages, landing together, and the
-    # special that sent them (or nil).
-    Pending = Data.define(:attacker, :victim, :damages, :style, :special)
+    # The hits one attack sends: their damages, landing together, the
+    # special that sent them (or nil) and the spell's Cast (or nil).
+    Pending = Data.define(:attacker, :victim, :damages, :style, :special, :cast)
 
     # Lands the hits due each tick. It runs before every other task.
     class Lander < ScheduledTask
@@ -42,16 +49,20 @@ module Combat
     module_function
 
     # Queues the hits of an attack to land some ticks from now.
-    def queue(ticks, attacker, victim, damages, style, special = nil)
+    def queue(ticks, attacker, victim, damages, style, special = nil, cast = nil)
       raise ArgumentError, "hits land at least a tick later, not #{ticks}" unless ticks.positive?
 
-      (@due[Combat.tick + ticks] ||= []) << Pending.new(attacker:, victim:, damages:, style:, special:)
+      pending = Pending.new(attacker:, victim:, damages:, style:, special:, cast:)
+      (@due[Combat.tick + ticks] ||= []) << pending
+      Magic.show_impact(pending) if cast and ticks == 1 # this tick's look ahead has been
     end
 
-    # Lands every hit due by a tick (by default this one). There are only
-    # ever a few ticks queued, one per tick of the longest flight.
+    # Lands every hit due by a tick (by default this one), then shows the
+    # impacts of the spells landing on the next. There are only ever a few
+    # ticks queued, one per tick of the longest flight.
     def land(tick = Combat.tick)
       @due.keys.select { |due| due <= tick }.sort.each { |due| land_all(@due.delete(due)) }
+      show_impacts(@due[tick + 1])
     end
 
     # Lands hits, each on its own: one that fails is logged and the rest
@@ -60,12 +71,25 @@ module Combat
       hits.each do |pending|
         victim = pending.victim
         Combat.safely('landing a hit', victim) do
-          pending.damages.each do |damage|
-            break unless victim.active? and not Combat.dying?(victim)
+          if pending.cast
+            Magic.land(pending) if victim.active? and not Combat.dying?(victim)
+          else
+            pending.damages.each do |damage|
+              break unless victim.active? and not Combat.dying?(victim)
 
-            Combat.resolve_hit(pending.attacker, victim, damage, pending.style, pending.special)
+              Combat.resolve_hit(pending.attacker, victim, damage, pending.style, pending.special)
+            end
           end
         end
+      end
+    end
+
+    # Shows the impacts of spells landing on the next tick.
+    def show_impacts(hits)
+      hits&.each do |pending|
+        next unless pending.cast
+
+        Combat.safely('showing a spell landing', pending.victim) { Magic.show_impact(pending) }
       end
     end
 

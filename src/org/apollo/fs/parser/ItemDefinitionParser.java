@@ -173,9 +173,12 @@ public final class ItemDefinitionParser {
 			} else if (code == 112) {
 				@SuppressWarnings("unused")
 				int unknown = buffer.getShort() & 0xFFFF;
+			} else if (code == 113) {
+				@SuppressWarnings("unused")
+				int lightAmbient = buffer.get();
 			} else if (code == 114) {
 				@SuppressWarnings("unused")
-				int unknown = buffer.getShort() * 5;
+				int lightAttenuation = buffer.get() * 5;
 			} else if (code == 115) {
 				@SuppressWarnings("unused")
 				int team = buffer.get() & 0xFF;

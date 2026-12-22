@@ -99,6 +99,12 @@ public abstract class Character {
 	private final Map<String, Object> attributes = new HashMap<>();
 
 	/**
+	 * The first tick this character is held still on, and the first tick it
+	 * may move again (see {@link #holdMovement(long, long)}).
+	 */
+	private long holdFrom, holdUntil;
+
+	/**
 	 * Creates a new character with the specified initial position.
 	 * @param position The initial position of this character.
 	 */
@@ -192,6 +198,42 @@ public abstract class Character {
 	 */
 	void moved(boolean ran) {
 
+	}
+
+	/**
+	 * Holds this character where it stands from one tick until another, as a
+	 * freezing spell or a stun does. While held, its walking queue does not
+	 * move it: steps added (by its client or by the server) are dropped, not
+	 * walked once the hold ends, and {@link WalkingQueue#getNextPosition()} is
+	 * where it stands. A hold that overlaps one already set lengthens it.
+	 * @param from The first tick it cannot move on (the current one to hold it
+	 *     at once, the next one to let a step already queued this tick happen).
+	 * @param until The first tick it can move on again.
+	 */
+	public void holdMovement(long from, long until) {
+		if (holdUntil <= World.getWorld().getTick()) {
+			holdFrom = from;
+			holdUntil = until;
+		} else {
+			holdFrom = Math.min(holdFrom, from);
+			holdUntil = Math.max(holdUntil, until);
+		}
+	}
+
+	/**
+	 * Lets this character move again at once (on respawning, say).
+	 */
+	public void releaseMovement() {
+		holdFrom = holdUntil = 0;
+	}
+
+	/**
+	 * Checks if this character is held still this tick.
+	 * @return {@code true} if it cannot move.
+	 */
+	public boolean isMovementHeld() {
+		long tick = World.getWorld().getTick();
+		return tick >= holdFrom && tick < holdUntil;
 	}
 
 	/**
