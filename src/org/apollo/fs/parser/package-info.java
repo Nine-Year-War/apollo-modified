@@ -36,7 +36,7 @@
  * <p>
  * The cache does not say what an item weighs, what wearing it does or needs
  * ({@code data/equipment-377.dat}, {@code data/item-weights.txt} and the
- * combat plugin's bonus table do), or whether it can be traded, which nothing
- * does yet.
+ * combat plugin's bonus table do), or whether it can be traded
+ * ({@code data/untradeable-items.txt} does).
  */
 package org.apollo.fs.parser;

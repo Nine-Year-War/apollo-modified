@@ -166,6 +166,16 @@ public final class Player extends Character {
 	private int prayerIcon = NO_PRAYER_ICON;
 
 	/**
+	 * Whether a skull shows over the player's head.
+	 */
+	private boolean skulled = false;
+
+	/**
+	 * Whether the player is to be saved at the end of this pulse.
+	 */
+	private boolean saveRequested = false;
+
+	/**
 	 * The player's run energy and run button.
 	 */
 	private final RunEnergy runEnergy = new RunEnergy(this);
@@ -592,6 +602,47 @@ public final class Player extends Character {
 			this.prayerIcon = prayerIcon;
 			this.getBlockSet().add(SynchronizationBlock.createAppearanceBlock(this));
 		}
+	}
+
+	/**
+	 * Checks if a skull shows over the player's head.
+	 * @return {@code true} if so.
+	 */
+	public boolean isSkulled() {
+		return skulled;
+	}
+
+	/**
+	 * Sets whether a skull shows over the player's head, with any prayer icon,
+	 * and shows everyone if it changed.
+	 * @param skulled {@code true} if it does.
+	 */
+	public void setSkulled(boolean skulled) {
+		if (this.skulled != skulled) {
+			this.skulled = skulled;
+			this.getBlockSet().add(SynchronizationBlock.createAppearanceBlock(this));
+		}
+	}
+
+	/**
+	 * Asks for the player to be saved at the end of this pulse rather than
+	 * with everyone else, every few minutes. For when they have given up items
+	 * others can take: if the server crashed before the next save, both would
+	 * have them.
+	 */
+	public void requestSave() {
+		saveRequested = true;
+	}
+
+	/**
+	 * Checks if the player is to be saved at the end of this pulse, and
+	 * forgets it.
+	 * @return {@code true} if they are.
+	 */
+	public boolean takeSaveRequest() {
+		boolean requested = saveRequested;
+		saveRequested = false;
+		return requested;
 	}
 
 	/**

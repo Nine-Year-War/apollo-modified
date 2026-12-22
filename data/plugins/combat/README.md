@@ -3,10 +3,11 @@
 Player-versus-player melee, ranged and magic combat, written as Ruby content
 on top of a small set of engine hooks: the combat tab and its attack styles,
 special attacks, equipment bonuses, ammo and projectiles, casting spells and
-autocasting them, chasing, auto retaliate, recovery, death and respawn.
+autocasting them, chasing, auto retaliate, recovery, skulls, and death: the
+items it costs and the respawn.
 Prayers come from the `prayer` plugin and spells, runes and spellbooks from
 the `magic` plugin; this one depends on both. Current as of apollo-mod
-1.0.5U.
+1.0.5F.
 
 ## Words used
 
@@ -53,7 +54,9 @@ and `::Magic` the magic plugin.
 | `melee.rb` | The melee combat style: reach and the damage roll; the combat style interface |
 | `ranged.rb` | The ranged combat style: range and line of sight, ammo, projectiles, when hits land |
 | `magic.rb` | The magic combat style: casting a spell (runes, accuracy, splashes, missiles, impacts), what spells do when they land (freezes, lowered stats, Tele Block, healing), Charge, and the spell-on-player packet |
-| `death.rb` | The death animation, Retribution, and respawn |
+| `skulls.rb` | Who is skulled, and for how long |
+| `drops.rb` | What a player keeps when they die, and where the rest lands and whose it is |
+| `death.rb` | Who gets a kill, the death sequence, Retribution, and respawn |
 | `hits.rb` | Hits in flight, landed by one task each tick, and spells' impact graphics timed to their arrival |
 | `combat.rb` | The per-tick `CombatAction`, attacks, specials in a fight, spells cast once from the spellbook, stuns, hit resolution |
 | `tabs.rb` | The combat tab, auto retaliate and equipment bonuses, and their buttons; weapon stand/walk/run animations |
@@ -227,6 +230,56 @@ config 43 to -1, so no stance is lit, and clicking a stance goes back to
 fighting with the staff, the spell kept, for the box to switch on again. The
 spell is forgotten when the weapon or the spellbook changes, and at logout.
 
+## Skulls
+
+- Whoever attacks first is the aggressor, and is skulled for 20 minutes
+  (`SKULL_TICKS`), whatever they attack with: `Combat.begin_attack` tells
+  `Skulls.attacked`. Attacking someone new starts the time again.
+- Fighting back never skulls, for 20 minutes after the aggressor's last
+  attack. Who attacked whom is kept by name, so logging out does not turn
+  the player attacked into the aggressor; a server restart does.
+- The skull is a head icon (`Player#setSkulled`, bit 0), shown with any
+  prayer's.
+- What is saved is the ticks left. They do not run down whilst the player is
+  away. One task counts every skull down, 10 ticks at a time.
+- Dying takes the skull away.
+
+## Death
+
+From the killing blow, on tick 0:
+
+1. At once: how many items the player keeps is settled, any window closes,
+   the prayers go out, and Retribution strikes back.
+2. Tick 1: the death animation. Until the respawn the engine ignores
+   everything the player sends but buttons and chat, so they cannot drop,
+   bank or move what they are about to lose; and they cannot leave the
+   world, not even by closing the client.
+3. Tick 5 (`DEATH_TICKS`): the items land, and the player respawns.
+
+What it costs (`drops.rb`):
+
+- A player keeps their 3 most valuable items (`KEPT_ITEMS`), or none if
+  skulled, and one more with Protect Item, by the cache's values. One of a
+  stack counts as an item. They end up in the inventory.
+- The rest, worn or carried, lands where the player died, with bones. It
+  belongs to the player who dealt the most damage (`Credit` in `death.rb`),
+  whoever landed the last blow; damage from before the victim last went a
+  minute unhurt does not count. Like any drop it is theirs alone for a
+  minute, and everyone's for two more.
+- Items that cannot be traded (`data/untradeable-items.txt`) stay the dead
+  player's: nobody else sees them, and they lie there for 3 minutes.
+- If the tile is full (128 items), items land on the nearest tiles with room
+  that can be walked to, up to 3 steps away. If those are full too they are
+  lost, and logged: kept, filling the ground would be a way not to lose
+  anything.
+- **No item is doubled.** The kept and the lost are worked out from one
+  copy, then both inventories are emptied, then the items land, all in one
+  step on the game thread. The player is saved at the end of that tick
+  (`Player#requestSave`), so a crash after someone takes the items cannot
+  leave them with both.
+- A player who is dying when the server stops comes back respawned with
+  their items: they never landed.
+
 ## Under load
 
 Written for 2000 players online at all times:
@@ -250,6 +303,10 @@ Written for 2000 players online at all times:
   drain of 2000 praying players about 3 ms. 2000 players casting every 5
   ticks (400 casts a tick, rune checks included) take about 6 to 8 ms, and
   their spells landing about 3 to 4 ms.
+- Skulls: 2000 players all attacking on one tick add about 1 ms, and
+  counting down 1000 skulls takes about 1 ms, every 10 ticks. 20 deaths on
+  one tick, with 38 items each, take about 2 ms, and all 2000 players dying
+  at once about 0.23 s.
 
 ## Prayers in a fight
 
@@ -362,13 +419,17 @@ Other plugins may call:
 - `Combat.start(attacker, victim, spell = nil)`: start a fight, if the rules
   allow it, or cast a spell at the victim.
 - `Combat.logout_locked?(player)`: whether the player fought too recently to
-  log out. The plugin's `on :logout` hook says so to the engine, which asks
+  log out, or is dying. The plugin's `on :logout` hook says so to the engine, which asks
   before the logout button works, and each tick once a client has closed: a
   player in a fight stays in the world, for up to a minute, until they could
   have logged out.
 - `Combat.dying?(character)`, `Combat.stunned?(character)`,
   `Combat.stun(character, ticks)`, `Combat.teleblocked?(character)`,
   `Combat.restore_stats(character)`, `Combat.respawn(character)`.
+- `Combat.kill(victim, killer)`: start a death, by a player or by nobody
+  (nil: the items are then the victim's own to come back for).
+- `Combat::Skulls.skulled?(player)`, `skull(player, ticks)` and
+  `unskull(player)`, and `Combat::Drops.kept_count(player)`.
 - `Combat::Magic.frozen?(character)` and `Combat::Autocast.reset(player)`
   (the magic plugin calls it when the spellbook changes).
 - `Combat::Equipment.bonuses_for(character)`,
@@ -387,11 +448,13 @@ Java: `Character#damage`, `#dead?`, `#interact_with`, `#reset_interaction`,
 `#force_chat`, `#play_graphic`, `#get_attribute`/`#set_attribute`, `#action`,
 `#hold_movement`/`#release_movement`/`#movement_held?`;
 `WalkingQueue#next_position` and `#stop_after_next_move`;
-`Player#run_energy`, `#movement_animations=`; `World#tick`,
+`Player#run_energy`, `#movement_animations=`, `#skulled=`, `#request_save`,
+`#interface_set`; `World#tick`,
 `#collision_map` (`reached_object`, `traversable`, `has_line_of_sight`),
 `#path_finder` (`find_object`), `#send_projectile`; `Projectile`;
 `Inventory#get_amount` and `#take`; `World#ground_items` (`drop`);
-`SavedAttributes`; `InventoryAdapter`;
+`ItemDefinition#value`, `UntradeableItems`; `SavedAttributes`;
+`InventoryAdapter`;
 the events `MagicOnPlayerEvent`, `WalkEvent`, `SetPlayerActionEvent`,
 `SwitchTabInterfaceEvent`, `SetInterfaceTextEvent`,
 `SetInterfaceItemModelEvent`, `SetInterfaceHiddenEvent` and `ConfigEvent`.
@@ -422,24 +485,31 @@ that do nothing, so every script but the `commands.rb` files loads):
   click and on arrival, hit delays, impact timing, splashes, Protect from
   Magic, max hits, freezing, curses, Tele Block, the Ancient spells,
   autocasting and the Ancient altar.
+- `TestDeath`: who is skulled and for how long, what is kept with and without
+  a skull and Protect Item, whose the rest is, full tiles, two players
+  killing each other, a death that fails half way, and 200 random deaths
+  after which every item is accounted for.
 - `TestClientIds`: every animation and graphic the plugins send (every
   spell's too), and the prayer tab, against the client's (377) cache.
 
 - `TestServer` (in `test/org/apollo`) has two clients fight on the whole
   server, with the plugins as they are installed: the logout lock, closing
-  the client in a fight, and stats recovering over time.
+  the client in a fight, a fight to the death (what a dying player sends, the
+  drops, the save, and coming back skulled), and stats recovering over time.
 
 Run the tests with `./mvnw test`.
 
 ## Limits
 
-- No NPCs, and nothing is dropped on death yet. Doors stay as the cache has
+- No NPCs. Doors stay as the cache has
   them (closed doors block), until objects can be interacted with.
 - Single-way combat only, so nothing needs multi-combat (the rune
   thrownaxe's Chainhit, Retribution hitting several players, bursts and
   barrages hitting those round the target).
-- The crystal bow does not degrade, and Protect Item does nothing yet
-  (nothing is dropped on death).
+- The crystal bow does not degrade.
+- There is no screen showing what would be kept on death: the 377 cache has
+  none.
+- With PvP on everywhere, so are skulls and the loss of items.
 - Smoke spells do not poison (there is no poison), and nothing teleports
   yet for Tele Block to stop. Freezes and Tele Block end at logout.
 - The combat interfaces and update blocks are only encoded for 317-protocol

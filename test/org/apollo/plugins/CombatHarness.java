@@ -39,7 +39,7 @@ final class CombatHarness implements AutoCloseable {
 	 */
 	CombatHarness(Position from, Position to) throws IOException {
 		ruby = CombatScripts.load();
-		ruby.runScriptlet("Combat::Hits.clear");
+		ruby.runScriptlet("Combat::Hits.clear; Combat::Skulls.clear");
 		attacker = new Player(new PlayerCredentials("harness1", "pw", 0, 0), from);
 		target = new Player(new PlayerCredentials("harness2", "pw", 0, 0), to);
 		CharacterRepository<Player> repository = World.getWorld().getPlayerRepository();
@@ -138,7 +138,7 @@ final class CombatHarness implements AutoCloseable {
 		World.getWorld().getPidOrder().remove(target);
 		World.getWorld().getPlayerRepository().remove(attacker);
 		World.getWorld().getPlayerRepository().remove(target);
-		ruby.runScriptlet("Combat::Hits.clear");
+		ruby.runScriptlet("Combat::Hits.clear; Combat::Skulls.clear");
 	}
 
 	/**

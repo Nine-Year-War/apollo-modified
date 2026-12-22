@@ -1,0 +1,468 @@
+# Items that cannot be traded, so nobody but their owner ever sees them on
+# the ground: dropped, or lost by dying, they are never anyone else's to take
+# (see org.apollo.game.model.def.UntradeableItems). Columns are separated by
+# a tab:
+#
+#   id    name
+#
+# The name is only there for people reading the file. Items not listed can be
+# traded.
+#
+# The cache does not say which items these are. The list is every item the 377
+# cache gives a "Destroy" option in place of "Drop", every clue scroll, used
+# crystal equipment, and the items 2006Scape's server treats as untradeable
+# that the 377 cache has. Edit freely.
+88	Boots of lightness
+290	Research package
+300	Rat's tail
+432	Chest key
+433	Pirate message
+666	Portrait
+667	Blurite sword
+771	Dramen branch
+772	Dramen staff
+775	Cooking gauntlets
+776	Goldsmith gauntlet
+777	Chaos gauntlets
+778	Steel gauntlets
+1464	Archery ticket
+1555	Pet kitten
+1556	Pet kitten
+1557	Pet kitten
+1558	Pet kitten
+1559	Pet kitten
+1560	Pet kitten
+1561	Pet cat
+1562	Pet cat
+1563	Pet cat
+1564	Pet cat
+1565	Pet cat
+2412	Saradomin cape
+2413	Guthix cape
+2414	Zamorak cape
+2415	Saradomin staff
+2416	Guthix staff
+2417	Zamorak staff
+2528	Lamp
+2677	Clue scroll
+2678	Clue scroll
+2679	Clue scroll
+2680	Clue scroll
+2681	Clue scroll
+2682	Clue scroll
+2683	Clue scroll
+2684	Clue scroll
+2685	Clue scroll
+2686	Clue scroll
+2687	Clue scroll
+2688	Clue scroll
+2689	Clue scroll
+2690	Clue scroll
+2691	Clue scroll
+2692	Clue scroll
+2693	Clue scroll
+2694	Clue scroll
+2695	Clue scroll
+2696	Clue scroll
+2697	Clue scroll
+2698	Clue scroll
+2699	Clue scroll
+2700	Clue scroll
+2701	Clue scroll
+2702	Clue scroll
+2703	Clue scroll
+2704	Clue scroll
+2705	Clue scroll
+2706	Clue scroll
+2707	Clue scroll
+2708	Clue scroll
+2709	Clue scroll
+2710	Clue scroll
+2711	Clue scroll
+2712	Clue scroll
+2713	Clue scroll
+2714	Casket
+2716	Clue scroll
+2719	Clue scroll
+2722	Clue scroll
+2723	Clue scroll
+2725	Clue scroll
+2727	Clue scroll
+2729	Clue scroll
+2731	Clue scroll
+2733	Clue scroll
+2735	Clue scroll
+2737	Clue scroll
+2739	Clue scroll
+2741	Clue scroll
+2743	Clue scroll
+2745	Clue scroll
+2747	Clue scroll
+2773	Clue scroll
+2774	Clue scroll
+2776	Clue scroll
+2778	Clue scroll
+2780	Clue scroll
+2782	Clue scroll
+2783	Clue scroll
+2785	Clue scroll
+2786	Clue scroll
+2788	Clue scroll
+2790	Clue scroll
+2792	Clue scroll
+2793	Clue scroll
+2794	Clue scroll
+2796	Clue scroll
+2797	Clue scroll
+2799	Clue scroll
+2801	Clue scroll
+2803	Clue scroll
+2805	Clue scroll
+2807	Clue scroll
+2809	Clue scroll
+2811	Clue scroll
+2813	Clue scroll
+2815	Clue scroll
+2817	Clue scroll
+2819	Clue scroll
+2821	Clue scroll
+2823	Clue scroll
+2825	Clue scroll
+2827	Clue scroll
+2829	Clue scroll
+2831	Clue scroll
+2833	Clue scroll
+2835	Clue scroll
+2837	Clue scroll
+2839	Clue scroll
+2841	Clue scroll
+2843	Clue scroll
+2845	Clue scroll
+2847	Clue scroll
+2848	Clue scroll
+2849	Clue scroll
+2851	Clue scroll
+2853	Clue scroll
+2855	Clue scroll
+2856	Clue scroll
+2857	Clue scroll
+2858	Clue scroll
+2996	Agility arena ticket
+3490	Clue scroll
+3491	Clue scroll
+3492	Clue scroll
+3493	Clue scroll
+3494	Clue scroll
+3495	Clue scroll
+3496	Clue scroll
+3497	Clue scroll
+3498	Clue scroll
+3499	Clue scroll
+3500	Clue scroll
+3501	Clue scroll
+3502	Clue scroll
+3503	Clue scroll
+3504	Clue scroll
+3505	Clue scroll
+3506	Clue scroll
+3507	Clue scroll
+3508	Clue scroll
+3509	Clue scroll
+3510	Clue scroll
+3512	Clue scroll
+3513	Clue scroll
+3514	Clue scroll
+3515	Clue scroll
+3516	Clue scroll
+3518	Clue scroll
+3520	Clue scroll
+3522	Clue scroll
+3524	Clue scroll
+3525	Clue scroll
+3526	Clue scroll
+3528	Clue scroll
+3530	Clue scroll
+3532	Clue scroll
+3534	Clue scroll
+3536	Clue scroll
+3538	Clue scroll
+3540	Clue scroll
+3542	Clue scroll
+3544	Clue scroll
+3546	Clue scroll
+3548	Clue scroll
+3550	Clue scroll
+3552	Clue scroll
+3554	Clue scroll
+3556	Clue scroll
+3558	Clue scroll
+3560	Clue scroll
+3562	Clue scroll
+3564	Clue scroll
+3566	Clue scroll
+3568	Clue scroll
+3570	Clue scroll
+3572	Clue scroll
+3573	Clue scroll
+3574	Clue scroll
+3575	Clue scroll
+3577	Clue scroll
+3579	Clue scroll
+3580	Clue scroll
+3582	Clue scroll
+3584	Clue scroll
+3586	Clue scroll
+3588	Clue scroll
+3590	Clue scroll
+3592	Clue scroll
+3594	Clue scroll
+3596	Clue scroll
+3598	Clue scroll
+3599	Clue scroll
+3601	Clue scroll
+3602	Clue scroll
+3604	Clue scroll
+3605	Clue scroll
+3607	Clue scroll
+3609	Clue scroll
+3610	Clue scroll
+3611	Clue scroll
+3612	Clue scroll
+3613	Clue scroll
+3614	Clue scroll
+3615	Clue scroll
+3616	Clue scroll
+3617	Clue scroll
+3618	Clue scroll
+3840	Holy book
+3842	Unholy book
+3844	Book of balance
+4067	Castle wars ticket
+4214	Crystal bow full
+4215	Crystal bow 9/10
+4216	Crystal bow 8/10
+4217	Crystal bow 7/10
+4218	Crystal bow 6/10
+4219	Crystal bow 5/10
+4220	Crystal bow 4/10
+4221	Crystal bow 3/10
+4222	Crystal bow 2/10
+4223	Crystal bow 1/10
+4225	Crystal shield full
+4226	Crystal shield 9/10
+4227	Crystal shield 8/10
+4228	Crystal shield 7/10
+4229	Crystal shield 6/10
+4230	Crystal shield 5/10
+4231	Crystal shield 4/10
+4232	Crystal shield 3/10
+4233	Crystal shield 2/10
+4234	Crystal shield 1/10
+4251	Ectophial
+4252	Ectophial
+4278	Ecto-token
+4447	Antique lamp
+5070	Bird nest
+5071	Bird nest
+5073	Bird nest
+5074	Bird nest
+5075	Bird nest
+5317	Spirit seed
+6112	Kelda seed
+6113	Kelda hops
+6118	Kelda stout
+6180	Lederhosen top
+6181	Lederhosen shorts
+6182	Lederhosen hat
+6183	Frog token
+6184	Prince tunic
+6185	Prince leggings
+6186	Princess blouse
+6187	Princess skirt
+6188	Frog mask
+6453	White rose seed
+6454	Red rose seed
+6455	Pink rose seed
+6456	Vine seed
+6457	Delphinium seed
+6458	Orchid seed
+6459	Orchid seed
+6460	Snowdrop seed
+6461	White tree shoot
+6462	White tree shoot
+6463	White tree shoot
+6464	White tree sapling
+6465	Ring of charos(u)
+6478	Trolley
+6479	List
+6529	Tokkul
+6541	Mouse toy
+6542	Present
+6543	Antique lamp
+6544	Catspeak amulet(e)
+6545	Chores
+6546	Recipe
+6547	Doctors hat
+6548	Nurse hat
+6570	Fire cape
+6639	Hand mirror
+6640	Red crystal
+6641	Yellow crystal
+6642	Green crystal
+6643	Cyan crystal
+6644	Blue crystal
+6645	Magenta crystal
+6646	Fractured crystal
+6647	Fractured crystal
+6648	Item list
+6754	Enchanted key
+6755	Journal
+6756	Letter
+6757	Letter
+6758	Scroll
+6759	Chest
+6769	Music scroll
+6770	Directions
+6817	Slender blade
+6818	Bow-sword
+6819	Large pouch
+6820	Relic
+6821	Orb
+6854	Puppet box
+6855	Bauble box
+6856	Bobble hat
+6857	Bobble scarf
+6858	Jester hat
+6859	Jester scarf
+6860	Tri-jester hat
+6861	Tri-jester scarf
+6862	Woolly hat
+6863	Woolly scarf
+6865	Blue marionette
+6866	Green marionette
+6867	Red marionette
+6885	Progress hat
+6886	Progress hat
+6887	Progress hat
+6891	Arena book
+6945	Sandy hand
+6946	Beer soaked hand
+6947	Bert's rota
+6948	Sandy's rota
+6949	A magic scroll
+6950	Magical orb
+6951	Magical orb (a)
+6952	Truth serum
+6953	Bottled water
+6954	Redberry juice
+6955	Pink dye
+6956	Rose tinted lens
+6957	Wizard's head
+6958	Sand
+6985	Sandstone (20kg)
+6986	Sandstone (32kg)
+6987	Sandstone body
+6988	Sandstone base
+6989	Stone head
+6990	Stone head
+6991	Stone head
+6992	Stone head
+6993	Z sigil
+6994	M sigil
+6995	R sigil
+6996	K sigil
+6997	Stone left arm
+6998	Stone right arm
+6999	Stone left leg
+7000	Stone right leg
+7001	Camel mould (p)
+7002	Stone head
+7236	Clue scroll
+7238	Clue scroll
+7239	Clue scroll
+7241	Clue scroll
+7243	Clue scroll
+7245	Clue scroll
+7247	Clue scroll
+7248	Clue scroll
+7249	Clue scroll
+7250	Clue scroll
+7251	Clue scroll
+7252	Clue scroll
+7253	Clue scroll
+7254	Clue scroll
+7255	Clue scroll
+7256	Clue scroll
+7258	Clue scroll
+7260	Clue scroll
+7262	Clue scroll
+7264	Clue scroll
+7266	Clue scroll
+7268	Clue scroll
+7270	Clue scroll
+7272	Clue scroll
+7274	Clue scroll
+7276	Clue scroll
+7278	Clue scroll
+7280	Clue scroll
+7282	Clue scroll
+7284	Clue scroll
+7286	Clue scroll
+7288	Clue scroll
+7290	Clue scroll
+7292	Clue scroll
+7294	Clue scroll
+7296	Clue scroll
+7298	Clue scroll
+7300	Clue scroll
+7301	Clue scroll
+7303	Clue scroll
+7304	Clue scroll
+7305	Clue scroll
+7307	Clue scroll
+7309	Clue scroll
+7311	Clue scroll
+7313	Clue scroll
+7315	Clue scroll
+7317	Clue scroll
+7408	Draynor skull
+7409	Magic secateurs
+7410	Queen's secateurs
+7411	Symptoms list
+7413	Bird nest
+7454	Gloves
+7455	Gloves
+7456	Gloves
+7457	Gloves
+7458	Gloves
+7459	Gloves
+7460	Gloves
+7461	Gloves
+7462	Gloves
+7470	Cornflour mixture
+7471	Milky mixture
+7473	Brulee
+7474	Brulee
+7475	Brulee
+7476	Brulee supreme
+7477	Evil chicken's egg
+7478	Dragon token
+7498	Antique lamp
+7542	Cake of guidance
+7543	Raw guide cake
+7544	Enchanted egg
+7545	Enchanted milk
+7546	Enchanted flour
+7584	Lazy hell cat
+7585	Wily hellcat
+7628	Plaster fragment
+7629	Dusty scroll
+7630	Crate
+7632	Temple library key
+7633	Ancient book
+7634	Battered tome
+7635	Leather book
+7649	Rod clay mould
+7774	Reward token
+7775	Reward token
+7776	Reward token

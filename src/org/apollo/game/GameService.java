@@ -53,6 +53,13 @@ public final class GameService extends Service {
 	static final int MAXIMUM_LOGOUT_TICKS = 100;
 
 	/**
+	 * How much longer than that a player who is dying may stay, in ticks: long
+	 * enough to finish. Leaving first would save everything their death is
+	 * about to cost them.
+	 */
+	static final int MAXIMUM_DYING_TICKS = 20;
+
+	/**
 	 * How long to wait for the last pulse when the server stops, in seconds.
 	 */
 	private static final int STOP_TIMEOUT = 10;
@@ -178,9 +185,7 @@ public final class GameService extends Service {
 				}
 			}
 
-			if (world.getTick() % SAVE_TICKS == 0) {
-				saveAll(world); // last: nobody waits for it
-			}
+			save(world, world.getTick() % SAVE_TICKS == 0); // last: nobody waits for it
 		}
 	}
 
@@ -197,9 +202,11 @@ public final class GameService extends Service {
 
 		for (Iterator<Departure> it = departures.iterator(); it.hasNext();) {
 			Departure departure = it.next();
-			if (world.getTick() - departure.since() >= MAXIMUM_LOGOUT_TICKS || world.mayLogOut(departure.player())) {
+			Player player = departure.player();
+			int maximum = MAXIMUM_LOGOUT_TICKS + (player.isDead() ? MAXIMUM_DYING_TICKS : 0);
+			if (world.getTick() - departure.since() >= maximum || world.mayLogOut(player)) {
 				it.remove();
-				unregister(world, departure.player());
+				unregister(world, player);
 			}
 		}
 	}
@@ -226,13 +233,17 @@ public final class GameService extends Service {
 	}
 
 	/**
-	 * Saves every player in the world.
+	 * Saves players in the world: everyone, or those with a reason not to wait
+	 * for that (see {@link Player#requestSave()}).
 	 * @param world The world.
+	 * @param everyone Whether to save everyone.
 	 */
-	private void saveAll(World world) {
+	private void save(World world, boolean everyone) {
 		LoginService loginService = getContext().getService(LoginService.class);
 		for (Player player : world.getPlayerRepository()) {
-			loginService.submitSaveRequest(player, false);
+			if (player.takeSaveRequest() || everyone) {
+				loginService.submitSaveRequest(player, false);
+			}
 		}
 	}
 

@@ -48,6 +48,8 @@ module Combat
 
     # Whether a player fought too recently to log out.
     def logout_locked?(player)
+      return true if Combat.dying?(player) # what they lose must be settled first
+
       Combat.tick - State.get(player, State::LAST_COMBAT_TICK, -LOGOUT_LOCK_TICKS) < LOGOUT_LOCK_TICKS
     end
   end

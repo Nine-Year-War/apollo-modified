@@ -3,7 +3,7 @@
   <id>combat</id>
   <version>1</version>
   <name>Combat</name>
-  <description>Melee, ranged and magic combat between players: the Attack option, the combat tab and its attack styles, special attacks, equipment bonuses, ammo, projectiles, casting spells and autocasting them, chasing, accuracy and damage rolls, hit splats, experience, retaliation, recovery, death and respawn. Prayers come from the prayer plugin, spells and runes from the magic plugin. See README.md in this folder.</description>
+  <description>Melee, ranged and magic combat between players: the Attack option, the combat tab and its attack styles, special attacks, equipment bonuses, ammo, projectiles, casting spells and autocasting them, chasing, accuracy and damage rolls, hit splats, experience, retaliation, recovery, skulls, death, the items lost by it and respawn. Prayers come from the prayer plugin, spells and runes from the magic plugin. See README.md in this folder.</description>
   <authors>
     <author>Apollo contributors</author>
   </authors>
@@ -21,6 +21,8 @@
     <script>melee.rb</script>
     <script>ranged.rb</script>
     <script>magic.rb</script>
+    <script>skulls.rb</script>
+    <script>drops.rb</script>
     <script>death.rb</script>
     <script>hits.rb</script>
     <script>combat.rb</script>

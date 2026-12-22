@@ -60,7 +60,9 @@ player's drain is guarded, so one that fails is logged and the rest go on
   for up to a quarter of their Prayer level.
 - **Rapid Restore** and **Rapid Heal** double how fast drained stats and
   Hitpoints come back (in the combat plugin's `recovery.rb`).
-- **Protect Item** does nothing yet: nothing is dropped on death.
+- **Protect Item** keeps its player one more item when they die, with a skull
+  or without, if it is on when the killing blow lands (the combat plugin's
+  `drops.rb`). Smite can put it out first.
 - Every prayer goes out on death.
 
 ## Burying and altars

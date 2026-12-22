@@ -27,8 +27,26 @@ module Combat
   DEATH_ANIMATION = 836
 
   # Ticks from the killing blow to the respawn: the death animation starts on
-  # the first and the player respawns on the last.
+  # the first; on the last the player's items land and they respawn.
   DEATH_TICKS = 5
+
+  # What a player who dies leaves for their killer, whatever else they lose.
+  BONES = 526
+
+  # How many of their items, the most valuable, a player without a skull
+  # keeps when they die.
+  KEPT_ITEMS = 3
+
+  # How long a skull lasts, and how long the player attacked may fight back
+  # without getting one: 20 minutes.
+  SKULL_TICKS = 2000
+
+  # How often skulls are counted down: they last to within 6 seconds.
+  SKULL_COUNT_TICKS = 10
+
+  # How long without a hit before the damage a player has taken no longer
+  # counts towards who gets their items: a minute.
+  DAMAGE_MEMORY_TICKS = 100
 
   # How long a player stays "in combat" with their last opponent after a hit.
   # Whilst it lasts, nobody else can attack either of them (single-way combat).

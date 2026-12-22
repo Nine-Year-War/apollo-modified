@@ -2,6 +2,8 @@ package org.apollo.game.model.region;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.io.IOException;
+import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,6 +19,7 @@ import org.apollo.game.model.Item;
 import org.apollo.game.model.Player;
 import org.apollo.game.model.Position;
 import org.apollo.game.model.def.ItemDefinition;
+import org.apollo.game.model.def.UntradeableItems;
 import org.apollo.security.PlayerCredentials;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -90,6 +93,53 @@ public class TestGroundItems {
 		player.setLastKnownRegion(HERE);
 		player.setGroundItemPlane(0);
 		return player;
+	}
+
+	/**
+	 * Tests that an item that cannot be traded is never anyone else's, however
+	 * it came to be on the ground and whatever joins its pile, and disappears
+	 * when any other would.
+	 * @throws IOException if the list cannot be read.
+	 */
+	@Test
+	public void testUntradeableItemsStayTheirOwners() throws IOException {
+		assertEquals(2, UntradeableItems.load(new StringReader("# comment\n\n" + SWORD + "\tSword\n" + ARROW + "\n")));
+		try {
+			GroundItem sword = ground.drop(alice, SWORD, 1, HERE);
+			alice.getInventory().set(0, new Item(ARROW, 5));
+			assertTrue(ground.dropFromInventory(alice, 0, ARROW));
+			GroundItem coins = ground.drop(alice, COINS, 5, HERE);
+			advance(50);
+			assertNotNull(ground.drop(alice, ARROW, 5, HERE));
+			advance(GroundItems.REVEAL_TICKS + 1);
+
+			assertTrue(coins.isPublic());
+			assertFalse(sword.isPublic());
+			assertNull(ground.find(bob, SWORD, HERE));
+			assertNull(ground.find(bob, ARROW, HERE));
+			assertEquals(0, ground.take(bob, sword));
+			assertEquals(10, ground.find(alice, ARROW, HERE).getAmount());
+			assertEquals(List.of(new AddGroundItem(COINS, 5, 3222, 3222)), adds(bob));
+
+			advance(GroundItems.DESPAWN_TICKS - GroundItems.REVEAL_TICKS - 51);
+			assertFalse(sword.isOnGround(), "3 minutes after it was dropped");
+			advance(50);
+			assertEquals(0, ground.size());
+		} finally {
+			UntradeableItems.clear();
+		}
+		assertThrows(IOException.class, () -> UntradeableItems.load(new StringReader("Sword\t1277\n")));
+		assertThrows(IOException.class, () -> UntradeableItems.load(new StringReader("-1\tSword\n")));
+	}
+
+	/**
+	 * Gets every item a player who has just arrived is shown.
+	 * @param player The player.
+	 * @return The items.
+	 */
+	private List<Operation> adds(Player player) {
+		player.setGroundItemPlane(1); // as if they had been upstairs
+		return sent(player);
 	}
 
 	/**

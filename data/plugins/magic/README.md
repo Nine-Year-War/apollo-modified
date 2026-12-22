@@ -3,7 +3,7 @@
 The Magic skill: runes, combination runes and elemental staffs, the modern
 and Ancient spellbooks with every combat spell in them, what casting a spell
 needs, and switching spellbooks at the Ancient altar. Current as of
-apollo-mod 1.0.5U.
+apollo-mod 1.0.5F.
 
 Casting spells in a fight, autocasting and what spells do when they hit
 belong to the combat plugin (`combat/magic.rb` and `combat/autocast.rb`),

@@ -82,15 +82,17 @@ public class TestProjectileEncoder {
 	 */
 	@Test
 	public void testHeadIcons() {
-		assertEquals(0, PlayerSynchronizationEventEncoder.headIcons(Player.NO_PRAYER_ICON));
-		assertEquals(8, PlayerSynchronizationEventEncoder.headIcons(0));
-		assertEquals(16, PlayerSynchronizationEventEncoder.headIcons(1));
-		assertEquals(32, PlayerSynchronizationEventEncoder.headIcons(2));
+		assertEquals(0, PlayerSynchronizationEventEncoder.headIcons(Player.NO_PRAYER_ICON, false));
+		assertEquals(8, PlayerSynchronizationEventEncoder.headIcons(0, false));
+		assertEquals(16, PlayerSynchronizationEventEncoder.headIcons(1, false));
+		assertEquals(32, PlayerSynchronizationEventEncoder.headIcons(2, false));
 		// the client's player table holds these on the bits players never use
-		assertEquals(64, PlayerSynchronizationEventEncoder.headIcons(3), "Retribution");
-		assertEquals(2, PlayerSynchronizationEventEncoder.headIcons(4), "Smite");
-		assertEquals(4, PlayerSynchronizationEventEncoder.headIcons(5), "Redemption");
-		assertEquals(0, PlayerSynchronizationEventEncoder.headIcons(6));
+		assertEquals(64, PlayerSynchronizationEventEncoder.headIcons(3, false), "Retribution");
+		assertEquals(2, PlayerSynchronizationEventEncoder.headIcons(4, false), "Smite");
+		assertEquals(4, PlayerSynchronizationEventEncoder.headIcons(5, false), "Redemption");
+		assertEquals(0, PlayerSynchronizationEventEncoder.headIcons(6, false));
+		assertEquals(1, PlayerSynchronizationEventEncoder.headIcons(Player.NO_PRAYER_ICON, true), "a skull");
+		assertEquals(1 | 32, PlayerSynchronizationEventEncoder.headIcons(2, true), "a skull and a prayer");
 	}
 
 }

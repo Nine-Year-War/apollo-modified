@@ -331,12 +331,19 @@ public final class PlayerSynchronizationEventEncoder extends EventEncoder<Player
 	private static final int[] PRAYER_ICON_BITS = { 1 << 3, 1 << 4, 1 << 5, 1 << 6, 1 << 1, 1 << 2 };
 
 	/**
+	 * The head icon bit of a skull.
+	 */
+	private static final int SKULL_ICON_BIT = 1 << 0;
+
+	/**
 	 * Gets the head icons byte of an appearance block.
 	 * @param prayerIcon The prayer icon.
+	 * @param skulled Whether the player has a skull.
 	 * @return The bits of the icons to draw.
 	 */
-	static int headIcons(int prayerIcon) {
-		return prayerIcon >= 0 && prayerIcon < PRAYER_ICON_BITS.length ? PRAYER_ICON_BITS[prayerIcon] : 0;
+	static int headIcons(int prayerIcon, boolean skulled) {
+		int prayer = prayerIcon >= 0 && prayerIcon < PRAYER_ICON_BITS.length ? PRAYER_ICON_BITS[prayerIcon] : 0;
+		return skulled ? prayer | SKULL_ICON_BIT : prayer;
 	}
 
 	/**
@@ -349,7 +356,7 @@ public final class PlayerSynchronizationEventEncoder extends EventEncoder<Player
 		GamePacketBuilder playerProperties = new GamePacketBuilder();
 
 		playerProperties.put(DataType.BYTE, appearance.getGender().toInteger()); // gender
-		playerProperties.put(DataType.BYTE, headIcons(block.getPrayerIcon()));
+		playerProperties.put(DataType.BYTE, headIcons(block.getPrayerIcon(), block.isSkulled()));
 
 		Inventory equipment = block.getEquipment();
 		int[] style = appearance.getStyle();

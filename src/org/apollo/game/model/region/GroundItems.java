@@ -22,6 +22,7 @@ import org.apollo.game.model.Item;
 import org.apollo.game.model.Player;
 import org.apollo.game.model.Position;
 import org.apollo.game.model.def.ItemDefinition;
+import org.apollo.game.model.def.UntradeableItems;
 
 /**
  * Every item lying on the ground: putting them there, taking them, their
@@ -34,7 +35,9 @@ import org.apollo.game.model.def.ItemDefinition;
  * <p>
  * <b>Their life.</b> A dropped item is its owner's alone for {@link
  * #REVEAL_TICKS} (60 seconds), then everyone's, and disappears {@link
- * #DESPAWN_TICKS} (3 minutes) after it was dropped. A stackable item dropped
+ * #DESPAWN_TICKS} (3 minutes) after it was dropped. One that cannot be traded
+ * ({@link UntradeableItems}) stays its owner's alone until it disappears, or
+ * dropping it would be a way to trade it. A stackable item dropped
  * where its owner already has a pile of it that only they see joins the pile,
  * which starts its timers again. A world item ({@link #spawn}) is everyone's,
  * stays, and comes back a while after it is taken. Timers wait in one queue
@@ -252,8 +255,7 @@ public final class GroundItems {
 			return null;
 		}
 		GroundItem item = new GroundItem(id, amount, position, owner, 0);
-		long now = clock.getAsLong();
-		item.setTimes(now + REVEAL_TICKS, now + DESPAWN_TICKS);
+		startTimes(item);
 		place(region, item);
 		return item;
 	}
@@ -318,8 +320,7 @@ public final class GroundItems {
 			addToPile(pile, item.getAmount());
 		} else {
 			GroundItem dropped = new GroundItem(id, item.getAmount(), position, owner, 0);
-			long now = clock.getAsLong();
-			dropped.setTimes(now + REVEAL_TICKS, now + DESPAWN_TICKS);
+			startTimes(dropped);
 			place(region, dropped);
 		}
 		return true;
@@ -406,9 +407,19 @@ public final class GroundItems {
 	 */
 	private void addToPile(GroundItem pile, int amount) {
 		setAmount(pile, pile.getAmount() + amount);
-		long now = clock.getAsLong();
-		pile.setTimes(now + REVEAL_TICKS, now + DESPAWN_TICKS);
+		startTimes(pile);
 		scheduleNext(pile);
+	}
+
+	/**
+	 * Sets a dropped item's times from now: when it becomes everyone's (never,
+	 * if it cannot be traded) and when it disappears.
+	 * @param item The item.
+	 */
+	private void startTimes(GroundItem item) {
+		long now = clock.getAsLong();
+		long reveal = UntradeableItems.contains(item.getId()) ? GroundItem.NEVER : now + REVEAL_TICKS;
+		item.setTimes(reveal, now + DESPAWN_TICKS);
 	}
 
 	// --- finding and taking items -----------------------------------------------

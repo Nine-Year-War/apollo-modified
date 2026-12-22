@@ -27,6 +27,7 @@ import org.apollo.game.event.impl.ProjectileEvent;
 import org.apollo.game.model.def.EquipmentDefinition;
 import org.apollo.game.model.def.ItemDefinition;
 import org.apollo.game.model.def.ItemWeights;
+import org.apollo.game.model.def.UntradeableItems;
 import org.apollo.game.model.def.StaticObjectDefinition;
 import org.apollo.game.model.region.CollisionMap;
 import org.apollo.game.model.region.GroundItems;
@@ -215,6 +216,14 @@ public final class World {
 			logger.info("Loading item weights...");
 			try (Reader reader = new FileReader(weightFile, StandardCharsets.UTF_8)) {
 				logger.info("Done (loaded " + ItemWeights.load(reader) + " item weights).");
+			}
+		}
+
+		File untradeableFile = new File("data/untradeable-items.txt");
+		if (untradeableFile.exists()) {
+			logger.info("Loading untradeable items...");
+			try (Reader reader = new FileReader(untradeableFile, StandardCharsets.UTF_8)) {
+				logger.info("Done (loaded " + UntradeableItems.load(reader) + " untradeable items).");
 			}
 		}
 

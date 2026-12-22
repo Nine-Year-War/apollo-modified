@@ -291,11 +291,13 @@ module Combat
   end
 
   # Starts an attack, whatever its style: the attack animation's tick, the
-  # attacker's next attack that many ticks away, and the fight marked.
+  # attacker's next attack that many ticks away, a skull if it is the
+  # aggressor, and the fight marked.
   def begin_attack(attacker, victim, speed)
     now = Combat.tick
     State.set(attacker, State::ATTACK_ANIM_TICK, now)
     State.set(attacker, State::NEXT_ATTACK_TICK, now + speed)
+    Skulls.attacked(attacker, victim)
     mark_hit(attacker, victim)
   end
 
@@ -335,7 +337,7 @@ module Combat
   end
 
   # Records that one character attacked or hit another: for single-way
-  # combat, the logout lock (of both) and who gets the kill.
+  # combat and the logout lock (of both).
   def mark_hit(attacker, victim)
     now = Combat.tick
     State.set(attacker, State::LAST_COMBAT_TICK, now)
@@ -352,6 +354,7 @@ module Combat
   # dealt.
   def resolve_hit(attacker, victim, damage, style, special = nil)
     dealt = victim.damage(damage)
+    Credit.add(victim, attacker, dealt)
     mark_hit(attacker, victim)
     Prayer.on_hit(attacker, victim, dealt)
     special&.on_hit&.call(attacker, victim, dealt)
@@ -425,7 +428,8 @@ end
 on :login do |player|
   player.send SetPlayerActionEvent.new(Combat::ATTACK_OPTION, 'Attack', true)
 
-  # a player who logged out whilst dying comes back respawned
+  # a player who was dying when the server stopped comes back respawned, with
+  # their items: they never landed
   Combat.respawn(player) if player.dead?
 end
 

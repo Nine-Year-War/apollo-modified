@@ -1,6 +1,58 @@
 # Changelog
 
-Versions are suffixed S (started), U (unfinished) or F (finished).
+Versions are numbered Version.Phase.Step, with a letter for how far along the
+step is: S (started), U (unfinished) or F (finished). So 1.0.5F is version 1,
+phase 0, step 5, finished. The newest is first.
+
+## apollo-mod 1.0.5F — finished
+
+The last two goals of 1.0.5F: skulling, and what dying costs.
+
+### Skulls
+
+- **Attacking first skulls a player for 20 minutes**, with any combat style,
+  splashes included. Attacking someone new starts the 20 minutes again;
+  fighting back never skulls. The skull shows over the player's head with
+  any prayer's icon (`Player#setSkulled`), and goes when they die.
+- The time left is saved, and does not run down whilst the player is away.
+  Logging out does not turn the player attacked into the aggressor.
+
+### Death
+
+- **Dying costs a player their items.** They keep the 3 most valuable (none
+  if skulled), and one more with **Protect Item**, which now works. The rest
+  lands where they died, with their bones, as they respawn.
+- **The items belong to whoever dealt the most damage**, not to whoever
+  lands the last blow, and so does "You have defeated". Damage is forgotten
+  once the victim has gone a minute unhurt.
+- **Items that cannot be traded are nobody else's**, whether dropped or lost
+  by dying: only their owner sees them on the ground. The cache does not say
+  which they are, so `data/untradeable-items.txt` lists them (454).
+- **A dying player can do nothing with their items.** Between the killing
+  blow and the respawn, everything they send but buttons and chat is
+  ignored: they could have dropped, banked or taken off what they were about
+  to lose. An open window is closed.
+- **Closing the client does not save them either.** A player whose client has
+  gone leaves the world after a minute at most, but not whilst dying: they
+  would have been saved with everything.
+- **A player who has lost items is saved at the end of that tick**
+  (`Player#requestSave`), not up to 5 minutes later. If the server crashed
+  after someone took the items, both would have had them.
+- Items that find no room on a full tile land on the nearest tiles that can
+  be walked to.
+
+### Fixes
+
+- Deaths took a tick longer than `DEATH_TICKS` says: the animation started
+  2 ticks after the killing blow and the respawn came after 6. They now take
+  1 and 5.
+
+### Tests
+
+- 279 tests. `TestDeath` covers skulls and deaths, and checks after 200
+  random deaths that every item is accounted for; `TestServer` fights one to
+  the end through real sessions. Ten of the safeguards were taken out one at
+  a time, and a test failed for each.
 
 ## apollo-mod 1.0.5U — unfinished
 
@@ -334,7 +386,7 @@ maintenance sweep of the combat systems for what could break under load.
   everything in reach (about 0.1 ms), so a client clicking Attack on an
   unreachable target every tick now costs one search, not one a tick.
 - **Hits in flight at a character are forgotten when it respawns**, so a hit
-  from before its death cannot land on its new life (today's flights are
+  from before its death cannot land on its new life (flights are
   shorter than dying, but nothing made sure of it).
 - **A character already dying is not killed again** (two blows landing
   together, or Retribution answering Retribution).
@@ -409,7 +461,7 @@ documentation against the code.
   player (searched again only when the target moves), melee does not reach
   through walls, a fighter on the target's tile steps off it, an unreachable
   target gets "I can't reach that!", and Shove cannot push into walls.
-- Graham's stubs are filled in: `Region` (8 by 8 tiles, with collision flags
+- The original Apollo's empty classes are filled in: `Region` (8 by 8 tiles, with collision flags
   per plane and objects packed one `int` each), `RegionRepository`,
   `StaticObject` and `StaticObjectDefinition`.
 
@@ -475,8 +527,7 @@ documentation against the code.
 
 ### Documentation
 
-- The `docs/` folder holds local notes and reference sources and is no
-  longer part of the repository.
+- Working notes and reference sources are no longer part of the repository.
 - The READMEs and this changelog describe running, the new item data and the
   packet fixes.
 
@@ -491,7 +542,7 @@ the 377 cache and are checked against it by the tests.
 - **The combat tab follows the weapon.** Each weapon class (unarmed, dagger,
   sword, scimitar, longsword, mace, warhammer, axe, battleaxe, 2h sword,
   spear, halberd, pickaxe, whip, claws, staff, scythe, and the bow, crossbow
-  and thrown tabs for 1.0.5) shows its own tab, with the weapon's name and
+  and thrown tabs for 1.0.5S) shows its own tab, with the weapon's name and
   model. Wielding, removing or swapping a weapon switches it.
 - **The attack style buttons work.** Each button is a stance with its own
   attack type, attack style and animation, so a scimitar's Lunge stabs and a
@@ -506,9 +557,9 @@ the 377 cache and are checked against it by the tests.
   weapon), dragon spear (Shove: pushes the target a tile and stuns it), dragon
   battleaxe (Rampage) and Excalibur (Sanctity). Energy comes back 10% every 30
   seconds and refills on death. The effects that need prayers or run energy
-  (Sever, Energy Drain) only have their accuracy bonus for now.
-- **Real equipment bonuses.** `data/item-bonuses.txt` holds the 2006 stats of
-  914 items, replacing the estimates from item names, and the equipment tab
+  (Sever, Energy Drain) only have their accuracy bonus in this step.
+- **Real equipment bonuses.** `data/item-bonuses.txt` holds the game's own stats
+  for 914 items, replacing the estimates from item names, and the equipment tab
   shows them in place of the "+120" placeholders.
 - **Auto retaliate** follows the button on the player controls tab.
 - **Recovery.** Every minute Hitpoints heal by one and boosted or drained
@@ -520,7 +571,7 @@ the 377 cache and are checked against it by the tests.
 - Weapon speeds, attack and block animations follow the weapon (a shield
   blocks with its own animation), including the Barrows and TzHaar weapons.
 - Ranged weapons show their tab but cannot attack until ranged combat in
-  1.0.5.
+  1.0.5S.
 
 ### Running
 
@@ -595,14 +646,13 @@ the 377 cache and are checked against it by the tests.
 - **Overhead chat over the health bar** is how the 317 client draws them: both
   are anchored to the model's height, with the bar only slightly higher. The
   server only sends the text, so the fix belongs in the client: lift the chat
-  while the health bar shows. Instructions for the client's change were
-  written separately (local `docs/`, not in the repository).
+  while the health bar shows.
 
 ## apollo-mod 1.0.3F — review and cleanup
 
 A review of everything changed since the original Apollo, for unintended
 differences in threading, performance or gameplay, and a cleanup of the combat
-plugin ahead of 1.0.4 and 1.0.5.
+plugin ahead of 1.0.4S and 1.0.5S.
 
 ### Threading and performance
 
@@ -610,11 +660,10 @@ plugin ahead of 1.0.4 and 1.0.5.
   for the game lock, which is held for the whole pulse; since the Netty 4
   update that wait happened on a Netty event loop, stalling every connection
   on it while a pulse ran. It happens on the login worker again, as in the
-  original Apollo (notes in the local `docs/threading.md`).
+  original Apollo.
 - The Ruby plugin runtime is back to JRuby's default (singleton) scope, as in
   the original Apollo.
-- Audited every other change against the original; the results are in the
-  local `docs/threading.md`. No other change alters the pulse, its order or the
+- Audited every other change against the original. No other change alters the pulse, its order or the
   threads that touch game state.
 
 ### Combat plugin
@@ -647,8 +696,10 @@ plugin ahead of 1.0.4 and 1.0.5.
 
 ## Roadmap
 
-- **1.0.4:** complete melee: combat-tab interfaces, special attacks, correct
-  equipment bonuses.
+- **1.0.3F:** review and cleanup (done).
+- **1.0.4S:** complete melee: combat-tab interfaces, special attacks, correct
+  equipment bonuses, running (done).
+- **1.0.4U:** the map and collision, processing order and timing (done).
 - **1.0.5S:** ranged combat and prayer (done).
 - **1.0.5U:** magic combat and ground items (done).
-- **1.0.5F:** skulling, and drop on death.
+- **1.0.5F:** skulling, and drop on death (done).

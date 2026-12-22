@@ -46,6 +46,11 @@ public final class AppearanceBlock extends SynchronizationBlock {
 	private final int prayerIcon;
 
 	/**
+	 * Whether the player has a skull over their head.
+	 */
+	private final boolean skulled;
+
+	/**
 	 * Creates the appearance block.
 	 * @param name The player's name.
 	 * @param appearance The appearance.
@@ -54,9 +59,10 @@ public final class AppearanceBlock extends SynchronizationBlock {
 	 * @param equipment The player's equipment.
 	 * @param movementAnimations The player's movement animations.
 	 * @param prayerIcon The player's prayer icon.
+	 * @param skulled Whether the player has a skull over their head.
 	 */
 	AppearanceBlock(long name, Appearance appearance, int combat, int skill, Inventory equipment,
-			MovementAnimations movementAnimations, int prayerIcon) {
+			MovementAnimations movementAnimations, int prayerIcon, boolean skulled) {
 		this.name = name;
 		this.appearance = appearance;
 		this.combat = combat;
@@ -64,6 +70,7 @@ public final class AppearanceBlock extends SynchronizationBlock {
 		this.equipment = equipment.clone();
 		this.movementAnimations = movementAnimations;
 		this.prayerIcon = prayerIcon;
+		this.skulled = skulled;
 	}
 
 	/**
@@ -120,6 +127,14 @@ public final class AppearanceBlock extends SynchronizationBlock {
 	 */
 	public int getPrayerIcon() {
 		return prayerIcon;
+	}
+
+	/**
+	 * Checks if the player has a skull over their head.
+	 * @return {@code true} if so.
+	 */
+	public boolean isSkulled() {
+		return skulled;
 	}
 
 }

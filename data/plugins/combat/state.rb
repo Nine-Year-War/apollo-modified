@@ -4,7 +4,8 @@
 # The fight state disappears when the player logs out. The preferences and
 # special energy are saved with the player (see SavedAttributes). Values are
 # integers (ticks, percentages, indices), players, positions, booleans or
-# small frozen arrays of those, or spells (frozen Magic::Spell values).
+# small frozen arrays of those, spells (frozen Magic::Spell values), or the
+# damage taken (a Credit::Taken).
 
 require 'java'
 java_import 'org.apollo.game.model.SavedAttributes'
@@ -14,6 +15,7 @@ module Combat
     NEXT_ATTACK_TICK  = 'combat.next_attack_tick'     # the tick the next attack may land on
     LAST_HIT_TICK     = 'combat.last_hit_tick'        # the tick this character was last hit
     LAST_ATTACKER     = 'combat.last_attacker'        # who last hit this character
+    DAMAGE_TAKEN      = 'combat.damage_taken'         # who dealt it how much damage (see Credit in death.rb)
     LAST_COMBAT_TICK  = 'combat.last_combat_tick'     # last hit given or taken (logout lock)
     ATTACK_ANIM_TICK  = 'combat.attack_anim_tick'     # the tick of the last attack animation
     STUNNED_UNTIL     = 'combat.stunned_until'        # the tick a stun wears off
@@ -35,10 +37,13 @@ module Combat
     AUTO_RETALIATE = 'combat.auto_retaliate' # false when switched off
     SPECIAL_ENERGY = 'combat.special_energy' # percent, 0 to SPECIAL_ENERGY_MAX
 
-    SAVED = [STANCE, AUTO_RETALIATE, SPECIAL_ENERGY].freeze
+    # How much longer a skull lasts: saved, and gone when its player dies.
+    SKULL_TICKS_LEFT = 'combat.skull_ticks_left' # ticks (see skulls.rb)
+
+    SAVED = [STANCE, AUTO_RETALIATE, SPECIAL_ENERGY, SKULL_TICKS_LEFT].freeze
 
     # The state of the current fight, cleared when a character respawns.
-    FIGHT = [NEXT_ATTACK_TICK, LAST_HIT_TICK, LAST_ATTACKER, LAST_COMBAT_TICK, ATTACK_ANIM_TICK,
+    FIGHT = [NEXT_ATTACK_TICK, LAST_HIT_TICK, LAST_ATTACKER, DAMAGE_TAKEN, LAST_COMBAT_TICK, ATTACK_ANIM_TICK,
              STUNNED_UNTIL, DYING, SPECIAL_ACTIVE, CHASE, CHASE_FAILED, FROZEN_UNTIL, TELEBLOCKED_UNTIL,
              CHARGED_UNTIL].freeze
 

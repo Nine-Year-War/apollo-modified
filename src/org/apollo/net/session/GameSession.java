@@ -11,6 +11,10 @@ import org.apollo.game.GameService;
 import org.apollo.game.event.Event;
 import org.apollo.game.event.handler.chain.EventHandlerChainGroup;
 import org.apollo.game.event.handler.chain.EventHandlerChain;
+import org.apollo.game.event.impl.ButtonEvent;
+import org.apollo.game.event.impl.ChatEvent;
+import org.apollo.game.event.impl.ClosedInterfaceEvent;
+import org.apollo.game.event.impl.KeepAliveEvent;
 import org.apollo.game.event.impl.LogoutEvent;
 import org.apollo.game.model.Player;
 import org.apollo.net.codec.game.GameEventEncoder;
@@ -110,6 +114,20 @@ public final class GameSession extends Session {
 	}
 
 	/**
+	 * Checks if a player with no hitpoints left may still do something. They
+	 * may not walk, use items or give commands until they respawn: what they
+	 * have on them is what their death costs them. Buttons are left to their
+	 * handlers, as the client switches some (prayers) before it asks and must
+	 * be put right.
+	 * @param event What they did.
+	 * @return {@code true} if they may.
+	 */
+	private static boolean allowedWhenDead(Event event) {
+		return event instanceof ButtonEvent || event instanceof ChatEvent || event instanceof ClosedInterfaceEvent
+				|| event instanceof KeepAliveEvent;
+	}
+
+	/**
 	 * Handles pending events for this session: at most as many as the queue
 	 * holds, however fast the client sends more.
 	 * @param chainGroup The event chain group.
@@ -118,6 +136,10 @@ public final class GameSession extends Session {
 	public void handlePendingEvents(EventHandlerChainGroup chainGroup) {
 		Event event;
 		for (int i = 0; i < GameConstants.EVENTS_PER_PULSE && (event = eventQueue.poll()) != null; i++) {
+			if (player.isDead() && !allowedWhenDead(event)) {
+				continue;
+			}
+
 			// this lookup code really sucks!
 			// TODO improve it!
 			Class<? extends Event> eventType = event.getClass();

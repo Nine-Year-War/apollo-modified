@@ -46,8 +46,8 @@ final class CombatScripts {
 	 * The scripts loaded, in load order.
 	 */
 	private static final String[] SCRIPTS = { "config.rb", "state.rb", "styles.rb", "formulas.rb", "equipment.rb",
-		"ammo.rb", "weapons.rb", "rules.rb", "specials.rb", "chase.rb", "melee.rb", "ranged.rb", "magic.rb", "death.rb",
-		"hits.rb", "combat.rb", "tabs.rb", "autocast.rb", "recovery.rb" };
+		"ammo.rb", "weapons.rb", "rules.rb", "specials.rb", "chase.rb", "melee.rb", "ranged.rb", "magic.rb", "skulls.rb",
+		"drops.rb", "death.rb", "hits.rb", "combat.rb", "tabs.rb", "autocast.rb", "recovery.rb" };
 
 	/**
 	 * The runtime, once loaded. JRuby's runtime is one per JVM by default, so

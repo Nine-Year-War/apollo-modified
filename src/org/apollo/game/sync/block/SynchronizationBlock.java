@@ -24,7 +24,7 @@ public abstract class SynchronizationBlock {
 	 */
 	public static SynchronizationBlock createAppearanceBlock(Player player) {
 		return new AppearanceBlock(player.getEncodedName(), player.getAppearance(), player.getSkillSet().getCombatLevel(), 0, player.getEquipment(),
-				player.getMovementAnimations(), player.getPrayerIcon());
+				player.getMovementAnimations(), player.getPrayerIcon(), player.isSkulled());
 	}
 
 	/**

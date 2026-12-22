@@ -5,6 +5,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.apollo.fs.IndexedFileSystem;
 import org.apollo.game.GameService;
@@ -15,6 +20,9 @@ import org.apollo.game.event.impl.ItemOptionEvent;
 import org.apollo.game.event.impl.PickupItemEvent;
 import org.apollo.game.event.impl.PlayerActionEvent;
 import org.apollo.game.event.impl.SecondObjectActionEvent;
+import org.apollo.game.event.impl.WalkEvent;
+import org.apollo.game.model.EquipmentConstants;
+import org.apollo.game.model.Inventory;
 import org.apollo.game.model.Item;
 import org.apollo.game.model.Player;
 import org.apollo.game.model.Position;
@@ -24,11 +32,13 @@ import org.apollo.game.model.World;
 import org.apollo.game.model.inter.bank.BankConstants;
 import org.apollo.game.model.inv.SynchronizationInventoryListener;
 import org.apollo.game.model.obj.StaticObject;
+import org.apollo.game.model.region.GroundItems;
 import org.apollo.game.model.region.Region;
 import org.apollo.io.player.impl.BinaryPlayerLoader;
 import org.apollo.io.player.impl.BinaryPlayerSaver;
 import org.apollo.login.LoginService;
 import org.apollo.net.release.r317.Release317;
+import org.apollo.security.PlayerCredentials;
 import org.apollo.util.plugin.PluginContext;
 import org.apollo.util.plugin.PluginManager;
 import org.junit.jupiter.api.AfterAll;
@@ -60,6 +70,12 @@ public final class TestServer {
 	 * The coins' id.
 	 */
 	private static final int COINS = 995;
+
+	/**
+	 * What a player loses or keeps by dying: a dragon med helm is worth less
+	 * than a whip, then the platebody, the fire cape and the kiteshield.
+	 */
+	private static final int BONES = 526, WHIP = 4151, DRAGON_HELM = 1149, PLATEBODY = 1127, FIRE_CAPE = 6570, KITESHIELD = 1201;
 
 	/**
 	 * The bank booths' id.
@@ -257,6 +273,134 @@ public final class TestServer {
 	}
 
 	/**
+	 * Tests a death: the attacker is skulled, nothing the victim sends whilst
+	 * dying saves their items, all but the three most valuable land for the
+	 * killer to take, the one that cannot be traded stays the victim's, and
+	 * the victim is saved without them at once. Then that the killer comes
+	 * back still skulled.
+	 * @throws Exception if the thread is interrupted or a save cannot be read.
+	 */
+	@Test
+	public void testDying() throws Exception {
+		EmbeddedClient killerClient = logIn("slayer", 3100, 3520);
+		EmbeddedClient victimClient = logIn("prey", 3101, 3520);
+		Player killer = killerClient.player(), victim = victimClient.player();
+		killer.getSkillSet().setSkill(Skill.HITPOINTS, new Skill(SkillSet.getExperienceForLevel(99), 99, 99));
+		victim.getInventory().add(COINS, 1000);
+		victim.getInventory().add(KITESHIELD, 1);
+		victim.getInventory().add(PLATEBODY, 1);
+		victim.getEquipment().set(EquipmentConstants.WEAPON, new Item(WHIP));
+		victim.getEquipment().set(EquipmentConstants.HAT, new Item(DRAGON_HELM));
+		victim.getEquipment().set(EquipmentConstants.CAPE, new Item(FIRE_CAPE));
+
+		int pulses = 0;
+		while (!victim.isDead()) {
+			victim.getSkillSet().setSkill(Skill.HITPOINTS, new Skill(SkillSet.getExperienceForLevel(10), 1, 10));
+			if (killer.getAction() == null) {
+				killerClient.send(new PlayerActionEvent(1, victim.getIndex()));
+			}
+			pulse(1);
+			assertTrue(pulses++ < 500, "no hit in 500 ticks");
+		}
+		assertTrue(killer.isSkulled());
+		assertFalse(victim.isSkulled());
+		assertTrue(killerClient.messages().contains("You have defeated prey!"), killerClient.messages().toString());
+
+		Position place = victim.getPosition();
+		GroundItems ground = World.getWorld().getGroundItems();
+		victimClient.send(new ItemOptionEvent(DropItemEventHandler.DROP_OPTION, SynchronizationInventoryListener.INVENTORY_ID, KITESHIELD, 1));
+		victimClient.send(new CommandEvent("bank"));
+		victimClient.send(new CommandEvent("item " + COINS + " 5"));
+		victimClient.send(new ButtonEvent(LOGOUT));
+		pulse(4);
+		assertTrue(victim.isDead());
+		assertEquals(3, victim.getInventory().size());
+		assertEquals(1000, victim.getInventory().getAmount(COINS));
+		assertFalse(victim.getInterfaceSet().contains(BankConstants.BANK_WINDOW_ID));
+		assertEquals(List.of(), ground.getItems(place));
+		assertTrue(victimClient.isConnected());
+
+		pulse(1);
+		assertFalse(victim.isDead());
+		assertTrue(victimClient.messages().contains("Oh dear, you are dead!"));
+		assertEquals(0, victim.getEquipment().size());
+		Set<Integer> kept = new HashSet<>();
+		for (Item item : victim.getInventory().getItems()) {
+			if (item != null) {
+				kept.add(item.getId());
+			}
+		}
+		assertEquals(Set.of(WHIP, DRAGON_HELM, PLATEBODY), kept);
+		Map<Integer, Long> owners = new HashMap<>();
+		ground.getItems(place).forEach(item -> owners.put(item.getId(), item.getOwner()));
+		long theKillers = killer.getEncodedName();
+		assertEquals(Map.of(BONES, theKillers, COINS, theKillers, KITESHIELD, theKillers, FIRE_CAPE, victim.getEncodedName()), owners);
+
+		killerClient.send(new WalkEvent(new Position[] { place }, false));
+		killerClient.send(new PickupItemEvent(COINS, place.getX(), place.getY()));
+		pulse(3);
+		assertEquals(1000, killer.getInventory().getAmount(COINS));
+
+		Inventory saved = null;
+		for (int tries = 0; tries < 500 && (saved == null || saved.size() != 3); tries++) {
+			Thread.sleep(10); // another thread writes it
+			Player loaded = new BinaryPlayerLoader(saves).loadPlayer(new PlayerCredentials("prey", "password", 0, 0)).getPlayer();
+			saved = loaded == null ? null : loaded.getInventory();
+		}
+		assertNotNull(saved, "saved at once");
+		assertEquals(3, saved.size());
+		assertFalse(saved.contains(COINS));
+
+		killerClient.disconnect();
+		pulse(20);
+		assertNull(killerClient.player());
+		Player back = comeBack("slayer").enter();
+		pulse(1);
+		assertTrue(back.isSkulled());
+		int left = ((Number) back.getAttribute("combat.skull_ticks_left")).intValue();
+		assertTrue(left > 1000 && left < 2000, left + " ticks left");
+	}
+
+	/**
+	 * Tests that a player whose client has gone is not let go whilst dying
+	 * when their time is up, as they would keep all they are about to lose,
+	 * and that one who never respawns is not kept for ever.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	@Test
+	public void testNoLeavingWhilstDying() throws InterruptedException {
+		EmbeddedClient client = logIn("quitter", 3150, 3520);
+		Player player = client.player();
+		player.setAttribute("combat.last_combat_tick", World.getWorld().getTick() + 1000); // fighting all the while
+		client.disconnect();
+		pulse(98);
+		assertSame(player, client.player());
+		player.setAttribute("combat.dying", true); // and never respawning
+		player.getSkillSet().setSkill(Skill.HITPOINTS, new Skill(SkillSet.getExperienceForLevel(10), 0, 10));
+		pulse(15);
+		assertSame(player, client.player(), "still dying");
+		pulse(10);
+		assertNull(client.player());
+	}
+
+	/**
+	 * Logs a player who has just left back in, once their save is written.
+	 * @param name Their name.
+	 * @return Their client, let in but not in the world yet.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	private static EmbeddedClient comeBack(String name) throws InterruptedException {
+		EmbeddedClient client;
+		do {
+			client = new EmbeddedClient(context, name);
+			while (client.player() == null && !client.isAnswered()) {
+				Thread.sleep(1);
+			}
+		} while (client.player() == null);
+		return client;
+	}
+
+	/**
 	 * Tests that a player who has been in the world comes back with what they
 	 * had, plugins' attributes included.
 	 * @throws InterruptedException if the thread is interrupted.
@@ -269,14 +413,7 @@ public final class TestServer {
 		client.disconnect();
 		pulse(1);
 
-		EmbeddedClient again;
-		do { // until the save has been written
-			again = new EmbeddedClient(context, "returning");
-			while (again.player() == null && !again.isAnswered()) {
-				Thread.sleep(1);
-			}
-		} while (again.player() == null);
-		Player player = again.enter();
+		Player player = comeBack("returning").enter();
 		assertEquals(3, player.getInventory().get(5).getAmount());
 		assertEquals(30, ((Number) player.getAttribute("combat.special_energy")).intValue());
 		assertEquals(new Position(3210, 3210), player.getPosition());
