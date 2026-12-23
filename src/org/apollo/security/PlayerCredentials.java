@@ -66,8 +66,19 @@ public final class PlayerCredentials {
 	}
 
 	/**
-	 * Gets the player's password.
-	 * @return The player's password.
+	 * Gets these credentials without the password, for keeping once it has
+	 * been checked: nothing needs it after that, and what is not there cannot
+	 * be saved, logged or found in memory.
+	 * @return The credentials.
+	 */
+	public PlayerCredentials withoutPassword() {
+		return new PlayerCredentials(username, null, usernameHash, uid);
+	}
+
+	/**
+	 * Gets the player's password, as they typed it to log in.
+	 * @return The player's password, or {@code null} if it has been checked
+	 * and forgotten: see {@link #withoutPassword}.
 	 */
 	public String getPassword() {
 		return password;

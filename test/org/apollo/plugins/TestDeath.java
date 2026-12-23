@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.TreeMap;
 
+import org.apollo.game.GameConstants;
 import org.apollo.game.model.EquipmentConstants;
 import org.apollo.game.model.Inventory;
 import org.apollo.game.model.Item;
@@ -247,7 +248,7 @@ public class TestDeath {
 		assertEquals(0, target.getEquipment().size());
 		assertEquals(Map.of(BONES, 1L, SWORD, 1L, ARROW, 50L, COINS, 1000L), lying(attacker, HERE));
 		assertEquals(4, ground.size());
-		assertEquals(new Position(3222, 3218), target.getPosition());
+		assertEquals(GameConstants.HOME, target.getPosition());
 		assertFalse(target.isDead());
 		assertTrue(target.takeSaveRequest(), "saved before anyone else can have them");
 
@@ -356,7 +357,7 @@ public class TestDeath {
 		} finally {
 			fight.ruby.runScriptlet("Combat::Drops.define_singleton_method(:land, $land)");
 		}
-		assertEquals(new Position(3222, 3218), target.getPosition());
+		assertEquals(GameConstants.HOME, target.getPosition());
 		assertFalse(is("Combat.dying?($target)"));
 		assertEquals(3, target.getInventory().size());
 		fight.ticks(DEATH_TICKS);

@@ -10,8 +10,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import org.apollo.game.GameConstants;
 import org.apollo.game.GameService;
 import org.apollo.game.event.handler.impl.DropItemEventHandler;
+import org.apollo.game.event.impl.CommandEvent;
 import org.apollo.game.event.impl.ItemOptionEvent;
 import org.apollo.game.model.inter.InterfaceListener;
 import org.apollo.game.model.Item;
@@ -28,6 +30,7 @@ import org.apollo.io.player.impl.BinaryPlayerSaver;
 import org.apollo.login.LoginService;
 import org.apollo.net.codec.login.LoginConstants;
 import org.apollo.net.release.r317.Release317;
+import org.apollo.security.PasswordHash;
 import org.apollo.security.PlayerCredentials;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -57,7 +60,7 @@ public final class TestPlayerSaving {
 	/**
 	 * Where new players start.
 	 */
-	private static final Position START = new Position(3222, 3222);
+	private static final Position START = GameConstants.HOME;
 
 	/**
 	 * The saver, which can be held up or made to fail.
@@ -123,6 +126,7 @@ public final class TestPlayerSaving {
 		game = new GameService();
 		login = new LoginService(new BinaryPlayerLoader(saves), saver);
 		context = new ServerContext(new Release317(), new ServerConfig(317, 377, 1, 2, 3, null), new ServiceManager(game, login));
+		login.start();
 	}
 
 	/**
@@ -154,8 +158,18 @@ public final class TestPlayerSaving {
 	 * @return Their client.
 	 */
 	private EmbeddedClient logIn(String name) throws InterruptedException {
+		return logIn(name, false);
+	}
+
+	/**
+	 * Logs in, trying again as long as the player's name is claimed.
+	 * @param name The player's name.
+	 * @param reconnecting Whether the client does so by itself.
+	 * @return Their client.
+	 */
+	private EmbeddedClient logIn(String name, boolean reconnecting) throws InterruptedException {
 		while (true) {
-			EmbeddedClient client = new EmbeddedClient(context, name);
+			EmbeddedClient client = new EmbeddedClient(context, name, "password", reconnecting);
 			while (online(name) == null && !client.isAnswered()) {
 				Thread.sleep(1);
 			}
@@ -163,7 +177,7 @@ public final class TestPlayerSaving {
 				client.enter();
 				return client;
 			}
-			assertEquals(LoginConstants.STATUS_ACCOUNT_ONLINE, client.answer());
+			assertEquals(reconnecting ? LoginConstants.STATUS_DELAY : LoginConstants.STATUS_ACCOUNT_ONLINE, client.answer());
 		}
 	}
 
@@ -209,7 +223,7 @@ public final class TestPlayerSaving {
 	 */
 	@Test
 	public void testNoCoinsAreMadeByLoggingOut() throws InterruptedException {
-		World.getWorld().getRegionRepository().createSquare(50, 50);
+		World.getWorld().getRegionRepository().createSquare(START.getX() >> 6, START.getY() >> 6);
 		ItemOptionEvent drop = new ItemOptionEvent(DropItemEventHandler.DROP_OPTION, SynchronizationInventoryListener.INVENTORY_ID, COINS, 0);
 
 		for (int round = 0; round < 50; round++) {
@@ -259,6 +273,57 @@ public final class TestPlayerSaving {
 	}
 
 	/**
+	 * A client that lost its connection logs in again by itself, often before
+	 * the server has noticed that the old connection is gone. It is told to
+	 * wait and try again, not that its player is already logged in, which
+	 * would throw them out to the title screen.
+	 */
+	@Test
+	public void testReconnectingClientIsToldToWait() throws InterruptedException {
+		EmbeddedClient client = new EmbeddedClient(context, "dropped");
+		Player player = client.enter();
+		assertEquals(LoginConstants.STATUS_DELAY, reconnect("dropped").answer(), "still in the world");
+		assertEquals(LoginConstants.STATUS_ACCOUNT_ONLINE, new EmbeddedClient(context, "dropped").answer(), "not a reconnection");
+		assertSame(player, online("dropped"));
+
+		player.getInventory().set(0, new Item(COINS, AMOUNT));
+		saver.gate = new CountDownLatch(1);
+		client.disconnect();
+		game.pulse();
+		assertNull(online("dropped"));
+		assertEquals(LoginConstants.STATUS_DELAY, reconnect("dropped").answer(), "the save is not written yet");
+
+		saver.gate.countDown();
+		logIn("dropped", true);
+		assertEquals(AMOUNT, online("dropped").getInventory().getAmount(COINS));
+	}
+
+	/**
+	 * Reconnecting is no way round a password.
+	 */
+	@Test
+	public void testReconnectingNeedsThePassword() throws InterruptedException {
+		EmbeddedClient client = new EmbeddedClient(context, "guarded");
+		client.enter();
+		client.disconnect();
+		int answer;
+		do {
+			game.pulse();
+			answer = new EmbeddedClient(context, "guarded", "guess", true).answer();
+		} while (answer == LoginConstants.STATUS_DELAY);
+		assertEquals(LoginConstants.STATUS_INVALID_CREDENTIALS, answer);
+	}
+
+	/**
+	 * Logs in again as a client that lost its connection does.
+	 * @param name The player's name.
+	 * @return The new client.
+	 */
+	private EmbeddedClient reconnect(String name) {
+		return new EmbeddedClient(context, name, "password", true);
+	}
+
+	/**
 	 * Names that could be confused with another player's, or with no name at
 	 * all, are refused, and so is a wrong password, which leaves the name free.
 	 */
@@ -274,24 +339,23 @@ public final class TestPlayerSaving {
 		game.pulse();
 		waitUntilWritten(1);
 
-		PlayerCredentials wrong = new PlayerCredentials("bob", "guess", 0, 0);
-		for (int i = 0; i < 3; i++) {
-			assertEquals(LoginConstants.STATUS_INVALID_CREDENTIALS, load(wrong));
-		}
+		int answer;
+		do { // the name is free a moment after the save is written
+			answer = new EmbeddedClient(context, "bob", "guess").answer();
+		} while (answer == LoginConstants.STATUS_ACCOUNT_ONLINE);
+		assertEquals(LoginConstants.STATUS_INVALID_CREDENTIALS, answer);
 		logIn("bob");
 	}
 
 	/**
 	 * Loads a player as the login service does.
-	 * @param credentials The credentials.
-	 * @return The status.
+	 * @param name Their name.
+	 * @param password The password to try.
+	 * @return The player, or {@code null} if that is not their password.
+	 * @throws Exception if the save cannot be read.
 	 */
-	private int load(PlayerCredentials credentials) {
-		try {
-			return new BinaryPlayerLoader(saves).loadPlayer(credentials).getStatus();
-		} catch (Exception e) {
-			throw new AssertionError(e);
-		}
+	private Player load(String name, String password) throws Exception {
+		return new BinaryPlayerLoader(saves).loadPlayer(new PlayerCredentials(name, password, 0, 0)).getPlayer();
 	}
 
 	/**
@@ -336,6 +400,7 @@ public final class TestPlayerSaving {
 	@Test
 	public void testSavesAreWrittenWhole() throws Exception {
 		Player player = new Player(new PlayerCredentials("whole", "password", 0, 0), START);
+		player.setPasswordHash(PasswordHash.of("password"));
 		player.getInventory().set(0, new Item(COINS, AMOUNT));
 		new BinaryPlayerSaver(saves).capture(player).write();
 		Path file = saves.resolve("whole.dat");
@@ -352,7 +417,7 @@ public final class TestPlayerSaving {
 		player.getInventory().set(0, new Item(COINS, 5)); // after the capture: not in it
 		save.write();
 		assertFalse(Files.exists(temporary));
-		assertEquals(0, new BinaryPlayerLoader(saves).loadPlayer(player.getCredentials()).getPlayer().getInventory().getAmount(COINS));
+		assertEquals(0, load("whole", "password").getInventory().getAmount(COINS));
 	}
 
 	/**
@@ -434,9 +499,156 @@ public final class TestPlayerSaving {
 		assertEquals(4, saver.written.size(), "stopping waits for the saves");
 		assertEquals(0, World.getWorld().getPlayerRepository().size());
 		for (Player player : List.of(one, two)) {
-			assertEquals(player == one ? 1 : 2, new BinaryPlayerLoader(saves).loadPlayer(player.getCredentials()).getPlayer()
-					.getInventory().getAmount(COINS));
+			assertEquals(player == one ? 1 : 2, load(player.getName(), "password").getInventory().getAmount(COINS));
 		}
+	}
+
+	/**
+	 * Lets a player in, and waits for them to have been greeted.
+	 * @param client The client.
+	 * @return The client.
+	 */
+	private EmbeddedClient greeted(EmbeddedClient client) throws InterruptedException {
+		client.enter();
+		game.pulse();
+		assertEquals(List.of("Welcome to RuneScape."), client.messages());
+		client.messages().clear();
+		return client;
+	}
+
+	/**
+	 * Waits for the server to say something.
+	 * @param client Who to.
+	 * @return What it says.
+	 */
+	private String hear(EmbeddedClient client) throws InterruptedException {
+		for (int i = 0; i < 1000 && client.messages().isEmpty(); i++) {
+			game.pulse();
+			Thread.sleep(1);
+		}
+		assertEquals(1, client.messages().size(), client.messages().toString());
+		return client.messages().removeFirst();
+	}
+
+	/**
+	 * Sends a command, and waits for what the server has to say about it.
+	 * @param client Who sends it.
+	 * @param command The command.
+	 * @return The message.
+	 */
+	private String say(EmbeddedClient client, String command) throws InterruptedException {
+		client.send(new CommandEvent(command));
+		return hear(client);
+	}
+
+	/**
+	 * Waits for a player to be saved with a password. Without pulses, so it is
+	 * not the save everyone gets every few minutes.
+	 * @param name Their name.
+	 * @param password The password.
+	 */
+	private void waitForPassword(String name, String password) throws Exception {
+		for (int i = 0; i < 100; i++) {
+			if (Files.exists(saves.resolve(name + ".dat")) && load(name, password) != null) {
+				return;
+			}
+			Thread.sleep(5);
+		}
+		fail(name + " was not saved with the password " + password);
+	}
+
+	/**
+	 * Lets the time pass that must between two tries at changing a password.
+	 */
+	private void waitForAnotherTry() {
+		for (int i = 0; i < 10; i++) {
+			game.pulse();
+		}
+	}
+
+	/**
+	 * A new password is the one that works from then on, and is saved at once.
+	 */
+	@Test
+	public void testChangePassword() throws Exception {
+		EmbeddedClient client = greeted(new EmbeddedClient(context, "changer"));
+		assertEquals("Your password has been changed.", say(client, "changepassword password Tr0ub4dor&3"));
+		waitForPassword("changer", "Tr0ub4dor&3");
+		assertNull(load("changer", "password"));
+
+		waitForAnotherTry();
+		assertEquals("That isn't your current password.", say(client, "changepassword password another1"));
+		waitForAnotherTry();
+		assertEquals("Your password has been changed.", say(client, "ChangePassword  tr0ub4dor&3  another1 "));
+		waitForPassword("changer", "another1");
+	}
+
+	/**
+	 * A password that was made on the login screen may have spaces in it: all
+	 * but the last word is the one they have.
+	 */
+	@Test
+	public void testChangePasswordWithSpaces() throws Exception {
+		EmbeddedClient client = greeted(new EmbeddedClient(context, "spacious", "a few words"));
+		assertEquals("That isn't your current password.", say(client, "changepassword words password1"));
+		waitForAnotherTry();
+		assertEquals("Your password has been changed.", say(client, "changepassword a few words password1"));
+	}
+
+	/**
+	 * A password that could not be typed on the login screen would shut its
+	 * player out for good, so it is refused, as is one that is too easy.
+	 */
+	@Test
+	public void testBadNewPasswords() throws Exception {
+		EmbeddedClient client = greeted(new EmbeddedClient(context, "careless"));
+		for (String command : new String[] { "changepassword", "changepassword password", "changepassword   password  " }) {
+			assertEquals("Syntax: ::changepassword [current password] [new password]", say(client, command));
+		}
+		for (String password : new String[] { "four", "x".repeat(21) }) {
+			assertEquals("Your new password must be 5 to 20 characters long.", say(client, "changepassword password " + password));
+		}
+		for (String password : new String[] { "back`tick", "p\u00e4ssword", "tab\tstop" }) {
+			assertEquals("Your new password has a character in it that the login screen doesn't take.",
+					say(client, "changepassword password " + password));
+		}
+		assertEquals("Your password has been changed.", say(client, "changepassword password " + "!\"$%^&*()-_=+[{]};:"));
+		waitForAnotherTry();
+		assertEquals("Your password has been changed.", say(client, "changepassword " + "!\"$%^&*()-_=+[{]};:" + " '@#~,<.>/?\\|"));
+		waitForPassword("careless", "'@#~,<.>/?\\|");
+	}
+
+	/**
+	 * Hashing keeps a thread busy that others need to log in, so a player may
+	 * not ask for it over and over.
+	 */
+	@Test
+	public void testChangePasswordOverAndOver() throws Exception {
+		EmbeddedClient client = greeted(new EmbeddedClient(context, "hammerer"));
+		client.send(new CommandEvent("changepassword wrong password1"));
+		assertEquals("Wait a few seconds before you try that again.", say(client, "changepassword wrong password2"), "already busy with one");
+
+		assertEquals("That isn't your current password.", hear(client), "the first is still answered");
+		assertEquals("Wait a few seconds before you try that again.", say(client, "changepassword password password3"), "too soon");
+		waitForAnotherTry();
+		assertEquals("Your password has been changed.", say(client, "changepassword password password3"));
+	}
+
+	/**
+	 * A player who leaves before the new password is ready keeps the old one:
+	 * they were never told it had changed.
+	 */
+	@Test
+	public void testLeaveWhilstChangingPassword() throws Exception {
+		EmbeddedClient client = greeted(new EmbeddedClient(context, "leaver"));
+		client.send(new CommandEvent("changepassword password password1"));
+		game.pulse();
+		assertEquals(List.of(), client.messages());
+		client.disconnect();
+		game.pulse();
+		waitUntilWritten(1);
+		assertNotNull(load("leaver", "password"));
+		assertNull(load("leaver", "password1"));
 	}
 
 	/**

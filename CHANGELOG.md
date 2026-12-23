@@ -6,7 +6,8 @@ phase 0, step 5, finished. The newest is first.
 
 ## apollo-mod 1.0.6S — started
 
-The rest of magic, poison, and combat with more than two sides.
+The rest of magic, poison, combat with more than two sides, a new save file,
+and Edgeville as home.
 
 ### Poison
 
@@ -33,6 +34,36 @@ The rest of magic, poison, and combat with more than two sides.
 - Single-way combat is asked about before every attack, not only when a
   fight starts: a crowd cannot follow its victim out of a multi-way area.
 
+### The save file
+
+- **Passwords cannot be read back from the files.** Only a salted hash
+  (PBKDF2-HMAC-SHA256, 600,000 rounds) is saved, and the password itself is
+  forgotten once it has been checked. The work each hash takes is saved with
+  it, so it can be raised later: older hashes are redone at login. Passwords
+  still ignore case, as the game's did.
+- **Files have a format number.** Files from before, with or without saved
+  attributes, load as they did, and are converted when their player logs in.
+  **Until then they still hold the password as it was typed.**
+- A file from a newer server is refused, not half read and overwritten. A
+  server from before this one cannot read the new files: keep a copy of
+  `data/savedGames` if you may go back.
+- **`::changepassword`** takes the current password and a new one, of 5 to 20
+  characters the login screen can type. It is saved at once.
+- What a plugin saved with a player is kept while the plugin is missing. It
+  used to be lost at the next save.
+- Fixed: a file cut short in the middle of its last text loaded with half of
+  it. It is refused now, as any other damaged file is.
+
+### Edgeville
+
+- **New players start in Edgeville**, just west of the bank, **and the dead
+  come back there** (`GameConstants.HOME`).
+- **`::home`** teleports there, with a spell's animation, delay and limits: not
+  when Tele Blocked, nor above level 20 in the Wilderness. It is also refused
+  for 10 seconds after a fight, which a spell is not.
+- **The bank's deposit box works**: deposit 1, 5, 10, all or X, and drag items
+  about in it.
+
 ### Magic
 
 - **Every spell that is not cast in a fight**, 35 of them: the teleports of
@@ -57,12 +88,32 @@ The rest of magic, poison, and combat with more than two sides.
   the crossed swords (61), overlays (208), choosing a tab (106) and graphics
   on tiles.
 
+### Fixes
+
+Four things the 317 client showed to be wrong:
+
+- **The first option of every object did nothing**: deposit boxes, altars,
+  rocks. The packet (132) holds x, the object's id, then y; the last two were
+  read the wrong way round.
+- **Bank slots from 128 on showed the wrong items** when one changed. Their
+  numbers were sent without the bit that says they take two bytes
+  (`GamePacketBuilder#putSmart`). `GamePacketReader` read such numbers wrongly
+  too, though nothing used it yet.
+- **Players jumped on other players' screens** when they crossed into a part
+  of the map their own client had to load. It counted as a teleport for
+  everyone; now it does only for their own client.
+- **A client that lost its connection was thrown out** ("already logged in")
+  if it came back before the server had noticed. It is told to wait and try
+  again, which it does by itself. A fight that keeps the player in the world
+  for longer than it keeps trying still shuts them out.
+
 ### Tests
 
-- 342 tests. New: `TestAreaMap`, `TestMultiCombat`, `TestPoison`,
-  `TestUtilitySpells` and `TestPlacesOnTheMap`. Thirty of the safeguards were
-  taken out one at a time, and a test failed for all but one, which a second
-  safeguard covers.
+- 380 tests. New: `TestAreaMap`, `TestMultiCombat`, `TestPoison`,
+  `TestUtilitySpells`, `TestPlacesOnTheMap`, `TestPasswordHash` and
+  `TestBinaryPlayerFiles`, which loads files of every format, and one cut
+  short at every length. Fifty-four of the safeguards were taken out one at a
+  time, and a test failed for all but one, which a second safeguard covers.
 
 ### Under load
 
@@ -70,8 +121,11 @@ The rest of magic, poison, and combat with more than two sides.
   250 Ice Barrages hitting nine each on one tick, 28 ms, and their hits
   landing 6 ms; poison hurting all 2000 on one tick, 15 ms; 2000 High Level
   Alchemies on one tick, 22 ms. A tick has 600 ms.
+- Checking a password takes about 55 ms, never on the game thread. With 2000
+  players crowded into one map square, and logins checking as many as they
+  can (about 40 a second), a tick goes from 22 ms to 30 ms.
 - Players who leave poisoned, frozen, fighting, half-way through a teleport
-  or with an offer open are all freed from memory.
+  or a password change, or with an offer open are all freed from memory.
 
 ## apollo-mod 1.0.5F — finished
 

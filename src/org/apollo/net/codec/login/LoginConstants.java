@@ -117,6 +117,11 @@ public final class LoginConstants {
 	public static final int STATUS_PROFILE_TRANSFER = 21;
 
 	/**
+	 * The most characters the client lets a player type in a password.
+	 */
+	public static final int MAXIMUM_PASSWORD_LENGTH = 20;
+
+	/**
 	 * Default private constructor to prevent instantiation.
 	 */
 	private LoginConstants() {

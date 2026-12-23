@@ -2,11 +2,9 @@ package org.apollo.game.sync;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.lang.reflect.Field;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Queue;
 
+import org.apollo.SentEvents;
 import org.apollo.game.event.Event;
 import org.apollo.game.event.impl.PlayerSynchronizationEvent;
 import org.apollo.game.event.impl.RegionChangeEvent;
@@ -69,18 +67,11 @@ public class TestGroundItemSynchronization {
 	 * Runs a tick's synchronization, as the game service does, and takes
 	 * the events the player was sent.
 	 * @return The events, in order.
-	 * @throws ReflectiveOperationException if the events cannot be read.
 	 */
-	@SuppressWarnings("unchecked")
-	private List<Event> synchronize() throws ReflectiveOperationException {
+	private List<Event> synchronize() {
 		new SequentialClientSynchronizer().synchronize();
 		World.getWorld().getGroundItems().endTick();
-		Field field = Player.class.getDeclaredField("queuedEvents");
-		field.setAccessible(true);
-		Queue<Event> queued = (Queue<Event>) field.get(player);
-		List<Event> events = new ArrayList<>(queued);
-		queued.clear();
-		return events;
+		return SentEvents.take(player);
 	}
 
 	/**
@@ -101,10 +92,9 @@ public class TestGroundItemSynchronization {
 	/**
 	 * Tests the first tick (the map loads: everything is sent, after the
 	 * player's update) and the next (only what changed).
-	 * @throws ReflectiveOperationException if the events cannot be read.
 	 */
 	@Test
-	public void testSentAfterThePlayerUpdate() throws ReflectiveOperationException {
+	public void testSentAfterThePlayerUpdate() {
 		GroundItems ground = World.getWorld().getGroundItems();
 		ground.drop(player, 1277, 1, HERE);
 

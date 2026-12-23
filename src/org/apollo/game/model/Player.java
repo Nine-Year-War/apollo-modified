@@ -22,6 +22,7 @@ import org.apollo.game.model.skill.SkillListener;
 import org.apollo.game.model.skill.SynchronizationSkillListener;
 import org.apollo.game.sync.block.SynchronizationBlock;
 import org.apollo.net.session.GameSession;
+import org.apollo.security.PasswordHash;
 import org.apollo.security.PlayerCredentials;
 
 /**
@@ -115,6 +116,11 @@ public final class Player extends Character {
 	 * The player's credentials.
 	 */
 	private PlayerCredentials credentials;
+
+	/**
+	 * The hash of the player's password.
+	 */
+	private PasswordHash passwordHash;
 
 	/**
 	 * The privilege level.
@@ -393,6 +399,23 @@ public final class Player extends Character {
 	 */
 	public PlayerCredentials getCredentials() {
 		return credentials;
+	}
+
+	/**
+	 * Gets the hash of the player's password.
+	 * @return The hash, or {@code null} if none has been set.
+	 */
+	public PasswordHash getPasswordHash() {
+		return passwordHash;
+	}
+
+	/**
+	 * Sets the hash of the player's password. A player cannot be saved without
+	 * one.
+	 * @param passwordHash The hash.
+	 */
+	public void setPasswordHash(PasswordHash passwordHash) {
+		this.passwordHash = passwordHash;
 	}
 
 	@Override

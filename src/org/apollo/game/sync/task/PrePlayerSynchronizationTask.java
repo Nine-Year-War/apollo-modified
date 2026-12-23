@@ -38,7 +38,7 @@ public final class PrePlayerSynchronizationTask extends SynchronizationTask {
 		}
 
 		if (!player.hasLastKnownRegion() || isRegionUpdateRequired()) {
-			player.setTeleporting(true);
+			// not a teleport: everyone else just sees them take their step
 			player.setRegionChanged(true);
 
 			Position position = player.getPosition();

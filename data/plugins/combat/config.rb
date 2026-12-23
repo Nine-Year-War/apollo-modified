@@ -5,11 +5,11 @@
 # with org.apollo.tools.InterfaceDumper.
 
 require 'java'
-java_import 'org.apollo.game.model.Position'
+java_import 'org.apollo.game.GameConstants'
 
 module Combat
-  # Where players reappear after dying (Lumbridge).
-  RESPAWN_POSITION = Position.new(3222, 3218, 0)
+  # Where players reappear after dying: home, in Edgeville.
+  RESPAWN_POSITION = GameConstants::HOME
 
   # The right-click option slot used for "Attack". Slot 1 is the one the 317
   # client sends as opcode 128.

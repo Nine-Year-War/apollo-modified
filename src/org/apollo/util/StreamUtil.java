@@ -1,5 +1,6 @@
 package org.apollo.util;
 
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -28,12 +29,16 @@ public final class StreamUtil {
 	 * Reads a string from the specified input stream.
 	 * @param is The input stream.
 	 * @return The string.
+	 * @throws EOFException if the stream ends before the string does.
 	 * @throws IOException if an I/O error occurs.
 	 */
 	public static String readString(InputStream is) throws IOException {
 		StringBuilder builder = new StringBuilder();
 		int character;
-		while ((character = is.read()) != -1 && character != '\0') {
+		while ((character = is.read()) != '\0') {
+			if (character == -1) {
+				throw new EOFException("the end of the stream, in the middle of a string");
+			}
 			builder.append((char) character);
 		}
 		return builder.toString();

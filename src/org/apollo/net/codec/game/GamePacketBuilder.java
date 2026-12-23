@@ -276,15 +276,16 @@ public final class GamePacketBuilder {
 	}
 
 	/**
-	 * Puts a smart into the buffer.
-	 * @param value The value.
+	 * Puts an unsigned smart into the buffer: one byte up to 127, and from 128
+	 * on two, with the top bit set to tell them apart.
+	 * @param value The value, from 0 to 32767.
 	 */
 	public void putSmart(int value) {
 		checkByteAccess();
 		if (value < 128) {
 			buffer.writeByte(value);
 		} else {
-			buffer.writeShort(value);
+			buffer.writeShort(value + 32768);
 		}
 	}
 

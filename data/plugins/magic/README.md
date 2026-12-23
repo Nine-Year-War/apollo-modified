@@ -104,6 +104,8 @@ a freeze.
 What stops one: being above level 20 in the Wilderness, an area's
 `no_teleport`, and any check a plugin adds with `Teleports.refuse`. The
 combat plugin's is Tele Block. `Teleports.arrived` runs a block on landing.
+`::home` (the cmd-teleport plugin) is a teleport like any other, with one more
+limit of its own: not for 10 seconds after a fight.
 
 ## Runes
 

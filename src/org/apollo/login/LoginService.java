@@ -2,16 +2,19 @@ package org.apollo.login;
 
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import org.apollo.Service;
 import org.apollo.game.model.Player;
+import org.apollo.game.model.World;
 import org.apollo.io.player.PlayerLoader;
 import org.apollo.io.player.PlayerLoaderResponse;
 import org.apollo.io.player.PlayerSave;
@@ -20,6 +23,7 @@ import org.apollo.net.codec.login.LoginConstants;
 import org.apollo.net.codec.login.LoginRequest;
 import org.apollo.net.release.Release;
 import org.apollo.net.session.LoginSession;
+import org.apollo.security.PasswordHash;
 import org.apollo.util.NameUtil;
 import org.apollo.util.NamedThreadFactory;
 import org.apollo.util.xml.XmlNode;
@@ -169,7 +173,10 @@ public final class LoginService extends Service {
 
 		long name = request.getCredentials().getEncodedUsername();
 		if (!claimedNames.add(name)) {
-			session.handlePlayerLoaderResponse(request, new PlayerLoaderResponse(LoginConstants.STATUS_ACCOUNT_ONLINE));
+			// a client that lost its connection logs in again by itself, and
+			// keeps trying when told to wait, until the old one is noticed
+			int status = request.isReconnecting() ? LoginConstants.STATUS_DELAY : LoginConstants.STATUS_ACCOUNT_ONLINE;
+			session.handlePlayerLoaderResponse(request, new PlayerLoaderResponse(status));
 			return;
 		}
 		loaders.execute(new PlayerLoaderWorker(loader, session, request, () -> claimedNames.remove(name)));
@@ -199,11 +206,25 @@ public final class LoginService extends Service {
 	}
 
 	/**
-	 * Starts the login service.
+	 * Hashes a new password for a player, if they know the one they have. It
+	 * is slow, so a login thread does it, in turn with the players logging in.
+	 * @param hash The hash of the password they have.
+	 * @param current What they say it is.
+	 * @param replacement The new password.
+	 * @return The hash of the new password, once it is ready, or nothing if
+	 * what they said was wrong. Giving it to the player is left to the caller,
+	 * on the game thread.
+	 */
+	Future<Optional<PasswordHash>> changePassword(PasswordHash hash, String current, String replacement) {
+		return loaders.submit(() -> hash.matches(current) ? Optional.of(PasswordHash.of(replacement)) : Optional.empty());
+	}
+
+	/**
+	 * Starts the login service: adds the {@code ::changepassword} command.
 	 */
 	@Override
 	public void start() {
-		/* empty - here for consistency with other services */
+		World.getWorld().getCommandDispatcher().register("changepassword", new ChangePasswordCommandListener(this));
 	}
 
 	/**

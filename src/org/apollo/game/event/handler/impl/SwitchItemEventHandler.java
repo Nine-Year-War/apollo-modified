@@ -28,6 +28,7 @@ public final class SwitchItemEventHandler extends EventHandler<SwitchItemEvent> 
 		switch (event.getInterfaceId()) {
 		case SynchronizationInventoryListener.INVENTORY_ID:
 		case BankConstants.SIDEBAR_INVENTORY_ID:
+		case BankConstants.DEPOSIT_BOX_INVENTORY_ID:
 			inventory = player.getInventory();
 			break;
 		case BankConstants.BANK_INVENTORY_ID:

@@ -12,7 +12,10 @@ import org.apollo.game.event.impl.SetInterfaceHiddenEvent;
 import org.apollo.game.event.impl.SetInterfaceItemModelEvent;
 import org.apollo.game.event.impl.SetInterfaceTextEvent;
 import org.apollo.game.event.impl.UpdateRunEnergyEvent;
+import org.apollo.game.event.impl.UpdateSlottedItemsEvent;
 import org.apollo.game.event.impl.UpdateWeightEvent;
+import org.apollo.game.model.Item;
+import org.apollo.game.model.SlottedItem;
 import org.apollo.net.codec.game.GamePacket;
 import org.apollo.net.meta.PacketType;
 import org.junit.jupiter.api.Test;
@@ -154,6 +157,23 @@ public class TestInterfaceEncoders {
 		assertEquals(240, packet.getOpcode());
 		assertArrayEquals(new byte[] { 1, 44 }, payload(packet));
 		assertArrayEquals(new byte[] { -1, -4 }, payload(new UpdateWeightEventEncoder().encode(new UpdateWeightEvent(-4))));
+	}
+
+	/**
+	 * Tests the slot update packet (34): slots up to 127 take one byte, those
+	 * from 128 on two, with the top bit set.
+	 */
+	@Test
+	public void testSlottedItems() {
+		GamePacket packet = new UpdateSlottedItemsEventEncoder().encode(new UpdateSlottedItemsEvent(5382,
+				new SlottedItem(127, new Item(995, 3)), new SlottedItem(128, new Item(995, 3)), new SlottedItem(351, null)));
+		assertEquals(34, packet.getOpcode());
+		assertArrayEquals(new byte[] {
+			0x15, 0x06, // interface 5382
+			127, 0x03, (byte) 0xE4, 3, // item 995 is sent as 996
+			(byte) 0x80, (byte) 0x80, 0x03, (byte) 0xE4, 3,
+			(byte) 0x81, 0x5F, 0, 0, 0, // slot 351, now empty
+		}, payload(packet));
 	}
 
 }

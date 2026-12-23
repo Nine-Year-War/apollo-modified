@@ -2,9 +2,15 @@ package org.apollo.game.sync;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.List;
+
+import org.apollo.SentEvents;
+import org.apollo.game.event.impl.PlayerSynchronizationEvent;
 import org.apollo.game.model.Player;
 import org.apollo.game.model.Position;
 import org.apollo.game.model.World;
+import org.apollo.game.sync.seg.SegmentType;
+import org.apollo.game.sync.seg.SynchronizationSegment;
 import org.apollo.security.PlayerCredentials;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -96,6 +102,80 @@ public class TestLocalPlayers {
 		World.getWorld().getPlayerRepository().remove(other);
 		synchronize();
 		assertFalse(viewer.getLocalPlayerList().contains(other));
+	}
+
+	/**
+	 * Tests that a player who walks over the border of their own region (when
+	 * their client loads a new map) just walks for everyone else. They were
+	 * taken away and put back, and so seen to jump.
+	 */
+	@Test
+	public void testWalkingIntoANewRegion() {
+		moveIntoANewRegion(1, SegmentType.WALK);
+	}
+
+	/**
+	 * Tests the same for a player who runs, whose jump was the longest.
+	 */
+	@Test
+	public void testRunningIntoANewRegion() {
+		moveIntoANewRegion(2, SegmentType.RUN);
+	}
+
+	/**
+	 * Moves the watched player over the border of their region, and checks
+	 * what both players are told.
+	 * @param steps How many steps they take in the tick.
+	 * @param move What the watching player should see.
+	 */
+	private void moveIntoANewRegion(int steps, SegmentType move) {
+		viewer.setPosition(new Position(3250, 3222));
+		other.setPosition(new Position(3255, 3222));
+		synchronize();
+		SentEvents.take(viewer);
+		assertFalse(synchronization(other).hasRegionChanged(), "not over it yet");
+
+		other.getWalkingQueue().setRunningQueue(true);
+		other.getWalkingQueue().addFirstStep(new Position(3255 + steps, 3222));
+		synchronize();
+		assertEquals(new Position(3255 + steps, 3222), other.getPosition());
+		assertEquals(List.of(move), types(synchronization(viewer)));
+
+		// their own client still has to be told where they are on the new map
+		PlayerSynchronizationEvent own = synchronization(other);
+		assertTrue(own.hasRegionChanged());
+		assertEquals(SegmentType.TELEPORT, own.getSegment().getType());
+	}
+
+	/**
+	 * Tests that a player who teleports to somewhere still in view is taken
+	 * away and put back: a client would show them walking there.
+	 */
+	@Test
+	public void testTeleportingInView() {
+		SentEvents.take(viewer);
+		other.teleport(new Position(3225, 3224));
+		synchronize();
+		assertEquals(List.of(SegmentType.REMOVE_CHARACTER, SegmentType.ADD_CHARACTER), types(synchronization(viewer)));
+	}
+
+	/**
+	 * Gets the synchronization a player was sent in the last tick.
+	 * @param player The player.
+	 * @return The event.
+	 */
+	private static PlayerSynchronizationEvent synchronization(Player player) {
+		return SentEvents.take(player).stream().filter(PlayerSynchronizationEvent.class::isInstance)
+				.map(PlayerSynchronizationEvent.class::cast).reduce((earlier, later) -> later).orElseThrow();
+	}
+
+	/**
+	 * Gets what a player was told about the others.
+	 * @param event The synchronization they were sent.
+	 * @return The types of its segments.
+	 */
+	private static List<SegmentType> types(PlayerSynchronizationEvent event) {
+		return event.getSegments().stream().map(SynchronizationSegment::getType).toList();
 	}
 
 }

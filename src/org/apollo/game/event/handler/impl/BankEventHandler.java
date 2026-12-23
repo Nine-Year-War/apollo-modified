@@ -11,7 +11,7 @@ import org.apollo.game.model.inter.bank.BankWithdrawEnterAmountListener;
 
 /**
  * An event handler which handles withdrawing and depositing items from/to a
- * player's bank.
+ * player's bank, and depositing them in a deposit box.
  * @author Graham
  */
 public final class BankEventHandler extends EventHandler<ItemActionEvent> {
@@ -40,14 +40,16 @@ public final class BankEventHandler extends EventHandler<ItemActionEvent> {
 
 	@Override
 	public void handle(EventHandlerContext ctx, Player player, ItemActionEvent event) {
-		if (!player.getInterfaceSet().contains(BankConstants.BANK_WINDOW_ID)) {
-			return;
-		}
-
-		if (event.getInterfaceId() == BankConstants.SIDEBAR_INVENTORY_ID) {
-			deposit(ctx, player, event);
-		} else if (event.getInterfaceId() == BankConstants.BANK_INVENTORY_ID) {
-			withdraw(ctx, player, event);
+		if (player.getInterfaceSet().contains(BankConstants.BANK_WINDOW_ID)) {
+			if (event.getInterfaceId() == BankConstants.SIDEBAR_INVENTORY_ID) {
+				deposit(ctx, player, event);
+			} else if (event.getInterfaceId() == BankConstants.BANK_INVENTORY_ID) {
+				withdraw(ctx, player, event);
+			}
+		} else if (player.getInterfaceSet().contains(BankConstants.DEPOSIT_BOX_WINDOW_ID)) {
+			if (event.getInterfaceId() == BankConstants.DEPOSIT_BOX_INVENTORY_ID) {
+				deposit(ctx, player, event);
+			}
 		}
 	}
 

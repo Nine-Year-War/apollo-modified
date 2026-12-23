@@ -71,6 +71,28 @@ final class EmbeddedClient {
 	 * @param name The name.
 	 */
 	EmbeddedClient(ServerContext context, String name) {
+		this(context, name, "password");
+	}
+
+	/**
+	 * Connects and asks to log in.
+	 * @param context The services.
+	 * @param name The name.
+	 * @param password The password.
+	 */
+	EmbeddedClient(ServerContext context, String name, String password) {
+		this(context, name, password, false);
+	}
+
+	/**
+	 * Connects and asks to log in.
+	 * @param context The services.
+	 * @param name The name.
+	 * @param password The password.
+	 * @param reconnecting Whether it does so by itself, having lost its
+	 * connection.
+	 */
+	EmbeddedClient(ServerContext context, String name, String password, boolean reconnecting) {
 		this.context = context;
 		this.name = name;
 		channel.pipeline().addLast("loginEncoder", new LoginEncoder());
@@ -89,8 +111,8 @@ final class EmbeddedClient {
 		channel.attr(ApolloHandler.SESSION_KEY).set(new LoginSession(channel, context));
 
 		int[] seed = new int[4];
-		channel.writeInbound(new LoginRequest(new PlayerCredentials(name, "password", 0, 0),
-				new IsaacRandomPair(new IsaacRandom(seed), new IsaacRandom(seed)), false, false, 317, new int[9]));
+		channel.writeInbound(new LoginRequest(new PlayerCredentials(name, password, 0, 0),
+				new IsaacRandomPair(new IsaacRandom(seed), new IsaacRandom(seed)), false, reconnecting, 317, new int[9]));
 	}
 
 	/**

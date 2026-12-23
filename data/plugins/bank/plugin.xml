@@ -3,7 +3,7 @@
   <id>bank</id>
   <version>1</version>
   <name>Bank</name>
-  <description>Opens the bank interface when players select 'use-quickly' on a bank booth.</description>
+  <description>Opens the bank when players select 'Use-quickly' on a bank booth, and the deposit box when they select 'Deposit' on one.</description>
   <authors>
     <author>Graham</author>
   </authors>

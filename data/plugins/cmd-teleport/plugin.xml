@@ -3,12 +3,16 @@
   <id>cmd-teleport</id>
   <version>1</version>
   <name>Teleport Commands</name>
-  <description>Adds ::pos and ::tele commands.</description>
+  <description>Adds the ::home command, which teleports a player home, and the ::pos and ::tele commands for admins.</description>
   <authors>
     <author>Graham</author>
   </authors>
   <scripts>
     <script>teleport.rb</script>
+    <script>home.rb</script>
   </scripts>
-  <dependencies />
+  <dependencies>
+    <dependency>combat</dependency>
+    <dependency>magic</dependency>
+  </dependencies>
 </plugin>

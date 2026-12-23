@@ -3,11 +3,10 @@ package org.apollo.plugins;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Queue;
 
+import org.apollo.SentEvents;
 import org.apollo.game.event.Event;
 import org.apollo.game.event.impl.ServerMessageEvent;
 import org.apollo.game.model.EquipmentConstants;
@@ -104,18 +103,8 @@ final class CombatHarness implements AutoCloseable {
 	 * @param player The player.
 	 * @return The events, oldest first.
 	 */
-	@SuppressWarnings("unchecked")
 	static List<Event> sent(Player player) {
-		try {
-			Field field = Player.class.getDeclaredField("queuedEvents");
-			field.setAccessible(true);
-			Queue<Event> queue = (Queue<Event>) field.get(player);
-			List<Event> events = new ArrayList<>(queue);
-			queue.clear();
-			return events;
-		} catch (ReflectiveOperationException e) {
-			throw new AssertionError(e);
-		}
+		return SentEvents.take(player);
 	}
 
 	/**

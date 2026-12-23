@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.apollo.SentEvents;
 import org.apollo.game.action.DistancedAction;
 import org.apollo.game.event.handler.EventHandler;
 import org.apollo.game.event.handler.EventHandlerContext;
@@ -21,10 +22,13 @@ import org.apollo.game.event.impl.FirstItemActionEvent;
 import org.apollo.game.event.impl.FourthItemActionEvent;
 import org.apollo.game.event.impl.ItemActionEvent;
 import org.apollo.game.event.impl.ObjectActionEvent;
+import org.apollo.game.event.impl.OpenInterfaceSidebarEvent;
 import org.apollo.game.event.impl.SecondItemActionEvent;
 import org.apollo.game.event.impl.SecondObjectActionEvent;
 import org.apollo.game.event.impl.SwitchItemEvent;
 import org.apollo.game.event.impl.ThirdItemActionEvent;
+import org.apollo.game.event.impl.UpdateItemsEvent;
+import org.apollo.game.event.impl.UpdateSlottedItemsEvent;
 import org.apollo.game.model.Appearance;
 import org.apollo.game.model.EquipmentConstants;
 import org.apollo.game.model.Gender;
@@ -414,6 +418,112 @@ public final class TestEventHandlers {
 		case 3 -> new ThirdItemActionEvent(bank, COINS, 0);
 		case 4 -> new FourthItemActionEvent(bank, COINS, 0);
 		default -> new FifthItemActionEvent(bank, COINS, 0);
+		});
+	}
+
+	/**
+	 * Tests the deposit box's clicks: Deposit 1, 5, 10, All and X, dragging,
+	 * and that none of them work once it is shut.
+	 */
+	@Test
+	public void testDepositBox() {
+		player.getInventory().set(0, new Item(COINS, 1000));
+		deposit(1);
+		assertEquals(1000, player.getInventory().get(0).getAmount(), "the box is shut");
+
+		BankUtils.openDepositBox(player);
+		assertTrue(player.getInterfaceSet().contains(BankConstants.DEPOSIT_BOX_WINDOW_ID));
+		int expected = 0;
+		for (int[] option : new int[][] { { 1, 1 }, { 2, 5 }, { 3, 10 } }) {
+			deposit(option[0]);
+			expected += option[1];
+			assertEquals(expected, player.getBank().getAmount(COINS), "option " + option[0]);
+		}
+		deposit(5);
+		chains.getChain(EnteredAmountEvent.class).handle(player, new EnteredAmountEvent(84));
+		assertEquals(100, player.getBank().getAmount(COINS));
+		drag(BankConstants.DEPOSIT_BOX_INVENTORY_ID, 0, 9);
+		assertEquals(900, player.getInventory().get(9).getAmount());
+		drag(BankConstants.DEPOSIT_BOX_INVENTORY_ID, 9, 0);
+
+		deposit(5);
+		player.getInterfaceSet().close();
+		chains.getChain(EnteredAmountEvent.class).handle(player, new EnteredAmountEvent(84));
+		deposit(4);
+		assertEquals(100, player.getBank().getAmount(COINS), "it was shut before the answer");
+
+		BankUtils.openDepositBox(player);
+		deposit(4);
+		assertEquals(1000, player.getBank().getAmount(COINS));
+		assertEquals(0, player.getInventory().getAmount(COINS));
+	}
+
+	/**
+	 * Tests that a deposit box only takes: nothing can be got out of the bank
+	 * through one, whatever a forged packet asks for.
+	 */
+	@Test
+	public void testNoWithdrawingFromADepositBox() {
+		player.getBank().set(0, new Item(COINS, 1000));
+		BankUtils.openDepositBox(player);
+		for (int option = 1; option <= 5; option++) {
+			withdraw(option);
+			chains.getChain(EnteredAmountEvent.class).handle(player, new EnteredAmountEvent(84));
+		}
+		drag(BankConstants.BANK_INVENTORY_ID, 0, 9);
+		assertEquals(0, player.getInventory().size());
+		assertEquals(1000, player.getBank().get(0).getAmount());
+	}
+
+	/**
+	 * Tests that the client is shown the inventory in the box for as long as
+	 * it is open, and no longer: what listens to it must not pile up.
+	 */
+	@Test
+	public void testDepositBoxShowsTheInventory() {
+		for (int i = 0; i < 3; i++) {
+			SentEvents.take(player);
+			BankUtils.openDepositBox(player);
+			player.getInventory().set(0, new Item(COINS, 5));
+			assertEquals(List.of("all of it", "window", "slot 0"), shown());
+			player.getInterfaceSet().close();
+			SentEvents.take(player);
+			player.getInventory().set(0, null);
+			assertEquals(List.of(), shown());
+		}
+	}
+
+	/**
+	 * Takes what the client has been told about the deposit box.
+	 * @return What it was told, in order.
+	 */
+	private List<String> shown() {
+		List<String> shown = new ArrayList<>();
+		for (Event event : SentEvents.take(player)) {
+			if (event instanceof UpdateItemsEvent items && items.getInterfaceId() == BankConstants.DEPOSIT_BOX_INVENTORY_ID) {
+				shown.add("all of it");
+			} else if (event instanceof UpdateSlottedItemsEvent items && items.getInterfaceId() == BankConstants.DEPOSIT_BOX_INVENTORY_ID) {
+				shown.add("slot " + items.getSlottedItems()[0].getSlot());
+			} else if (event instanceof OpenInterfaceSidebarEvent window) {
+				assertEquals(BankConstants.DEPOSIT_BOX_WINDOW_ID, window.getInterfaceId());
+				shown.add("window");
+			}
+		}
+		return shown;
+	}
+
+	/**
+	 * Clicks an option of the first slot of the deposit box.
+	 * @param option The option.
+	 */
+	private void deposit(int option) {
+		int box = BankConstants.DEPOSIT_BOX_INVENTORY_ID;
+		chains.getChain(ItemActionEvent.class).handle(player, switch (option) {
+		case 1 -> new FirstItemActionEvent(box, COINS, 0);
+		case 2 -> new SecondItemActionEvent(box, COINS, 0);
+		case 3 -> new ThirdItemActionEvent(box, COINS, 0);
+		case 4 -> new FourthItemActionEvent(box, COINS, 0);
+		default -> new FifthItemActionEvent(box, COINS, 0);
 		});
 	}
 

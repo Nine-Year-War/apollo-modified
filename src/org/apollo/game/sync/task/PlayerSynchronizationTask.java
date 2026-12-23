@@ -59,7 +59,7 @@ public final class PlayerSynchronizationTask extends SynchronizationTask {
 			blockSet.remove(ChatBlock.class);
 		}
 
-		if (player.isTeleporting()) {
+		if (player.isTeleporting() || regionChanged) { // a new map: their client needs to know where on it they are
 			segment = new TeleportSegment(blockSet, player.getPosition());
 		} else {
 			segment = new MovementSegment(blockSet, player.getDirections());

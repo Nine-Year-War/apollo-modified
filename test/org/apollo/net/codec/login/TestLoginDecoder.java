@@ -46,13 +46,14 @@ public class TestLoginDecoder {
 
 	/**
 	 * Performs a login through the decoder.
+	 * @param type The type of login.
 	 * @param serverKey The server's key, or {@code null}.
 	 * @param clientModulus The client's modulus, or {@code null} to send the
 	 * block unencrypted.
 	 * @param clientExponent The client's public exponent.
 	 * @return The decoded request.
 	 */
-	private static LoginRequest login(RsaKey serverKey, BigInteger clientModulus, BigInteger clientExponent) {
+	private static LoginRequest login(int type, RsaKey serverKey, BigInteger clientModulus, BigInteger clientExponent) {
 		EmbeddedChannel channel = new EmbeddedChannel(new LoginDecoder(serverKey));
 		channel.writeInbound(Unpooled.wrappedBuffer(new byte[] { 3 })); // username hash
 		ByteBuf exchange = channel.readOutbound();
@@ -67,7 +68,7 @@ public class TestLoginDecoder {
 		}
 
 		ByteBuf login = Unpooled.buffer();
-		login.writeByte(LoginConstants.TYPE_STANDARD);
+		login.writeByte(type);
 		login.writeByte(41 + secure.length);
 		login.writeByte(0xFF);
 		login.writeShort(317);
@@ -87,12 +88,23 @@ public class TestLoginDecoder {
 	 */
 	@Test
 	public void testPlaintextLogin() {
-		LoginRequest request = login(null, null, null);
+		LoginRequest request = login(LoginConstants.TYPE_STANDARD, null, null, null);
 		assertEquals("tester", request.getCredentials().getUsername());
 		assertEquals("password", request.getCredentials().getPassword());
 		assertEquals(317, request.getReleaseNumber());
 		assertTrue(request.isLowMemory());
 		assertFalse(request.isReconnecting());
+	}
+
+	/**
+	 * Tests that a client logging in again by itself, after losing its
+	 * connection, is told apart from a player logging in.
+	 */
+	@Test
+	public void testReconnection() {
+		LoginRequest request = login(LoginConstants.TYPE_RECONNECTION, null, null, null);
+		assertEquals("tester", request.getCredentials().getUsername());
+		assertTrue(request.isReconnecting());
 	}
 
 	/**
@@ -109,14 +121,14 @@ public class TestLoginDecoder {
 		RSAPrivateKey privateKey = (RSAPrivateKey) pair.getPrivate();
 		RsaKey serverKey = new RsaKey(privateKey.getModulus(), privateKey.getPrivateExponent());
 
-		LoginRequest request = login(serverKey, publicKey.getModulus(), publicKey.getPublicExponent());
+		LoginRequest request = login(LoginConstants.TYPE_STANDARD, serverKey, publicKey.getModulus(), publicKey.getPublicExponent());
 		assertEquals("tester", request.getCredentials().getUsername());
 		assertEquals("password", request.getCredentials().getPassword());
 
 		// without the key the login is always rejected; the hint is given unless
 		// the ciphertext happens (about 1 time in 512) to start with the
 		// plaintext marker byte, when the seed check rejects it instead
-		DecoderException e = assertThrows(DecoderException.class, () -> login(null, publicKey.getModulus(), publicKey.getPublicExponent()));
+		DecoderException e = assertThrows(DecoderException.class, () -> login(LoginConstants.TYPE_STANDARD, null, publicKey.getModulus(), publicKey.getPublicExponent()));
 		if (!e.getMessage().contains("Server seed mismatch")) {
 			assertTrue(e.getMessage().contains("rsa.modulus"), e.getMessage());
 		}

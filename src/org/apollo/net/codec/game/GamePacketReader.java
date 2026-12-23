@@ -85,11 +85,11 @@ public final class GamePacketReader {
 	 */
 	public int getSignedSmart() {
 		checkByteAccess();
-		int peek = buffer.getByte(buffer.readerIndex());
+		int peek = buffer.getUnsignedByte(buffer.readerIndex());
 		if (peek < 128) {
-			return buffer.readByte() - 64;
+			return buffer.readUnsignedByte() - 64;
 		} else {
-			return buffer.readShort() - 49152;
+			return buffer.readUnsignedShort() - 49152;
 		}
 	}
 
@@ -100,11 +100,11 @@ public final class GamePacketReader {
 	 */
 	public int getUnsignedSmart() {
 		checkByteAccess();
-		int peek = buffer.getByte(buffer.readerIndex());
+		int peek = buffer.getUnsignedByte(buffer.readerIndex());
 		if (peek < 128) {
-			return buffer.readByte();
+			return buffer.readUnsignedByte();
 		} else {
-			return buffer.readShort() - 32768;
+			return buffer.readUnsignedShort() - 32768;
 		}
 	}
 

@@ -16,10 +16,13 @@ import org.apollo.game.model.def.ItemDefinition;
 import org.apollo.game.model.area.Area;
 import org.apollo.game.event.impl.MagicOnObjectEvent;
 import org.apollo.game.event.impl.MagicOnItemEvent;
+import org.apollo.game.GameConstants;
 import org.apollo.game.GameService;
 import org.apollo.game.event.handler.impl.DropItemEventHandler;
 import org.apollo.game.event.impl.ButtonEvent;
 import org.apollo.game.event.impl.CommandEvent;
+import org.apollo.game.event.impl.FirstObjectActionEvent;
+import org.apollo.game.event.impl.FourthItemActionEvent;
 import org.apollo.game.event.impl.ItemOptionEvent;
 import org.apollo.game.event.impl.PickupItemEvent;
 import org.apollo.game.event.impl.PlayerActionEvent;
@@ -85,6 +88,16 @@ public final class TestServer {
 	 * The bank booths' id.
 	 */
 	private static final int BANK_BOOTH = 2213;
+
+	/**
+	 * The bank deposit boxes' id.
+	 */
+	private static final int DEPOSIT_BOX = 9398;
+
+	/**
+	 * A rock with copper in it, what comes out, and what gets it out.
+	 */
+	private static final int COPPER_ROCK = 2090, COPPER_ORE = 436, BRONZE_PICKAXE = 1265;
 
 	/**
 	 * The logout button.
@@ -224,6 +237,137 @@ public final class TestServer {
 		client.send(new SecondObjectActionEvent(BANK_BOOTH, booth));
 		pulse(2);
 		assertTrue(player.getInterfaceSet().contains(BankConstants.BANK_WINDOW_ID));
+	}
+
+	/**
+	 * Tests that the deposit box in Edgeville's bank opens to a player beside
+	 * it, and takes what they put in.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	@Test
+	public void testDepositBox() throws InterruptedException {
+		Position box = new Position(3098, 3496);
+		EmbeddedClient client = logIn("depositor", 3097, 3496);
+		Player player = client.player();
+		player.getInventory().set(0, new Item(COINS, 1000));
+
+		client.send(new FirstObjectActionEvent(DEPOSIT_BOX, box));
+		pulse(2);
+		assertTrue(player.getInterfaceSet().contains(BankConstants.DEPOSIT_BOX_WINDOW_ID));
+		client.send(new FourthItemActionEvent(BankConstants.DEPOSIT_BOX_INVENTORY_ID, COINS, 0));
+		pulse(1);
+		assertEquals(1000, player.getBank().getAmount(COINS));
+		assertEquals(0, player.getInventory().size());
+	}
+
+	/**
+	 * Tests mining a rock near Varrock: with nothing to mine it with, clicking
+	 * it twice, and until there is ore.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	@Test
+	public void testMining() throws InterruptedException {
+		Position rock = new Position(3282, 3367);
+		EmbeddedClient client = logIn("miner", 3283, 3367);
+		Player player = client.player();
+		client.send(new FirstObjectActionEvent(COPPER_ROCK, rock));
+		pulse(2);
+		assertTrue(client.messages().contains("You do not have a pickaxe for which you have the level to use."), client.messages().toString());
+
+		player.getInventory().add(BRONZE_PICKAXE);
+		client.send(new FirstObjectActionEvent(COPPER_ROCK, rock));
+		pulse(3);
+		client.send(new FirstObjectActionEvent(COPPER_ROCK, rock));
+		pulse(20);
+		assertEquals(1, player.getInventory().getAmount(COPPER_ORE), client.messages().toString());
+		assertTrue(client.messages().contains("You manage to mine some copper."), client.messages().toString());
+		assertTrue(player.getSkillSet().getSkill(Skill.MINING).getExperience() > 0);
+	}
+
+	/**
+	 * Tests that a new player starts at home, and that {@code ::home} takes
+	 * them back there from anywhere, as a teleport does.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	@Test
+	public void testHome() throws InterruptedException {
+		EmbeddedClient client = new EmbeddedClient(context, "newcomer");
+		Player player = client.enter();
+		assertEquals(GameConstants.HOME, player.getPosition());
+
+		Position varrock = new Position(3210, 3424);
+		player.teleport(varrock);
+		pulse(1);
+		client.send(new CommandEvent("home"));
+		pulse(1);
+		assertTrue(player.isBusy());
+		client.send(new WalkEvent(new Position[] { new Position(3211, 3424) }, false)); // too late
+		client.send(new CommandEvent("home"));
+		pulse(2);
+		assertEquals(varrock, player.getPosition(), "it takes as long as a spell");
+		pulse(2);
+		assertAtHome(player);
+		assertFalse(player.isBusy());
+		pulse(5);
+		assertAtHome(player);
+	}
+
+	/**
+	 * Tests what stops {@code ::home}: what stops a teleport, and a fight in
+	 * the last ten seconds, which does not stop a spell.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	@Test
+	public void testNoWayHome() throws InterruptedException {
+		EmbeddedClient client = logIn("stranded", 3100, 3520 + 20 * 8); // level 21
+		Player player = client.player();
+		player.getSkillSet().setSkill(Skill.MAGIC, new Skill(13034431, 99, 99));
+		player.getInventory().set(0, new Item(554, 100)); // fire, air and law runes
+		player.getInventory().set(1, new Item(556, 100));
+		player.getInventory().set(2, new Item(563, 100));
+		assertRefused(client, "You can't teleport above level 20 in the Wilderness.");
+
+		player.teleport(new Position(3100, 3520 + 20 * 8 - 1)); // level 20
+		pulse(1);
+		player.setAttribute("combat.teleblocked_until", World.getWorld().getTick() + 1000);
+		assertRefused(client, "A teleport block has been cast on you!");
+		player.setAttribute("combat.teleblocked_until", 0);
+
+		player.setAttribute("combat.last_combat_tick", World.getWorld().getTick());
+		for (int tick = 0; tick < 16; tick++) {
+			assertRefused(client, "You can't use ::home until 10 seconds after the end of combat.");
+		}
+		client.send(new CommandEvent("home"));
+		pulse(5);
+		assertAtHome(player);
+
+		player.setAttribute("combat.last_combat_tick", World.getWorld().getTick());
+		client.send(new ButtonEvent(1164)); // Varrock, in a fight
+		pulse(5);
+		assertEquals(3424, player.getPosition().getY(), 2, client.messages().toString());
+	}
+
+	/**
+	 * Checks that {@code ::home} does nothing but say why.
+	 * @param client Who tries it.
+	 * @param reason The reason.
+	 */
+	private static void assertRefused(EmbeddedClient client, String reason) {
+		Position from = client.player().getPosition();
+		client.messages().clear();
+		client.send(new CommandEvent("home"));
+		pulse(1);
+		assertEquals(List.of(reason), client.messages());
+		assertFalse(client.player().isBusy());
+		assertEquals(from, client.player().getPosition());
+	}
+
+	/**
+	 * Checks that a player is where {@code ::home} leads.
+	 * @param player The player.
+	 */
+	private static void assertAtHome(Player player) {
+		assertTrue(player.getPosition().getDistance(GameConstants.HOME) <= 2, player.getPosition().toString());
 	}
 
 	/**
@@ -393,6 +537,7 @@ public final class TestServer {
 		pulse(1);
 		assertFalse(victim.isDead());
 		assertTrue(victimClient.messages().contains("Oh dear, you are dead!"));
+		assertEquals(GameConstants.HOME, victim.getPosition());
 		assertEquals(0, victim.getEquipment().size());
 		Set<Integer> kept = new HashSet<>();
 		for (Item item : victim.getInventory().getItems()) {

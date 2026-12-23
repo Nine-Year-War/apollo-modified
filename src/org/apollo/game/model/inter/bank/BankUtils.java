@@ -34,6 +34,23 @@ public final class BankUtils {
 	}
 
 	/**
+	 * Opens a deposit box: a window showing the player's inventory, from which
+	 * they can put items in their bank but take none out.
+	 * @param player The player.
+	 */
+	public static void openDepositBox(Player player) {
+		Inventory inventory = player.getInventory();
+		InventoryListener invListener = new SynchronizationInventoryListener(player, BankConstants.DEPOSIT_BOX_INVENTORY_ID);
+
+		inventory.addListener(invListener);
+		inventory.forceRefresh();
+
+		InterfaceListener interListener = () -> inventory.removeListener(invListener);
+
+		player.getInterfaceSet().openWindowWithSidebar(interListener, BankConstants.DEPOSIT_BOX_WINDOW_ID, BankConstants.EMPTY_SIDEBAR_ID);
+	}
+
+	/**
 	 * Deposits an item into the player's bank.
 	 * @param player The player.
 	 * @param slot The slot.

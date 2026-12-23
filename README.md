@@ -6,7 +6,7 @@ It is a modified version of [Apollo](https://github.com/apollo-rsps/apollo), an 
 
 **Current version: 1.0.6S** ([what the number means](#version-numbers)) · [Full list of changes](CHANGELOG.md)
 
-> **This is a testing build, not a public server.** Passwords are saved without encryption, and any player can use commands that hand out items and levels. Play with people you trust, and don't reuse a real password.
+> **This is a testing build, not a public server.** Any player can use commands that hand out items and levels, and the key that protects logging in is the same for everyone who downloads this project. Play with people you trust, and don't reuse a real password.
 
 ## Progress
 
@@ -21,15 +21,15 @@ Skulls and death      [███████████████████
 Items on the ground   [████████████████████] 100%
 Map, walls and paths  [████████████████████] 100%
 Running               [████████████████████] 100%
+Accounts and saving   [████████████████████] 100%
 ```
 
 Under way:
 
 ```
-Accounts and saving   [██████████████████░░]  90%   passwords still need encrypting
 Poison                [██████████████████░░]  90%   you can't poison your own weapons yet
 Mining                [██████████░░░░░░░░░░]  50%   you can mine, but rocks never run out
-Doors and scenery     [█████░░░░░░░░░░░░░░░]  25%   banks and altars work; doors don't open
+Doors and scenery     [█████░░░░░░░░░░░░░░░]  25%   banks, deposit boxes and altars work; doors don't open
 ```
 
 Not started:
@@ -54,6 +54,7 @@ Other trade skills    [░░░░░░░░░░░░░░░░░░░
 - **Risk your items.** When you die you keep your three most valuable items and drop the rest. Attack someone who hasn't attacked you and you get a skull, which means you keep none. The Protect Item prayer saves one more.
 - **Drop and pick up items.** Only you can see what you drop for the first minute. After that, anyone can take it.
 - **Use the terrain.** Walls block you, fences stop you but not arrows, and a chasing player can get stuck behind a tree, just as in the original.
+- **Call Edgeville home.** New players start beside its bank, you come back there when you die, and `::home` teleports you there from almost anywhere.
 - **Run, bank and mine**, and pick up where you left off next time you log in.
 
 Outside those parts of the Wilderness, fights are one against one.
@@ -86,6 +87,8 @@ Outside those parts of the Wilderness, fights are one against one.
 
 5. Point your client at your computer and log in. A name that hasn't been used before becomes a new account, with the password you typed.
 
+   Passwords are scrambled before they are saved, so nobody can read them, not even you. That also means a forgotten one can't be looked up. An account from before 1.0.6 is converted the next time its player logs in.
+
 Settings are in `data/server.properties`, with a note on each. If logging in fails, check that the login key (`rsa`) there matches your client's. The web port, 80, may need administrator rights; the client can manage without it.
 
 ### Commands to try
@@ -94,6 +97,8 @@ Type these in the chat box:
 
 | Command | What it does |
 |---|---|
+| `::home` | Teleports you to Edgeville. It won't work while you're Tele Blocked, above level 20 in the Wilderness, or for 10 seconds after a fight |
+| `::changepassword old new` | Changes your password from `old` to `new`, which needs 5 to 20 characters and no spaces |
 | `::max` | Raises all your skills to the maximum |
 | `::item 4151` | Gives you an item by its number (4151 is an abyssal whip) |
 | `::item 995 1000` | Gives you an amount of an item (1,000 coins) |

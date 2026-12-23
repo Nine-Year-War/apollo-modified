@@ -17,6 +17,7 @@ import org.apollo.game.model.Skill;
 import org.apollo.game.model.SkillSet;
 import org.apollo.io.player.PlayerSave;
 import org.apollo.io.player.PlayerSaver;
+import org.apollo.security.PasswordHash;
 import org.apollo.util.StreamUtil;
 
 /**
@@ -65,11 +66,19 @@ public final class BinaryPlayerSaver implements PlayerSaver {
 	 * @throws IOException if an I/O error occurs.
 	 */
 	private byte[] encode(Player player) throws IOException {
+		PasswordHash passwordHash = player.getPasswordHash();
+		if (passwordHash == null) {
+			throw new IllegalStateException(player + " has no password: they could not log in again");
+		}
+
 		ByteArrayOutputStream bytes = new ByteArrayOutputStream(TYPICAL_SIZE);
 		try (DataOutputStream out = new DataOutputStream(bytes)) {
+			out.writeInt(BinaryPlayerUtil.MAGIC);
+			out.writeShort(BinaryPlayerUtil.FORMAT);
+
 			// write credentials and privileges
 			StreamUtil.writeString(out, player.getName());
-			StreamUtil.writeString(out, player.getCredentials().getPassword());
+			passwordHash.write(out);
 			out.writeByte(player.getPrivilegeLevel().toInteger());
 			out.writeBoolean(player.isMembers());
 
@@ -112,8 +121,7 @@ public final class BinaryPlayerSaver implements PlayerSaver {
 
 	/**
 	 * Writes the player's saved attributes (see {@link SavedAttributes}): a
-	 * count, then each name, type and value. Files written before this section
-	 * existed simply end before it.
+	 * count, then each name, type and value.
 	 * @param out The output stream.
 	 * @param player The player.
 	 * @throws IOException if an I/O error occurs.

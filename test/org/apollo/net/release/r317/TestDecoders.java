@@ -7,6 +7,7 @@ import java.util.Arrays;
 
 import org.apollo.game.event.impl.ChatEvent;
 import org.apollo.game.event.impl.FifthItemActionEvent;
+import org.apollo.game.event.impl.FirstObjectActionEvent;
 import org.apollo.game.event.impl.ItemActionEvent;
 import org.apollo.game.event.impl.MagicOnGroundItemEvent;
 import org.apollo.game.event.impl.MagicOnItemEvent;
@@ -192,6 +193,18 @@ public class TestDecoders {
 		FifthItemActionEvent fifth = new FifthItemActionEventDecoder()
 				.decode(new ClientBuffer().p2le(12).p2a(5064).p2le(995).packet(135));
 		assertItemAction(fifth, 5064, 995, 12);
+	}
+
+	/**
+	 * Tests the first object option packet (132): x, then the object id, then
+	 * y. Read as x, y, id, no object was ever found.
+	 */
+	@Test
+	public void testFirstObjectAction() {
+		GamePacket packet = new ClientBuffer().p2lea(3098).p2(9398).p2a(3496).packet(132);
+		FirstObjectActionEvent event = new FirstObjectActionEventDecoder().decode(packet);
+		assertEquals(9398, event.getId());
+		assertEquals(new Position(3098, 3496), event.getPosition());
 	}
 
 	/**

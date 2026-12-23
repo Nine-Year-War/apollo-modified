@@ -310,7 +310,8 @@ From the killing blow, on tick 0:
    everything the player sends but buttons and chat, so they cannot drop,
    bank or move what they are about to lose; and they cannot leave the
    world, not even by closing the client.
-3. Tick 5 (`DEATH_TICKS`): the items land, and the player respawns.
+3. Tick 5 (`DEATH_TICKS`): the items land, and the player respawns at home,
+   in Edgeville (`RESPAWN_POSITION` in `config.rb`).
 
 What it costs (`drops.rb`):
 
@@ -484,7 +485,7 @@ Other plugins may call:
   log out, or is dying. The plugin's `on :logout` hook says so to the engine, which asks
   before the logout button works, and each tick once a client has closed: a
   player in a fight stays in the world, for up to a minute, until they could
-  have logged out.
+  have logged out. `::home` (the cmd-teleport plugin) asks it too.
 - `Combat.dying?(character)`, `Combat.stunned?(character)`,
   `Combat.stun(character, ticks)`, `Combat.teleblocked?(character)`,
   `Combat.restore_stats(character)`, `Combat.respawn(character)`.
@@ -565,7 +566,8 @@ that do nothing, so every script but the `commands.rb` files loads):
 - `TestServer` (in `test/org/apollo`) has two clients fight on the whole
   server, with the plugins as they are installed: the logout lock, closing
   the client in a fight, a fight to the death (what a dying player sends, the
-  drops, the save, and coming back skulled), and stats recovering over time.
+  drops, the save, and coming back skulled), stats recovering over time, and
+  `::home`, refused after a fight.
 
 Run the tests with `./mvnw test`.
 

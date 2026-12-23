@@ -175,7 +175,7 @@ public final class LoginDecoder extends StatefulFrameDecoder<LoginDecoderState> 
 			String username = NettyBufferUtil.readString(securePayload);
 			String password = NettyBufferUtil.readString(securePayload);
 
-			if (username.length() > 12 || password.length() > 20) {
+			if (username.length() > 12 || password.length() > LoginConstants.MAXIMUM_PASSWORD_LENGTH) {
 				throw new Exception("Username or password too long");
 			}
 
