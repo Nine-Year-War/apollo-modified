@@ -425,12 +425,14 @@ The `prayer` plugin owns the prayer book; combat asks it:
   sets the stand, walk and run animations of the weapon
   (`Weapons.apply_movement`). A change of amount only (an arrow fired, a
   dart thrown) changes nothing on them.
-- **Style buttons** set config 43 in the client by themselves; the server
-  records the index as the player's stance.
+- **Style buttons** set config 43 in the client by themselves. The server
+  records the index as the player's stance, and answers with the config
+  (`Tabs.show_style`): what a client was last sent is what it is put back to
+  when a click is lost. `::style` does the same.
 - **The special bar** reads configs 300 (energy, in tenths of a percent) and
   301 (switched on). Clicking it calls `Specials.clicked`.
 - **Auto retaliate** is config 172 (0 on, 1 off), set by buttons 150 and 151
-  on the player controls tab.
+  on the player controls tab, and answered in the same way.
 
 The ids come from the 377 cache, which the client runs.
 `org.apollo.tools.InterfaceDumper` lists them

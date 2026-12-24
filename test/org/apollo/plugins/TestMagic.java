@@ -717,7 +717,7 @@ public class TestMagic {
 		assertEquals(second, fight.lastAttack(), "every 5 ticks");
 		assertTrue(fight.fighting(), "an autocast fight goes on");
 
-		fight.ruby.runScriptlet("Combat::Autocast.stance_chosen($attacker)");
+		fight.ruby.runScriptlet("Combat::Tabs.style_chosen($attacker, 0)");
 		assertFalse(bool("Combat::Autocast.active?($attacker)"));
 		assertEquals("Wind Strike", string("Combat::State.get($attacker, Combat::State::AUTOCAST_SPELL).name"),
 				"the spell kept for the box");

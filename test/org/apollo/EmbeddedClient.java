@@ -7,13 +7,18 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.stream.Collectors;
 
+import org.apollo.game.GameConstants;
 import org.apollo.game.GameService;
 import org.apollo.game.event.Event;
+import org.apollo.game.event.impl.ButtonEvent;
+import org.apollo.game.event.impl.KeepAliveEvent;
 import org.apollo.game.event.impl.SwitchItemEvent;
 import org.apollo.game.model.Inventory;
 import org.apollo.game.model.Player;
@@ -27,6 +32,8 @@ import org.apollo.net.codec.login.LoginResponse;
 import org.apollo.net.session.LoginSession;
 import org.apollo.security.IsaacRandomPair;
 import org.apollo.security.PlayerCredentials;
+import org.apollo.tools.InterfaceDumper;
+import org.apollo.tools.InterfaceDumper.Component;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
@@ -65,6 +72,22 @@ final class EmbeddedClient {
 	private static final int CONFIG = 36, INTERFACE_TEXT = 126, TAB_INTERFACE = 71, MULTI_COMBAT = 61;
 
 	/**
+	 * The option types of buttons that switch a config when clicked: from 0 to
+	 * 1 and back, or to the button's own value.
+	 */
+	private static final int TOGGLE = 4, SELECT = 5;
+
+	/**
+	 * The script instruction that reads a config.
+	 */
+	private static final int READ_CONFIG = 5;
+
+	/**
+	 * The buttons in the client's cache that switch a config, by their ids.
+	 */
+	private static Map<Integer, Component> switches;
+
+	/**
 	 * The services.
 	 */
 	private final ServerContext context;
@@ -96,7 +119,7 @@ final class EmbeddedClient {
 	private final Map<Integer, int[]> items = new ConcurrentHashMap<>();
 
 	/**
-	 * The configs it has been sent, by their ids.
+	 * The configs it shows things by, by their ids.
 	 */
 	private final Map<Integer, Integer> configs = new ConcurrentHashMap<>();
 
@@ -114,6 +137,11 @@ final class EmbeddedClient {
 	 * Whether it shows the crossed swords.
 	 */
 	private boolean multiCombat;
+
+	/**
+	 * How many configs it has been sent.
+	 */
+	private int configsSent;
 
 	/**
 	 * How many times what was written has been sent on its way.
@@ -224,6 +252,7 @@ final class EmbeddedClient {
 		} else if (message instanceof GamePacket packet && packet.getOpcode() == CONFIG) {
 			ByteBuf payload = packet.getPayload().duplicate();
 			configs.put(payload.readUnsignedShortLE(), (int) payload.readByte());
+			configsSent++;
 		} else if (message instanceof GamePacket packet && packet.getOpcode() == INTERFACE_TEXT) {
 			ByteBuf payload = packet.getPayload().duplicate();
 			String text = payload.readCharSequence(payload.readableBytes() - 3, StandardCharsets.ISO_8859_1).toString();
@@ -345,6 +374,58 @@ final class EmbeddedClient {
 	}
 
 	/**
+	 * Gets the buttons that switch a config on the client's own screen before
+	 * it tells the server.
+	 * @return The buttons, by their ids.
+	 */
+	static synchronized Map<Integer, Component> switches() {
+		if (switches == null) {
+			try {
+				switches = InterfaceDumper.load(EmbeddedServer.CACHE).stream()
+						.filter(component -> component != null && (component.optionType() == TOGGLE || component.optionType() == SELECT)
+								&& component.scripts().length > 0 && component.scripts()[0][0] == READ_CONFIG)
+						.collect(Collectors.toMap(Component::id, component -> component, (a, b) -> a, TreeMap::new));
+			} catch (Exception e) {
+				throw new AssertionError("the interfaces cannot be read", e);
+			}
+		}
+		return switches;
+	}
+
+	/**
+	 * Gets the config a button switches.
+	 * @param button The button, one of {@link #switches}.
+	 * @return The config's id.
+	 */
+	static int configOf(int button) {
+		return switches().get(button).scripts()[0][1];
+	}
+
+	/**
+	 * Clicks a button, as the real client does: if it switches a config, the
+	 * client does so first, and then tells the server.
+	 * @param button The button.
+	 */
+	void press(int button) {
+		Component component = switches().get(button);
+		if (component != null) {
+			int config = configOf(button);
+			configs.put(config, component.optionType() == TOGGLE ? 1 - configs.getOrDefault(config, 0) : component.comparators()[0][1]);
+		}
+		send(new ButtonEvent(button));
+	}
+
+	/**
+	 * Sends as many events as the server handles in a pulse, so that whatever
+	 * is sent after them before the next is lost.
+	 */
+	void flood() {
+		for (int i = 0; i < GameConstants.EVENTS_PER_PULSE; i++) {
+			send(new KeepAliveEvent());
+		}
+	}
+
+	/**
 	 * Gets whether this client shows the items the server has.
 	 * @param interfaceId The inventory's interface.
 	 * @param inventory The server's inventory.
@@ -381,12 +462,21 @@ final class EmbeddedClient {
 	}
 
 	/**
-	 * Gets the configs it has been sent, unless their values
-	 * take more than a byte.
+	 * Gets the configs it shows things by, as it was sent them or as its
+	 * buttons have switched them, unless their values take more than a byte.
 	 * @return The configs, by their ids.
 	 */
 	Map<Integer, Integer> configs() {
 		return configs;
+	}
+
+	/**
+	 * Gets how many configs it has been sent, unless their values take more
+	 * than a byte.
+	 * @return The number.
+	 */
+	int configsSent() {
+		return configsSent;
 	}
 
 	/**
@@ -415,7 +505,7 @@ final class EmbeddedClient {
 
 	/**
 	 * Has it show what a real client may still show from before it lost its
-	 * connection: "Attack", the crossed swords, a prayer and a spell. It is
+	 * connection: "Attack", the crossed swords, a prayer, a spell and notes. It is
 	 * not cleared by logging in again, so the server must say what is so.
 	 */
 	void showLeftovers() {
@@ -423,6 +513,7 @@ final class EmbeddedClient {
 		multiCombat = true;
 		configs.put(83, 1); // Thick Skin
 		configs.put(108, 3); // autocasting
+		configs.put(115, 1); // withdrawing notes
 		texts.put(352, "Ice Barrage");
 	}
 

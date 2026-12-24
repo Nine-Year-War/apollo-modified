@@ -13,7 +13,6 @@ import java.util.stream.Stream;
 
 import org.apollo.EmbeddedServer.Place;
 import org.apollo.game.GameConstants;
-import org.apollo.game.event.impl.ButtonEvent;
 import org.apollo.game.event.impl.ClosedInterfaceEvent;
 import org.apollo.game.event.impl.CommandEvent;
 import org.apollo.game.event.impl.FirstObjectActionEvent;
@@ -81,6 +80,11 @@ public final class TestServerPlugins {
 	 * the special attack bar.
 	 */
 	private static final int STANCE_CONFIG = 43, AUTOCAST_CONFIG = 108, SPECIAL_CONFIG = 301;
+
+	/**
+	 * What the bank's "Note" and "Item" buttons are lit by.
+	 */
+	private static final int NOTES_CONFIG = 115;
 
 	/**
 	 * The first prayer, Thick Skin.
@@ -175,7 +179,7 @@ public final class TestServerPlugins {
 	 * @param button The button.
 	 */
 	private static void click(EmbeddedClient client, int button) {
-		client.send(new ButtonEvent(button));
+		client.press(button);
 		pulse(1);
 	}
 
@@ -533,6 +537,7 @@ public final class TestServerPlugins {
 		assertEquals(0, client.configs().get(THICK_SKIN_CONFIG), "a prayer");
 		assertEquals(0, client.configs().get(AUTOCAST_CONFIG), "autocasting");
 		assertEquals("(none set)", client.texts().get(352), "the spell autocast");
+		assertEquals(0, client.configs().get(NOTES_CONFIG), "withdrawing notes");
 		assertEquals("Unarmed", client.texts().get(5857), "the combat tab");
 		wield(client.player(), WHIP);
 		assertEquals(12290, client.tabs().get(COMBAT_TAB), "the tab follows the weapon from then on");
@@ -778,6 +783,21 @@ public final class TestServerPlugins {
 		player.stopAction();
 		click(client, 334); // a stance: back to the staff itself
 		assertEquals(2, client.configs().get(AUTOCAST_CONFIG));
+		assertEquals(2, client.configs().get(STANCE_CONFIG));
+
+		click(client, 349);
+		assertEquals(3, client.configs().get(AUTOCAST_CONFIG));
+		assertEquals(-1, client.configs().get(STANCE_CONFIG));
+		assertEquals(List.of("You now fight with Pound (crush, aggressive)."), type(client, "style pound"));
+		assertEquals(2, client.configs().get(AUTOCAST_CONFIG), "the command does what the button does");
+		assertEquals(1, client.configs().get(STANCE_CONFIG));
+
+		click(client, 349);
+		assertEquals(-1, client.configs().get(STANCE_CONFIG));
+		player.setPrivilegeLevel(Player.PrivilegeLevel.ADMINISTRATOR);
+		type(client, "spellbook ancient");
+		assertEquals(0, client.configs().get(AUTOCAST_CONFIG), "the other book does not have the spell");
+		assertEquals(1, client.configs().get(STANCE_CONFIG));
 	}
 
 	/**

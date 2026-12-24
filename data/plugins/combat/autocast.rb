@@ -6,8 +6,8 @@
 # button. Client config 108 draws them: 0 no spell chosen (greyed), 2 a
 # spell chosen, 3 chosen and autocasting (the box lit). The box and the
 # stance buttons are one group: autocasting sets config 43 to -1, so no
-# stance is lit, and clicking a stance (the client lights it) goes back to
-# fighting with the staff, the spell kept for the box to switch back on.
+# stance is lit, and clicking a stance (see tabs.rb) goes back to fighting with
+# the staff, the spell kept for the box to switch back on.
 #
 # "Choose Spell" opens a menu of spells in place of the tab, as the game
 # did: the modern combat spells (1829), the Slayer's staff's (12050: Magic
@@ -122,20 +122,15 @@ module Combat
     def switch_on(player)
       State.set(player, State::AUTOCAST_ON, true)
       player.send ConfigEvent.new(Configs::AUTOCAST, AUTOCASTING)
-      player.send ConfigEvent.new(Configs::ATTACK_STYLE, NO_STANCE)
+      Tabs.show_style(player)
     end
 
     # Back to fighting with the staff, the spell kept. The stance lights
-    # again (the client lights one clicked by itself).
-    def switch_off(player, light_stance = true)
+    # again.
+    def switch_off(player)
       State.set(player, State::AUTOCAST_ON, false)
       player.send ConfigEvent.new(Configs::AUTOCAST, CHOSEN)
-      player.send ConfigEvent.new(Configs::ATTACK_STYLE, Weapons.stance_index(player)) if light_stance
-    end
-
-    # A stance on the staff tab was clicked.
-    def stance_chosen(player)
-      switch_off(player, false) if active?(player)
+      Tabs.show_style(player)
     end
 
     # Forgets the spell (a new weapon, the other spellbook). Costs nothing
@@ -148,7 +143,7 @@ module Combat
       player.remove_attribute(State::AUTOCAST_ON)
       player.send ConfigEvent.new(Configs::AUTOCAST, NONE)
       player.send SetInterfaceTextEvent.new(SPELL_TEXT, NONE_SET)
-      player.send ConfigEvent.new(Configs::ATTACK_STYLE, Weapons.stance_index(player)) if was_active
+      Tabs.show_style(player) if was_active
     end
 
     # Back from a menu to the weapon's tab.
@@ -175,7 +170,5 @@ on :event, :button do |ctx, player, event|
     autocast.chosen(player, id)
   elsif autocast::CANCEL_BUTTONS.include?(id)
     autocast.back(player)
-  elsif (style = Combat::Weapons.button(id)) and style[0].interface == autocast::STAFF_TAB
-    autocast.stance_chosen(player)
   end
 end

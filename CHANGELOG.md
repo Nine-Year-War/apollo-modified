@@ -110,6 +110,12 @@ and Edgeville as home.
   waiting for it. It could use up the memory every connection shares, and with
   it everyone's. The most the real client asks for at once is under 400 KB. A
   JAGGRAB or HTTP connection serves one file, as it always closed after one.
+- **A plugin that fails on a click does not keep it from the others.** Every
+  plugin after it used to miss that click: with a mistake in the combat tab's
+  script, the logout button stopped working too. The log says which script
+  failed, and on which line it starts listening. The server's own checks, such
+  as whether an object is really there, still stop a click if they fail, so
+  that no plugin gets one that was not checked (`EventHandlerChain`).
 - **Login hooks run before the player's first packet.** A command sent quickly
   enough used to be handled before plugins had set the player up.
 - **Two commands cannot have the same name.** The second used to replace the
@@ -127,6 +133,17 @@ and Edgeville as home.
 - Fixed: **an item dragged whilst teleporting or dying**, or in a burst of more
   than ten clicks on one tick, stayed where the client had put it and not where
   the server had it. Clicks on it then did nothing. The client is put right now.
+- Fixed: **a prayer clicked in such a burst could look on when it was off**, or
+  off when it was on, until it was clicked again. So could an attack style, auto
+  retaliate, running, and withdrawing as notes. The client lights those by
+  itself before it tells the server. It is put right on the same tick now, also
+  if a plugin fails on the click. What only the client knows, such as the
+  volume of the music, stays as the player set it.
+- Fixed: a window closed in such a burst stayed open on the server. After the
+  Wilderness's warning, its question did not appear.
+- Fixed: the bank still showed "Note" after logging in again, and gave items.
+- For plugins: a button that the client lights by itself is always answered with
+  a `ConfigEvent`, also when the server agrees.
 - **Healing is part of the engine again** (`SkillNormalizationTask`), as it was
   in the original Apollo. Hitpoints heal, boosts wear off and drained skills
   come back whatever plugins are loaded, at the same speed as before. Content
@@ -198,14 +215,24 @@ And one that using every plugin on the whole server showed:
 - **Hitting a training dummy gave no experience**, nor said when there was
   nothing more to learn from it. It called a method that does not exist.
 
+And one that the simulated clients showed, now that they light buttons as the
+real one does:
+
+- **`::style` on a staff that was autocasting** said you fought with the staff,
+  and went on casting. It stops the casting now, as the buttons do.
+
 ### Tests
 
-- 499 tests. New: `TestAreaMap`, `TestMultiCombat`, `TestWilderness`,
+- 515 tests. New: `TestAreaMap`, `TestMultiCombat`, `TestWilderness`,
   `TestPoison`, `TestUtilitySpells`, `TestPlacesOnTheMap`, `TestSlowClients`,
   `TestRequestWorker`, `TestSkillNormalizationTask`, `TestPasswordHash`,
   `TestAction`, `TestLogins`, `TestAddressLimits`, `TestUpdateDispatcher`,
   `TestServerConfig`, `TestSynchronizers`, `TestParallelClientSynchronizer`,
-  `TestCommandDispatcher` and `TestServerPlugins`.
+  `TestCommandDispatcher`, `TestEventHandlerChain`, `TestGameSession` and
+  `TestServerPlugins`.
+- `TestServer` loses a click on every button in the cache that the client lights
+  by itself, and then sends clicks in random bursts, for 1,000 ticks and from
+  another thread: the client always ends up showing what the server has.
 - `TestServerPlugins` uses every command and every other hook of the plugins on
   the whole server, as a client does. A new hook that no test there uses fails
   it, with the line. `TestServer` has `::changepassword` now too, as the real
@@ -215,7 +242,7 @@ And one that using every plugin on the whole server showed:
   blow go wrong one at a time, about 1,300 of them, by sword, arrow, spell and
   poison: each time the victim comes back to life, nothing is doubled, and the
   next hit lands.
-- Two hundred and sixty safeguards were taken out one at a time, and a test
+- Two hundred and ninety safeguards were taken out one at a time, and a test
   failed for all but one, which a second safeguard covers.
 
 ### The 377 protocol is frozen

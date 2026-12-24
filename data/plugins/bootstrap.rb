@@ -53,15 +53,22 @@ class ProcCommandListener < PrivilegedCommandListener
 end
 
 # An EventHandler which executes a Proc object with three arguments: the chain
-# context, the player and the event.
+# context, the player and the event. If that is not the plugin's own block but
+# one that calls it, the plugin's own is the source.
 class ProcEventHandler < EventHandler
-  def initialize(block)
+  def initialize(block, source = block)
     super() # required (with brackets!), see http://jira.codehaus.org/browse/JRUBY-679
     @block = block
+    @source = source.source_location.join(':')
   end
 
   def handle(ctx, player, event)
     @block.call ctx, player, event
+  end
+
+  # Where the plugin's own block is, for the log when it fails.
+  def toString
+    @source
   end
 end
 
@@ -181,10 +188,16 @@ end
 # raises, and the server does not start until one of them is renamed or gone.
 #
 # An event takes no arguments. The block should have three arguments: the chain
-# context, the player and the event object.
+# context, the player and the event object. If it raises, that is logged and the
+# plugins after it get the event all the same. A block that is to keep an event
+# from those after it calls ctx.break_handler_chain, before anything that may
+# go wrong.
 #
 # A button takes one argument (the id). The block should have one argument: the
-# player who clicked the button.
+# player who clicked the button. The client switches the setting of some buttons
+# itself (a prayer, an attack style) before it tells the server. A block for one
+# of those always answers with a ConfigEvent, also when it agrees: the last one
+# sent is what the client is put back to when a click gets lost.
 #
 # A login takes no arguments. The block should have one argument: the player,
 # and runs on the game thread at the start of the first pulse after login.
@@ -244,12 +257,13 @@ def on_player_option(args, proc)
 
   slot = args[0].to_i
 
-  on :event, :player_action do |ctx, player, event|
+  chosen = lambda do |ctx, player, event|
     if event.option == slot
       target = World.world.player_repository.get(event.index)
       proc.call(player, target) unless target.nil? or target == player
     end
   end
+  on_event [:player_action], chosen, proc
 end
 
 # Defines an action to be taken when a player enters or leaves an area. The
@@ -275,17 +289,19 @@ def on_button(args, proc)
 
   id = args[0].to_i
 
-  on :event, :button do |ctx, player, event|
+  clicked = lambda do |ctx, player, event|
     if event.interface_id == id
       proc.call player
     end
   end
+  on_event [:button], clicked, proc
 end
 
 # Defines an action to be taken upon an event.
 # The event can either be a symbol with the lower case, underscored class name
-# or the class itself.
-def on_event(args, proc)
+# or the class itself. The source is the plugin's own block, if the one given
+# only calls it.
+def on_event(args, proc, source = proc)
   if args.length != 1
     raise "event must have one argument"
   end
@@ -299,7 +315,7 @@ def on_event(args, proc)
   # underlying java.lang.Class.
   evt = evt.java_class if evt.is_a? Module
 
-  $ctx.add_last_event_handler evt, ProcEventHandler.new(proc)
+  $ctx.add_last_event_handler evt, ProcEventHandler.new(proc, source)
 end
 
 # Defines an action to be taken upon a command.

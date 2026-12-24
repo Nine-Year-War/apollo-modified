@@ -155,6 +155,26 @@ public class TestPluginEvents {
 	}
 
 	/**
+	 * Tests that what handles an event says which script it is in and where,
+	 * for the log, also when it was defined by one of the shorter ways.
+	 * @throws IOException if the script cannot be read.
+	 */
+	@Test
+	public void testWhereHandlersAre() throws IOException {
+		ScriptingContainer ruby = new ScriptingContainer(LocalContextScope.SINGLETHREAD, LocalVariableBehavior.PERSISTENT);
+		try {
+			ruby.runScriptlet(Files.readString(Path.of("data", "plugins", "bootstrap.rb")));
+			ruby.runScriptlet("$handlers = []; $ctx = Object.new; def $ctx.add_last_event_handler(_event, handler) = $handlers << handler");
+			ruby.runScriptlet(new StringReader("on(:event, :walk) { |ctx, player, event| }\non(:button, 5) { |player| }\n\n"
+					+ "on(:player_option, 1) { |player, target| }\n"), "/plugins/one/first.rb");
+			assertEquals(List.of("/plugins/one/first.rb:1", "/plugins/one/first.rb:2", "/plugins/one/first.rb:4"),
+					ruby.runScriptlet("$handlers.map { |handler| java.lang.String.value_of(handler) }"));
+		} finally {
+			ruby.terminate();
+		}
+	}
+
+	/**
 	 * Tests the list of {@code ::maxbank}: comments and empty lines are
 	 * skipped, and a line that is not an item stops the plugin from loading,
 	 * and says which line it is.

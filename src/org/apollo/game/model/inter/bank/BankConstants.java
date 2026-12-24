@@ -43,6 +43,12 @@ public final class BankConstants {
 	public static final int EMPTY_SIDEBAR_ID = 197;
 
 	/**
+	 * The client config of the buttons under the bank: 0 to withdraw items as
+	 * they are, 1 as notes.
+	 */
+	public static final int WITHDRAW_AS_NOTES_CONFIG = 115;
+
+	/**
 	 * Default private constructor to prevent instantiation.
 	 */
 	private BankConstants() {

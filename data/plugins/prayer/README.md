@@ -19,7 +19,9 @@ The eighteen prayers of the prayer tab (interface 5608), Thick Skin to Smite,
 on buttons 5609 to 5623 and 683 to 685, lit by configs 83 to 100. The client
 lights or dims a prayer itself when its button is clicked; the server then
 switches it on or off, or dims it again if it may not be used (too low a
-level, no points, dying). Prayers of a group replace each other: the three
+level, no points, dying). It answers every click with the prayer's config, also
+when it agrees: if a click is lost, or goes wrong, the client is put back to
+what it was last sent. Prayers of a group replace each other: the three
 Defence, Strength and Attack tiers, and the overhead prayers (protection,
 Retribution, Redemption, Smite).
 

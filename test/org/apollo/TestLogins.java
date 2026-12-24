@@ -60,6 +60,12 @@ public final class TestLogins {
 		private volatile String waiting;
 
 		/**
+		 * Whether it turns away whoever it has not started on, which takes no
+		 * time: a new player's password takes a lot of hashing.
+		 */
+		private volatile boolean turningAway;
+
+		/**
 		 * How many games it has loaded and is waiting with.
 		 */
 		private final Semaphore loaded = new Semaphore(0);
@@ -71,6 +77,9 @@ public final class TestLogins {
 
 		@Override
 		public PlayerLoaderResponse loadPlayer(PlayerCredentials credentials) throws Exception {
+			if (turningAway) {
+				return new PlayerLoaderResponse(LoginConstants.STATUS_COULD_NOT_COMPLETE);
+			}
 			PlayerLoaderResponse response = new BinaryPlayerLoader(saves).loadPlayer(credentials);
 			if (credentials.getPassword().equals(waiting)) {
 				loaded.release();
@@ -230,6 +239,7 @@ public final class TestLogins {
 
 		// a new password needs the same threads: it cannot be had now, but it can later
 		assertEquals("Your password couldn't be changed.", changePassword(inside));
+		loader.turningAway = true;
 		loader.gate.countDown();
 		assertNotNull(clients.getFirst().enter());
 		for (int tick = 0; tick < 10; tick++) {

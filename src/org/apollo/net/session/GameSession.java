@@ -1,5 +1,8 @@
 package org.apollo.net.session;
 
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.logging.Level;
@@ -14,6 +17,7 @@ import org.apollo.game.event.handler.chain.EventHandlerChain;
 import org.apollo.game.event.impl.ButtonEvent;
 import org.apollo.game.event.impl.ChatEvent;
 import org.apollo.game.event.impl.ClosedInterfaceEvent;
+import org.apollo.game.event.impl.ConfigEvent;
 import org.apollo.game.event.impl.KeepAliveEvent;
 import org.apollo.game.event.impl.LogoutEvent;
 import org.apollo.game.event.impl.SwitchItemEvent;
@@ -58,11 +62,27 @@ public final class GameSession extends Session {
 	private boolean droppedEvents;
 
 	/**
-	 * Whether an item the player dragged has been dropped with the event, so
-	 * that the client shows it where the server does not have it. Set on the
-	 * channel's event loop and cleared on the game thread.
+	 * Whether the client may show an item where the server does not have it,
+	 * or a setting the server does not have: it moves an item that is dragged,
+	 * and switches the setting of a button that is clicked, before it tells
+	 * the server. That is so if the event was dropped, or handling it failed.
+	 * Set on the channel's event loop or the game thread, and cleared on the
+	 * game thread.
 	 */
-	private volatile boolean droppedDrag;
+	private volatile boolean wrongItems, wrongSettings;
+
+	/**
+	 * Whether the client has closed a window and the event was dropped. Set on
+	 * the channel's event loop and cleared on the game thread.
+	 */
+	private volatile boolean droppedClose;
+
+	/**
+	 * The settings the client has been sent, by their ids: the last value of
+	 * each is what the server has. Only used by the thread the player is being
+	 * served on.
+	 */
+	private final Map<Integer, ConfigEvent> settings = new TreeMap<>();
 
 	/**
 	 * Creates a login session for the specified channel.
@@ -81,8 +101,10 @@ public final class GameSession extends Session {
 		if (eventQueue.offer((Event) message)) {
 			return;
 		}
-		if (message instanceof SwitchItemEvent) {
-			droppedDrag = true;
+		if (message instanceof ClosedInterfaceEvent) {
+			droppedClose = true;
+		} else {
+			markWrong((Event) message);
 		}
 		if (!droppedEvents) {
 			droppedEvents = true;
@@ -110,6 +132,9 @@ public final class GameSession extends Session {
 			return;
 		}
 
+		if (event instanceof ConfigEvent setting) {
+			settings.put(setting.getId(), setting);
+		}
 		if (event.getClass() == LogoutEvent.class) {
 			channel.writeAndFlush(packet).addListener(ChannelFutureListener.CLOSE);
 		} else {
@@ -149,7 +174,6 @@ public final class GameSession extends Session {
 	 * holds, however fast the client sends more.
 	 * @param chainGroup The event chain group.
 	 */
-	@SuppressWarnings("unchecked")
 	public void handlePendingEvents(EventHandlerChainGroup chainGroup) {
 		Event event;
 		for (int i = 0; i < GameConstants.EVENTS_PER_PULSE && (event = eventQueue.poll()) != null; i++) {
@@ -157,46 +181,92 @@ public final class GameSession extends Session {
 				continue;
 			}
 
-			// this lookup code really sucks!
-			// TODO improve it!
-			Class<? extends Event> eventType = event.getClass();
-			EventHandlerChain<Event> chain = (EventHandlerChain<Event>) chainGroup.getChain(eventType);
-
-			while (chain == null && eventType != null) {
-				eventType = (Class<? extends Event>) eventType.getSuperclass();
-				if (eventType == Event.class) {
-					eventType = null;
-				} else {
-					chain = (EventHandlerChain<Event>) chainGroup.getChain(eventType);
-				}
-			}
-
-			if (chain == null) {
-				logger.warning("No chain for event: " + event.getClass().getName() + ".");
-			} else {
-				try {
-					chain.handle(player, event);
-				} catch (Throwable t) {
-					// even an Error: it must not end the tick for everyone else
-					logger.log(Level.SEVERE, "Error handling event for " + player + ".", t);
-				}
-			}
+			handle(chainGroup, event);
 		}
 
-		refreshAfterDroppedDrag();
+		catchUp(chainGroup);
 	}
 
 	/**
-	 * Shows the player their items as they are, if one they dragged was
-	 * dropped. It costs one refresh a pulse at most, however many were.
+	 * Handles an event.
+	 * @param chainGroup The event chain group.
+	 * @param event The event.
 	 */
-	private void refreshAfterDroppedDrag() {
-		if (droppedDrag) {
-			droppedDrag = false; // first: another may be dropped meanwhile
+	@SuppressWarnings("unchecked")
+	private void handle(EventHandlerChainGroup chainGroup, Event event) {
+		// this lookup code really sucks!
+		// TODO improve it!
+		Class<? extends Event> eventType = event.getClass();
+		EventHandlerChain<Event> chain = (EventHandlerChain<Event>) chainGroup.getChain(eventType);
+
+		while (chain == null && eventType != null) {
+			eventType = (Class<? extends Event>) eventType.getSuperclass();
+			if (eventType == Event.class) {
+				eventType = null;
+			} else {
+				chain = (EventHandlerChain<Event>) chainGroup.getChain(eventType);
+			}
+		}
+
+		if (chain == null) {
+			logger.warning("No chain for event: " + event.getClass().getName() + ".");
+			return;
+		}
+
+		boolean handled = false;
+		try {
+			handled = chain.handle(player, event);
+		} catch (Throwable t) {
+			// even an Error: it must not end the tick for everyone else
+			logger.log(Level.SEVERE, "Error handling event for " + player + ".", t);
+		}
+		if (!handled) {
+			markWrong(event);
+		}
+	}
+
+	/**
+	 * Marks what the client may show wrongly, now that an event was dropped or
+	 * handling it failed.
+	 * @param event The event.
+	 */
+	private void markWrong(Event event) {
+		if (event instanceof SwitchItemEvent) {
+			wrongItems = true;
+		} else if (event instanceof ButtonEvent) {
+			wrongSettings = true;
+		}
+	}
+
+	/**
+	 * Makes up for events that were dropped or failed, where the client has
+	 * already done its part: a window it has closed is closed, and it is sent
+	 * its items and settings as they are. That is done once a pulse at most,
+	 * however many events there were. Each is noted as done first, as another
+	 * event may be dropped meanwhile.
+	 * <p>
+	 * Clicks still on their way do not matter: the client has switched their
+	 * settings before it gets these, and whatever handles a button that
+	 * switches a setting sends that setting again.
+	 * @param chainGroup The event chain group.
+	 */
+	private void catchUp(EventHandlerChainGroup chainGroup) {
+		if (droppedClose) {
+			droppedClose = false;
+			handle(chainGroup, new ClosedInterfaceEvent());
+		}
+		if (wrongItems) {
+			wrongItems = false;
 			player.getInventory().forceRefresh();
 			if (player.getInterfaceSet().contains(BankConstants.BANK_WINDOW_ID)) {
 				player.getBank().forceRefresh();
 			}
+		}
+		if (wrongSettings) {
+			wrongSettings = false;
+			// only those it has been sent: others, such as the volume of the
+			// music, are the client's own, and right as they are
+			List.copyOf(settings.values()).forEach(this::dispatchEvent);
 		}
 	}
 

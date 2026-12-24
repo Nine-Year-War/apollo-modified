@@ -34,7 +34,7 @@ final class EmbeddedServer {
 	/**
 	 * The cache.
 	 */
-	private static final File CACHE = new File("data/fs/377");
+	static final File CACHE = new File("data/fs/377");
 
 	/**
 	 * The services, or {@code null} if it has not been started.

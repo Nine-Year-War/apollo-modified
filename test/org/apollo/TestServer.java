@@ -11,7 +11,11 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import org.apollo.game.model.def.ItemDefinition;
 import org.apollo.game.model.area.Area;
@@ -20,6 +24,7 @@ import org.apollo.game.event.impl.MagicOnObjectEvent;
 import org.apollo.game.event.impl.MagicOnItemEvent;
 import org.apollo.game.GameConstants;
 import org.apollo.game.action.Action;
+import org.apollo.game.event.handler.chain.EventHandlerChain;
 import org.apollo.game.event.handler.impl.DropItemEventHandler;
 import org.apollo.game.event.impl.ButtonEvent;
 import org.apollo.game.event.impl.ClosedInterfaceEvent;
@@ -54,6 +59,7 @@ import org.apollo.net.release.EventEncoder;
 import org.apollo.net.release.Release;
 import org.apollo.net.session.GameSession;
 import org.apollo.security.PlayerCredentials;
+import org.jruby.embed.ScriptingContainer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -100,6 +106,11 @@ public final class TestServer {
 	private static final int COPPER_ROCK = 2090, COPPER_ORE = 436, BRONZE_PICKAXE = 1265;
 
 	/**
+	 * A staff, whose combat tab has autocasting.
+	 */
+	private static final int STAFF = 1381;
+
+	/**
 	 * The logout button.
 	 */
 	private static final int LOGOUT = 2458;
@@ -109,6 +120,40 @@ public final class TestServer {
 	 */
 	@TempDir
 	static Path saves;
+
+	/**
+	 * The settings only the client knows: music (18 and 19), brightness, the
+	 * volumes, the mouse buttons, chat effects, quizzes and the like (261 to
+	 * 263), split private chat, how the bank is rearranged and accept aid. The
+	 * server never sends them, and does nothing when they are clicked.
+	 */
+	private static final Set<Integer> CLIENT_SETTINGS = Set.of(18, 19, 166, 168, 169, 170, 171, 261, 262, 263, 287, 304, 427);
+
+	/**
+	 * A combat tab the server never shows, for staffs that cannot autocast.
+	 */
+	private static final int UNUSED_TAB = 6103;
+
+	/**
+	 * The first prayer, Thick Skin, and the setting that lights it.
+	 */
+	private static final int THICK_SKIN = 5609, THICK_SKIN_CONFIG = 83;
+
+	/**
+	 * What the server has of every setting a player's client lights buttons
+	 * by, except those that are {@link #CLIENT_SETTINGS}: by a script, for the
+	 * player {@code $clicker}.
+	 */
+	private static final String SETTINGS = """
+			auto = Combat::Autocast
+			staff = Combat::State.get($clicker, Combat::State::AUTOCAST_SPELL)
+			Prayer::BOOK.to_h { |prayer| [prayer.config, Prayer.active?($clicker, prayer.key) ? 1 : 0] }.merge(
+			  43 => auto.active?($clicker) ? auto::NO_STANCE : Combat::Weapons.stance_index($clicker),
+			  108 => auto.active?($clicker) ? auto::AUTOCASTING : staff ? auto::CHOSEN : auto::NONE,
+			  115 => $clicker.withdrawing_notes? ? 1 : 0,
+			  172 => Combat.auto_retaliate?($clicker) ? 0 : 1,
+			  173 => $clicker.run_energy.enabled? ? 1 : 0)
+			""";
 
 	/**
 	 * The obelisk that charges air orbs.
@@ -429,6 +474,267 @@ public final class TestServer {
 		assertEquals(WHIP, inventory.get(0).getId(), "more than a pulse's worth of events");
 		assertTrue(client.shows(items, inventory), "after too many events");
 		assertTrue(client.shows(bank, player.getBank()), "the bank, after too many events");
+	}
+
+	/**
+	 * Raises all of a player's skills to 99, and has them hold a staff.
+	 * @param player The player.
+	 */
+	private static void prepare(Player player) {
+		for (int id = 0; id < player.getSkillSet().size(); id++) {
+			player.getSkillSet().setSkill(id, new Skill(SkillSet.getExperienceForLevel(99), 99, 99));
+		}
+		player.getEquipment().set(EquipmentConstants.WEAPON, new Item(STAFF));
+	}
+
+	/**
+	 * Gets the buttons a client may be shown that switch a setting.
+	 * @return The buttons.
+	 */
+	private static List<Integer> settingButtons() {
+		List<Integer> buttons = new ArrayList<>(EmbeddedClient.switches().keySet());
+		buttons.removeIf(button -> EmbeddedClient.switches().get(button).parent() == UNUSED_TAB);
+		return buttons;
+	}
+
+	/**
+	 * Checks that a client shows a player's settings as the server has them.
+	 * @param client The client.
+	 * @param when When, for the message.
+	 */
+	private static void checkSettings(EmbeddedClient client, String when) {
+		ScriptingContainer ruby = new ScriptingContainer();
+		ruby.put("$clicker", client.player());
+		Map<Integer, Integer> expected = new TreeMap<>(), shown = new TreeMap<>();
+		((Map<?, ?>) ruby.runScriptlet(SETTINGS)).forEach((id, value) -> expected.put(((Number) id).intValue(), ((Number) value).intValue()));
+		expected.keySet().forEach(id -> shown.put(id, client.configs().get(id)));
+		assertEquals(expected, shown, when);
+	}
+
+	/**
+	 * Tests a click on a prayer that is lost in a burst: the client has lit it
+	 * already, or put it out, and is put right.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	@Test
+	public void testLostPrayerClick() throws InterruptedException {
+		EmbeddedClient client = logIn("believer", 3222, 3222);
+		prepare(client.player());
+		client.flood();
+		client.press(THICK_SKIN);
+		assertEquals(1, client.configs().get(THICK_SKIN_CONFIG), "the client has lit it");
+		pulse(1);
+		checkSettings(client, "switched on");
+		assertEquals(0, client.configs().get(THICK_SKIN_CONFIG));
+
+		client.press(THICK_SKIN);
+		pulse(1);
+		assertEquals(1, client.configs().get(THICK_SKIN_CONFIG), "a click that gets through");
+		client.flood();
+		client.press(THICK_SKIN);
+		assertEquals(0, client.configs().get(THICK_SKIN_CONFIG), "the client has put it out");
+		pulse(1);
+		checkSettings(client, "switched off");
+		assertEquals(1, client.configs().get(THICK_SKIN_CONFIG));
+	}
+
+	/**
+	 * Tests every button in the cache that the client switches a setting by:
+	 * clicked in a burst, the setting is put back, unless only the client
+	 * knows it. Then it is left as the player has set it.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	@Test
+	public void testEveryLostClick() throws InterruptedException {
+		EmbeddedClient client = logIn("fidget", 3222, 3222);
+		prepare(client.player());
+		pulse(1);
+		int restored = 0;
+		for (int button : settingButtons()) {
+			int config = EmbeddedClient.configOf(button);
+			client.press(button);
+			pulse(1);
+			checkSettings(client, "after button " + button);
+			Integer before = client.configs().get(config);
+			client.flood();
+			client.press(button);
+			int clicked = client.configs().get(config);
+			pulse(1);
+			checkSettings(client, "after losing button " + button);
+			if (CLIENT_SETTINGS.contains(config)) {
+				assertEquals(clicked, client.configs().get(config), "config " + config + " is the client's own, button " + button);
+			} else {
+				assertEquals(before, client.configs().get(config), "config " + config + ", button " + button);
+				restored++;
+			}
+		}
+		assertEquals(18 + 60 + 2 + 2 + 2, restored, "prayers, stances, auto retaliate, running and notes");
+	}
+
+	/**
+	 * Tests any clicks in any numbers, whilst the weapon changes: after every
+	 * pulse the client shows what the server has.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	@Test
+	public void testBurstsOfClicks() throws InterruptedException {
+		EmbeddedClient client = logIn("masher", 3222, 3222);
+		Player player = client.player();
+		prepare(player);
+		List<Integer> buttons = settingButtons();
+		buttons.removeIf(button -> CLIENT_SETTINGS.contains(EmbeddedClient.configOf(button)));
+		buttons.addAll(List.of(349, 349, 349, 353, 1830, 1830, 334, 335, 336)); // the staff's tab
+		Random random = new Random(317);
+		for (int i = 0; i < 1000; i++) {
+			for (int clicks = random.nextInt(25); clicks > 0; clicks--) {
+				client.press(buttons.get(random.nextInt(buttons.size())));
+			}
+			if (random.nextInt(10) == 0) {
+				player.getEquipment().set(EquipmentConstants.WEAPON, random.nextBoolean() ? new Item(random.nextBoolean() ? STAFF : WHIP) : null);
+			}
+			if (random.nextInt(20) == 0) {
+				player.getSkillSet().setSkill(Skill.PRAYER, new Skill(SkillSet.getExperienceForLevel(99), 99, 99));
+			}
+			pulse(1);
+			checkSettings(client, "pulse " + i);
+		}
+	}
+
+	/**
+	 * Tests clicks that arrive whilst the game handles others, as they do from
+	 * the network's threads: once they stop, the client shows what the server
+	 * has.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	@Test
+	public void testClicksFromAnotherThread() throws InterruptedException {
+		EmbeddedClient client = logIn("racer", 3222, 3222);
+		prepare(client.player());
+		List<Integer> buttons = settingButtons();
+		buttons.removeIf(button -> CLIENT_SETTINGS.contains(EmbeddedClient.configOf(button)));
+		for (int round = 0; round < 200; round++) {
+			Random random = new Random(round);
+			Thread network = new Thread(() -> {
+				for (int i = 0; i < 40; i++) {
+					client.press(buttons.get(random.nextInt(buttons.size())));
+				}
+			});
+			network.start();
+			while (network.isAlive()) {
+				pulse(1);
+			}
+			network.join();
+			pulse(2);
+			checkSettings(client, "round " + round);
+		}
+	}
+
+	/**
+	 * Tests that settings are sent again only after a click was lost, once,
+	 * and however many were lost.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	@Test
+	public void testSettingsAreSentOnce() throws InterruptedException {
+		EmbeddedClient client = logIn("counter", 3222, 3222);
+		pulse(1);
+		client.configs().clear();
+		client.flood();
+		pulse(2);
+		assertEquals(Map.of(), client.configs(), "nothing was lost");
+		client.flood();
+		client.send(new KeepAliveEvent());
+		pulse(2);
+		assertEquals(Map.of(), client.configs(), "nothing the client shows was lost");
+
+		client.flood();
+		for (int i = 0; i < 100; i++) {
+			client.press(THICK_SKIN);
+		}
+		int sent = client.configsSent();
+		pulse(1);
+		int settings = client.configsSent() - sent;
+		assertTrue(settings >= 18 + 5 && settings < 30, settings + " settings");
+		pulse(1);
+		assertEquals(sent + settings, client.configsSent(), "and not again");
+	}
+
+	/**
+	 * Tests closing a window in a burst: the server hears of it all the same,
+	 * so the Wilderness's question follows its warning.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	@Test
+	public void testLostClose() throws InterruptedException {
+		EmbeddedClient client = logIn("hurried", 3087, 3518);
+		Player player = client.player();
+		client.send(new WalkEvent(new Position[] { new Position(3087, 3521) }, false));
+		pulse(3);
+		assertTrue(player.getInterfaceSet().contains(1908));
+		client.flood();
+		client.send(new ClosedInterfaceEvent());
+		pulse(2);
+		assertTrue(player.getInterfaceSet().contains(2469), "the question");
+		client.send(new ButtonEvent(2471)); // yes
+		pulse(4);
+		assertEquals(new Position(3087, 3521), player.getPosition());
+
+		client.send(new CommandEvent("bank"));
+		pulse(1);
+		assertTrue(player.getInterfaceSet().contains(BankConstants.BANK_WINDOW_ID));
+		client.flood();
+		client.send(new ClosedInterfaceEvent());
+		client.send(new ClosedInterfaceEvent());
+		pulse(1);
+		assertFalse(player.getInterfaceSet().isOpen(), "the bank");
+		client.send(new CommandEvent("bank"));
+		pulse(2);
+		assertTrue(player.getInterfaceSet().contains(BankConstants.BANK_WINDOW_ID), "closed once, not for ever");
+	}
+
+	/**
+	 * Tests a plugin that fails on a click: the plugins after it get the click
+	 * all the same, and what the client showed too soon is put right.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	@Test
+	public void testFailingOnAClick() throws InterruptedException {
+		Logger logger = Logger.getLogger(EventHandlerChain.class.getName());
+		logger.setLevel(Level.OFF); // it is meant to fail
+		ScriptingContainer ruby = new ScriptingContainer();
+		ruby.runScriptlet("""
+				def fail_in(mod, name)
+				  $whole = mod.method(name)
+				  $mend = -> { mod.define_singleton_method(name, $whole) }
+				  mod.define_singleton_method(name) { |*| raise java.lang.NoSuchMethodError.new("#{name}, for this test") }
+				end
+				""");
+		try {
+			EmbeddedClient client = logIn("jinxed", 3222, 3222);
+			Player player = client.player();
+			prepare(player);
+			ruby.runScriptlet("fail_in(Prayer, :activate)");
+			client.press(THICK_SKIN);
+			assertEquals(1, client.configs().get(THICK_SKIN_CONFIG), "the client has lit it");
+			pulse(1);
+			ruby.runScriptlet("$mend.call");
+			assertEquals(0, client.configs().get(THICK_SKIN_CONFIG), "a prayer that failed");
+			checkSettings(client, "after the prayer plugin failed");
+			client.press(THICK_SKIN);
+			pulse(1);
+			checkSettings(client, "after it worked");
+			assertEquals(1, client.configs().get(THICK_SKIN_CONFIG));
+
+			// the combat tab's hooks come before the logout button's
+			ruby.runScriptlet("fail_in(Combat::Weapons, :button)");
+			client.press(LOGOUT);
+			pulse(1);
+			ruby.runScriptlet("$mend.call");
+			assertFalse(client.isConnected(), "the logout plugin heard of it");
+		} finally {
+			ruby.runScriptlet("$mend.call");
+			logger.setLevel(null);
+		}
 	}
 
 	/**

@@ -7,8 +7,9 @@
 # equipment slot changes, through an inventory listener on the equipment. A
 # change of amount only (an arrow fired, a dart thrown) leaves the tab as it
 # is and costs a comparison. Buttons arrive as
-# ButtonEvents; the client has already updated its own config for style and
-# auto retaliate buttons, so the server only records the choice.
+# ButtonEvents. The client has already updated its own config for style and auto
+# retaliate buttons. The server records the choice and sends it back: what a
+# client was last sent is what it is put back to when a click is lost.
 
 require 'java'
 require 'set'
@@ -56,7 +57,7 @@ module Combat
       refresh_combat_tab(player)
       refresh_bonuses(player)
       Weapons.apply_movement(player)
-      player.send ConfigEvent.new(Configs::AUTO_RETALIATE, Combat.auto_retaliate?(player) ? 0 : 1)
+      show_auto_retaliate(player)
     end
 
     # Shows the tab for the player's weapon: its name and model, the chosen
@@ -81,7 +82,7 @@ module Combat
         model = profile.item_id || SetInterfaceItemModelEvent::NO_ITEM
         player.send SetInterfaceItemModelEvent.new(weapon_class.model, model, WEAPON_MODEL_ZOOM)
       end
-      player.send ConfigEvent.new(Configs::ATTACK_STYLE, Weapons.stance_index(player))
+      show_style(player)
 
       if weapon_class.special_bar
         player.send SetInterfaceHiddenEvent.new(weapon_class.special_bar, Specials.of(player).nil?)
@@ -117,18 +118,36 @@ module Combat
     end
 
     # A combat tab style button: records the stance if the button is on the
-    # tab the player has, or puts the client back right if it is not (a click
-    # from a tab that has since changed).
+    # tab the player has. If it is not (a click from a tab that has since
+    # changed), the client is put back right.
     def style_clicked(player, weapon_class, index)
       if Weapons.profile_for(player).weapon_class.interface == weapon_class.interface
-        Weapons.choose_stance(player, index)
+        style_chosen(player, index)
       else
-        player.send ConfigEvent.new(Configs::ATTACK_STYLE, Weapons.stance_index(player))
+        show_style(player)
       end
     end
 
-    def auto_retaliate_clicked(player, enabled)
+    # Fights in a stance from now on, and with the weapon itself if it was
+    # autocasting.
+    def style_chosen(player, index)
+      Weapons.choose_stance(player, index)
+      Autocast.active?(player) ? Autocast.switch_off(player) : show_style(player)
+    end
+
+    # Lights the stance the player fights in, or none if they autocast.
+    def show_style(player)
+      style = Autocast.active?(player) ? Autocast::NO_STANCE : Weapons.stance_index(player)
+      player.send ConfigEvent.new(Configs::ATTACK_STYLE, style)
+    end
+
+    def auto_retaliate_chosen(player, enabled)
       State.set(player, State::AUTO_RETALIATE, enabled)
+      show_auto_retaliate(player)
+    end
+
+    def show_auto_retaliate(player)
+      player.send ConfigEvent.new(Configs::AUTO_RETALIATE, Combat.auto_retaliate?(player) ? 0 : 1)
     end
 
     SPECIAL_BUTTONS = Weapons::CLASSES.values.filter_map(&:special_button).to_set.freeze
@@ -147,8 +166,8 @@ on :event, :button do |ctx, player, event|
   elsif Combat::Tabs::SPECIAL_BUTTONS.include?(id)
     Combat::Specials.clicked(player)
   elsif id == Combat::AUTO_RETALIATE_ON_BUTTON
-    Combat::Tabs.auto_retaliate_clicked(player, true)
+    Combat::Tabs.auto_retaliate_chosen(player, true)
   elsif id == Combat::AUTO_RETALIATE_OFF_BUTTON
-    Combat::Tabs.auto_retaliate_clicked(player, false)
+    Combat::Tabs.auto_retaliate_chosen(player, false)
   end
 end

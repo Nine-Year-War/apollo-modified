@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Queue;
 
 import org.apollo.game.event.Event;
+import org.apollo.game.event.impl.ConfigEvent;
 import org.apollo.game.event.impl.IdAssignmentEvent;
 import org.apollo.game.event.impl.LogoutEvent;
 import org.apollo.game.event.impl.SwitchTabInterfaceEvent;
@@ -542,6 +543,9 @@ public final class Player extends Character {
 
 		// run energy and the run button (the weight follows on the next tick)
 		runEnergy.refresh();
+
+		// the client may still show what was chosen before it logged in again
+		setWithdrawingNotes(withdrawingNotes);
 	}
 
 	@Override
@@ -840,11 +844,12 @@ public final class Player extends Character {
 	}
 
 	/**
-	 * Sets the withdrawing notes flag.
+	 * Sets the withdrawing notes flag, and shows the client the result.
 	 * @param withdrawingNotes The flag.
 	 */
 	public void setWithdrawingNotes(boolean withdrawingNotes) {
 		this.withdrawingNotes = withdrawingNotes;
+		send(new ConfigEvent(BankConstants.WITHDRAW_AS_NOTES_CONFIG, withdrawingNotes ? 1 : 0));
 	}
 
 	@Override
