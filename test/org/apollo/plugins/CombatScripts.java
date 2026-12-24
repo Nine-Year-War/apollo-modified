@@ -15,9 +15,10 @@ import org.jruby.embed.ScriptingContainer;
  * tasks landing hits in flight and hurting the poisoned are scheduled in the
  * world by hand, and player combat is allowed everywhere: most tests fight in
  * Lumbridge. (Those of where it is allowed turn that off, and
- * {@code TestServer} plays with the plugins as they are installed.) The other
- * tasks the scripts schedule as they load are in {@code $scheduled}, each as
- * its arguments and its block, for a test that needs them.
+ * {@code TestServer} and {@code TestServerPlugins} play with the plugins as
+ * they are installed.) The other tasks the scripts schedule as they load are
+ * in {@code $scheduled}, each as its arguments and its block, for a test that
+ * needs them.
  */
 final class CombatScripts {
 

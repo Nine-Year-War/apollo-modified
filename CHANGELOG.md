@@ -112,6 +112,11 @@ and Edgeville as home.
   JAGGRAB or HTTP connection serves one file, as it always closed after one.
 - **Login hooks run before the player's first packet.** A command sent quickly
   enough used to be handled before plugins had set the player up.
+- **Two commands cannot have the same name.** The second used to replace the
+  first without a word, even `::credits` or `::changepassword`. Now the server
+  does not start, and says which scripts, and which lines, have the two. Rename
+  one, or remove its plugin. Capitals make no difference, whatever language the
+  computer is set to.
 
 ### Items and healing
 
@@ -127,6 +132,10 @@ and Edgeville as home.
   come back whatever plugins are loaded, at the same speed as before. Content
   can make a skill recover rapidly (`SkillSet#setRapidRecovery`), as Rapid Heal
   and Rapid Restore do.
+- **`::maxbank`**, for every player: raises each item listed in
+  `data/maxbank.txt` to 1,000,000 in their bank. It takes nothing away, and
+  says so if the bank has no room for some of them. The list is read when the
+  server starts, and a line in it that is not an item stops the start.
 
 ### Edgeville
 
@@ -184,20 +193,30 @@ Four things the 317 client showed to be wrong:
   again, which it does by itself. A fight that keeps the player in the world
   for longer than it keeps trying still shuts them out.
 
+And one that using every plugin on the whole server showed:
+
+- **Hitting a training dummy gave no experience**, nor said when there was
+  nothing more to learn from it. It called a method that does not exist.
+
 ### Tests
 
-- 470 tests. New: `TestAreaMap`, `TestMultiCombat`, `TestWilderness`,
+- 499 tests. New: `TestAreaMap`, `TestMultiCombat`, `TestWilderness`,
   `TestPoison`, `TestUtilitySpells`, `TestPlacesOnTheMap`, `TestSlowClients`,
   `TestRequestWorker`, `TestSkillNormalizationTask`, `TestPasswordHash`,
   `TestAction`, `TestLogins`, `TestAddressLimits`, `TestUpdateDispatcher`,
-  `TestServerConfig`, `TestSynchronizers` and `TestParallelClientSynchronizer`.
+  `TestServerConfig`, `TestSynchronizers`, `TestParallelClientSynchronizer`,
+  `TestCommandDispatcher` and `TestServerPlugins`.
+- `TestServerPlugins` uses every command and every other hook of the plugins on
+  the whole server, as a client does. A new hook that no test there uses fails
+  it, with the line. `TestServer` has `::changepassword` now too, as the real
+  server does.
 - `TestBinaryPlayerFiles` loads files of every format, and one cut short at
   every length. `TestPluginFaults` has the calls that plugins make in a killing
   blow go wrong one at a time, about 1,300 of them, by sword, arrow, spell and
   poison: each time the victim comes back to life, nothing is doubled, and the
   next hit lands.
-- Two hundred safeguards were taken out one at a time, and a test failed for all
-  but one, which a second safeguard covers.
+- Two hundred and sixty safeguards were taken out one at a time, and a test
+  failed for all but one, which a second safeguard covers.
 
 ### The 377 protocol is frozen
 

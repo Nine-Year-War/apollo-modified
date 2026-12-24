@@ -33,7 +33,7 @@ class DummyAction < DistancedAction
     else
       skills = character.skill_set
 
-      if skills.skill(Skill::ATTACK).maximum_level >= LEVEL_THRESHOLD then
+      if skills.get_skill(Skill::ATTACK).maximum_level >= LEVEL_THRESHOLD
         character.send_message "There is nothing more you can learn from hitting a dummy."
       else
         skills.add_experience Skill::ATTACK, EXP_PER_HIT

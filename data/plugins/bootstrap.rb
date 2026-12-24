@@ -45,6 +45,11 @@ class ProcCommandListener < PrivilegedCommandListener
   def executePrivileged(player, command)
     @block.call player, command
   end
+
+  # Where the command is defined, for whoever finds its name taken.
+  def toString
+    @block.source_location.join(':')
+  end
 end
 
 # An EventHandler which executes a Proc object with three arguments: the chain
@@ -171,7 +176,9 @@ end
 #
 # A command takes one or two arguments (the command name and optionally the
 # minimum rights level to use it). The minimum rights level defaults to
-# STANDARD. The block should have two arguments: player and command.
+# STANDARD. The block should have two arguments: player and command. A name can
+# only be used once, whatever its capitals: a second command of the same name
+# raises, and the server does not start until one of them is renamed or gone.
 #
 # An event takes no arguments. The block should have three arguments: the chain
 # context, the player and the event object.

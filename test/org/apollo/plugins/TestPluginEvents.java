@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.StringReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -14,6 +15,7 @@ import java.util.stream.Stream;
 
 import org.apollo.fs.IndexedFileSystem;
 import org.apollo.fs.parser.StaticObjectDefinitionParser;
+import org.apollo.game.command.Command;
 import org.apollo.game.model.Player;
 import org.apollo.game.model.Position;
 import org.apollo.game.model.World;
@@ -21,11 +23,14 @@ import org.apollo.game.model.area.Area;
 import org.apollo.game.model.area.AreaMap;
 import org.apollo.game.model.def.StaticObjectDefinition;
 import org.apollo.security.PlayerCredentials;
+import org.apollo.util.plugin.PluginContext;
+import org.jruby.embed.EvalFailedException;
 import org.jruby.embed.LocalContextScope;
 import org.jruby.embed.LocalVariableBehavior;
 import org.jruby.embed.ScriptingContainer;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Checks what the plugins ask to hear of. No plugin may handle the numbered item or object option events
@@ -117,6 +122,63 @@ public class TestPluginEvents {
 			assertEquals(List.of(1L, 3L), ruby.runScriptlet("[1, 2, 3, 4].each_with_object([]) { |n, seen| "
 					+ "break seen if n == 4; safely('a test') { next if n == 2; seen << n } }"));
 			assertEquals("out", ruby.runScriptlet("catch(:done) { safely('a test') { throw :done, 'out' } }"));
+		} finally {
+			ruby.terminate();
+		}
+	}
+
+	/**
+	 * Tests two plugins with a command of the same name: the second does not
+	 * load, and says which script has it, and where. The first keeps it.
+	 * @throws IOException if the script cannot be read.
+	 */
+	@Test
+	public void testTakenCommand() throws IOException {
+		ScriptingContainer ruby = new ScriptingContainer(LocalContextScope.SINGLETHREAD, LocalVariableBehavior.PERSISTENT);
+		try {
+			ruby.runScriptlet(Files.readString(Path.of("data", "plugins", "bootstrap.rb")));
+			ruby.put("$ctx", new PluginContext(null));
+			String script = "$ran = []\n\non(:command, :%s) { |player, command| $ran << '%s' }";
+			ruby.runScriptlet(new StringReader(script.formatted("takencommand", "first")), "/plugins/one/first.rb");
+			Exception refusal = assertThrows(EvalFailedException.class,
+					() -> ruby.runScriptlet(new StringReader(script.formatted("TakenCommand", "second")), "/plugins/two/second.rb"));
+			assertTrue(refusal.getMessage().contains("::takencommand"), refusal.getMessage());
+			assertTrue(refusal.getMessage().contains("/plugins/one/first.rb:3"), refusal.getMessage());
+			assertTrue(refusal.getMessage().contains("/plugins/two/second.rb:3"), refusal.getMessage());
+
+			Player player = new Player(new PlayerCredentials("typist", "pw", 0, 0), new Position(3210, 3203));
+			World.getWorld().getCommandDispatcher().dispatch(player, new Command("takencommand", new String[0]));
+			assertEquals(List.of("first"), ruby.runScriptlet("$ran"));
+		} finally {
+			ruby.terminate();
+		}
+	}
+
+	/**
+	 * Tests the list of {@code ::maxbank}: comments and empty lines are
+	 * skipped, and a line that is not an item stops the plugin from loading,
+	 * and says which line it is.
+	 * @param folder A folder for the lists.
+	 * @throws IOException if a file cannot be read or written.
+	 */
+	@Test
+	public void testMaxBankList(@TempDir Path folder) throws IOException {
+		ScriptingContainer ruby = new ScriptingContainer(LocalContextScope.SINGLETHREAD, LocalVariableBehavior.PERSISTENT);
+		try {
+			ruby.runScriptlet(Files.readString(Path.of("data", "plugins", "bootstrap.rb")));
+			ruby.put("$ctx", new PluginContext(null));
+			ruby.runScriptlet(Files.readString(Path.of("data", "plugins", "cmd-bank", "maxbank.rb")));
+			Path list = folder.resolve("list.txt");
+			ruby.put("$list", list.toString());
+
+			Files.writeString(list, "# id\tname\r\n995\tCoins\r\n\r\n1050\tSanta hat\r\n995\tCoins\r\n");
+			assertEquals(List.of(995L, 1050L), ruby.runScriptlet("MaxBank.load($list)"));
+
+			for (String line : new String[] { "Coins\t995", "995 Coins", "995", "-1\tNothing" }) {
+				Files.writeString(list, "1050\tSanta hat\n" + line + "\n");
+				Exception refusal = assertThrows(EvalFailedException.class, () -> ruby.runScriptlet("MaxBank.load($list)"), line);
+				assertTrue(refusal.getMessage().contains("list.txt:2: "), refusal.getMessage());
+			}
 		} finally {
 			ruby.terminate();
 		}

@@ -15,6 +15,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import org.apollo.Service;
+import org.apollo.game.command.CommandListener;
 import org.apollo.game.model.Player;
 import org.apollo.game.model.World;
 import org.apollo.io.player.PlayerLoader;
@@ -66,6 +67,11 @@ public final class LoginService extends Service {
 	private static final int SAVER_THREADS = 4;
 
 	/**
+	 * The name of the command that changes a player's password.
+	 */
+	private static final String CHANGE_PASSWORD = "changepassword";
+
+	/**
 	 * How long to wait for the last saves when the server stops, in seconds.
 	 */
 	private static final int STOP_TIMEOUT = 60;
@@ -88,6 +94,11 @@ public final class LoginService extends Service {
 	 * The names of the players who are playing.
 	 */
 	private final NameClaims claims = new NameClaims();
+
+	/**
+	 * What hears {@code ::changepassword} whilst the service runs.
+	 */
+	private final CommandListener changePassword = new ChangePasswordCommandListener(this);
 
 	/**
 	 * The current {@link PlayerLoader}.
@@ -241,7 +252,7 @@ public final class LoginService extends Service {
 	 */
 	@Override
 	public void start() {
-		World.getWorld().getCommandDispatcher().register("changepassword", new ChangePasswordCommandListener(this));
+		World.getWorld().getCommandDispatcher().register(CHANGE_PASSWORD, changePassword);
 	}
 
 	/**
@@ -250,6 +261,7 @@ public final class LoginService extends Service {
 	 */
 	@Override
 	public void stop() {
+		World.getWorld().getCommandDispatcher().unregister(CHANGE_PASSWORD, changePassword);
 		loaders.shutdownNow();
 		for (ExecutorService executor : savers) {
 			executor.shutdown();

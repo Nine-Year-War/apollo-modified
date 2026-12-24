@@ -607,6 +607,8 @@ that do nothing, so every script but the `commands.rb` files loads):
   the client in a fight, a fight to the death (what a dying player sends, the
   drops, the save, and coming back skulled), being refused a fight outside the
   Wilderness, stats recovering over time, and `::home`, refused after a fight.
+- `TestServerPlugins` (there too) uses every command and every other hook of the
+  plugins as a client does. A new hook fails it until a test there uses it.
 
 Run the tests with `./mvnw test`.
 

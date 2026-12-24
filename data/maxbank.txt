@@ -1,0 +1,125 @@
+995	Coins
+1038	Red partyhat
+1040	Yellow partyhat
+1042	Blue partyhat
+1044	Green partyhat
+1046	Purple partyhat
+1048	White partyhat
+1053	Green h'ween mask
+1055	Blue h'ween mask
+1057	Red h'ween mask
+1050	Santa hat
+4708	Ahrim's hood
+4710	Ahrim's staff
+4712	Ahrim's robetop
+4714	Ahrim's robeskirt
+4716	Dharok's helm
+4718	Dharok's greataxe
+4720	Dharok's platebody
+4722	Dharok's platelegs
+4724	Guthan's helm
+4726	Guthan's warspear
+4728	Guthan's platebody
+4730	Guthan's chainskirt
+4732	Karil's coif
+4734	Karil's crossbow
+4736	Karil's leathertop
+4738	Karil's leatherskirt
+4745	Torag's helm
+4747	Torag's hammers
+4749	Torag's platebody
+4751	Torag's platelegs
+4753	Verac's helm
+4755	Verac's flail
+4757	Verac's brassard
+4759	Verac's plateskirt
+4740	Bolt rack
+4151	Abyssal whip
+1249	Dragon spear
+1305	Dragon longsword
+1377	Dragon battleaxe
+1434	Dragon mace
+3204	Dragon halberd
+4587	Dragon scimitar
+5698	Dragon dagger(s)
+7158	Dragon 2h sword
+1149	Dragon med helm
+1187	Dragon sq shield
+3140	Dragon chainbody
+4087	Dragon platelegs
+4585	Dragon plateskirt
+1127	Rune platebody
+1079	Rune platelegs
+1093	Rune plateskirt
+1163	Rune full helm
+1147	Rune med helm
+1201	Rune kiteshield
+1185	Rune sq shield
+1113	Rune chainbody
+1333	Rune scimitar
+1303	Rune longsword
+1319	Rune 2h sword
+1373	Rune battleaxe
+1359	Rune axe
+1275	Rune pickaxe
+1432	Rune mace
+1213	Rune dagger
+1289	Rune sword
+1247	Rune spear
+1347	Rune warhammer
+3202	Rune halberd
+861	Magic shortbow
+859	Magic longbow
+892	Rune arrow
+6585	Amulet of fury
+6570	Fire cape
+4153	Granite maul
+3122	Granite shield
+3751	Berserker helm
+3753	Warrior helm
+3755	Farseer helm
+3749	Archer helm
+2577	Ranger boots
+2581	Robin hood hat
+4131	Rune boots
+4089	Mystic hat (blue)
+4091	Mystic robe top (blue)
+4093	Mystic robe bottom (blue)
+4095	Mystic gloves (blue)
+4097	Mystic boots (blue)
+4675	Ancient staff
+1381	Staff of air
+1383	Staff of water
+1385	Staff of earth
+1387	Staff of fire
+554	Fire rune
+555	Water rune
+556	Air rune
+557	Earth rune
+558	Mind rune
+559	Body rune
+560	Death rune
+561	Nature rune
+562	Chaos rune
+563	Law rune
+564	Cosmic rune
+565	Blood rune
+566	Soul rune
+2503	Black d'hide body
+2497	Black d'hide chaps
+2491	Black d'hide vamb
+1712	Amulet of glory(4)
+2550	Ring of recoil
+2572	Ring of wealth
+2552	Ring of dueling(8)
+385	Shark
+391	Manta ray
+2436	Super attack(4)
+2440	Super strength(4)
+2442	Super defence(4)
+2444	Ranging potion(4)
+2434	Prayer potion(4)
+3024	Super restore(4)
+6685	Saradomin brew(4)
+6568	Obsidian cape
+6528	Tzhaar-ket-om

@@ -59,6 +59,12 @@ final class EmbeddedClient {
 	private static final int ITEMS = 53, SLOTTED_ITEMS = 34;
 
 	/**
+	 * The opcodes of a config, a text on an interface, a tab's interface and
+	 * the crossed swords.
+	 */
+	private static final int CONFIG = 36, INTERFACE_TEXT = 126, TAB_INTERFACE = 71, MULTI_COMBAT = 61;
+
+	/**
 	 * The services.
 	 */
 	private final ServerContext context;
@@ -88,6 +94,26 @@ final class EmbeddedClient {
 	 * where a slot is empty.
 	 */
 	private final Map<Integer, int[]> items = new ConcurrentHashMap<>();
+
+	/**
+	 * The configs it has been sent, by their ids.
+	 */
+	private final Map<Integer, Integer> configs = new ConcurrentHashMap<>();
+
+	/**
+	 * The texts it shows, by their interfaces.
+	 */
+	private final Map<Integer, String> texts = new ConcurrentHashMap<>();
+
+	/**
+	 * The interfaces on its tabs, by the tabs' ids.
+	 */
+	private final Map<Integer, Integer> tabs = new ConcurrentHashMap<>();
+
+	/**
+	 * Whether it shows the crossed swords.
+	 */
+	private boolean multiCombat;
 
 	/**
 	 * How many times what was written has been sent on its way.
@@ -195,6 +221,20 @@ final class EmbeddedClient {
 			receiveItems(packet.getPayload().duplicate());
 		} else if (message instanceof GamePacket packet && packet.getOpcode() == SLOTTED_ITEMS) {
 			receiveSlottedItems(packet.getPayload().duplicate());
+		} else if (message instanceof GamePacket packet && packet.getOpcode() == CONFIG) {
+			ByteBuf payload = packet.getPayload().duplicate();
+			configs.put(payload.readUnsignedShortLE(), (int) payload.readByte());
+		} else if (message instanceof GamePacket packet && packet.getOpcode() == INTERFACE_TEXT) {
+			ByteBuf payload = packet.getPayload().duplicate();
+			String text = payload.readCharSequence(payload.readableBytes() - 3, StandardCharsets.ISO_8859_1).toString();
+			payload.skipBytes(1); // the end of the text
+			texts.put(payload.readUnsignedByte() << 8 | payload.readByte() - 128 & 0xFF, text);
+		} else if (message instanceof GamePacket packet && packet.getOpcode() == TAB_INTERFACE) {
+			ByteBuf payload = packet.getPayload().duplicate();
+			int interfaceId = payload.readUnsignedShort();
+			tabs.put(payload.readByte() - 128 & 0xFF, interfaceId);
+		} else if (message instanceof GamePacket packet && packet.getOpcode() == MULTI_COMBAT) {
+			multiCombat = packet.getPayload().getByte(packet.getPayload().readerIndex()) == 1;
 		}
 	}
 
@@ -338,6 +378,52 @@ final class EmbeddedClient {
 	 */
 	Map<Integer, String> options() {
 		return options;
+	}
+
+	/**
+	 * Gets the configs it has been sent, unless their values
+	 * take more than a byte.
+	 * @return The configs, by their ids.
+	 */
+	Map<Integer, Integer> configs() {
+		return configs;
+	}
+
+	/**
+	 * Gets the texts it shows on interfaces.
+	 * @return The texts, by their interfaces.
+	 */
+	Map<Integer, String> texts() {
+		return texts;
+	}
+
+	/**
+	 * Gets the interfaces on its tabs.
+	 * @return The interfaces, by the tabs' ids.
+	 */
+	Map<Integer, Integer> tabs() {
+		return tabs;
+	}
+
+	/**
+	 * Gets whether it shows the crossed swords of multi-way combat.
+	 * @return {@code true} if so.
+	 */
+	boolean showsMultiCombat() {
+		return multiCombat;
+	}
+
+	/**
+	 * Has it show what a real client may still show from before it lost its
+	 * connection: "Attack", the crossed swords, a prayer and a spell. It is
+	 * not cleared by logging in again, so the server must say what is so.
+	 */
+	void showLeftovers() {
+		options.put(1, "Attack");
+		multiCombat = true;
+		configs.put(83, 1); // Thick Skin
+		configs.put(108, 3); // autocasting
+		texts.put(352, "Ice Barrage");
 	}
 
 	/**

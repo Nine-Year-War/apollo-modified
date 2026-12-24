@@ -1,8 +1,8 @@
 package org.apollo;
 
+import static org.apollo.EmbeddedServer.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.apollo.fs.IndexedFileSystem;
 import org.apollo.game.model.def.ItemDefinition;
 import org.apollo.game.model.area.Area;
 import org.apollo.game.event.Event;
@@ -21,7 +20,6 @@ import org.apollo.game.event.impl.MagicOnObjectEvent;
 import org.apollo.game.event.impl.MagicOnItemEvent;
 import org.apollo.game.GameConstants;
 import org.apollo.game.action.Action;
-import org.apollo.game.GameService;
 import org.apollo.game.event.handler.impl.DropItemEventHandler;
 import org.apollo.game.event.impl.ButtonEvent;
 import org.apollo.game.event.impl.ClosedInterfaceEvent;
@@ -51,18 +49,12 @@ import org.apollo.game.model.obj.StaticObject;
 import org.apollo.game.model.region.GroundItems;
 import org.apollo.game.model.region.Region;
 import org.apollo.io.player.impl.BinaryPlayerLoader;
-import org.apollo.io.player.impl.BinaryPlayerSaver;
-import org.apollo.login.LoginService;
 import org.apollo.net.meta.PacketMetaDataGroup;
 import org.apollo.net.release.EventEncoder;
 import org.apollo.net.release.Release;
-import org.apollo.net.release.r317.Release317;
 import org.apollo.net.session.GameSession;
 import org.apollo.security.PlayerCredentials;
-import org.apollo.util.plugin.PluginContext;
-import org.apollo.util.plugin.PluginManager;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -75,19 +67,11 @@ import io.netty.channel.embedded.EmbeddedChannel;
  * Plays on the whole server: the 377 cache, every plugin as it is installed,
  * and clients that send events through real sessions, one pulse at a time.
  * The other tests check what each part does; this one checks that they are
- * connected. Only the ports and the clock are missing. Skipped without the
- * cache.
- * <p>
- * It runs in a JVM of its own (see {@code pom.xml}): the plugins' listeners
- * and tasks stay in the world.
+ * connected. {@link TestServerPlugins} does the same for each thing a plugin
+ * does. Skipped without the cache.
  */
 @Timeout(120)
 public final class TestServer {
-
-	/**
-	 * The cache.
-	 */
-	private static final File CACHE = new File("data/fs/377");
 
 	/**
 	 * The coins' id.
@@ -127,34 +111,17 @@ public final class TestServer {
 	static Path saves;
 
 	/**
-	 * The services.
-	 */
-	private static ServerContext context;
-
-	/**
 	 * The obelisk that charges air orbs.
 	 */
 	private static final int AIR_OBELISK = 2152;
 
 	/**
-	 * The game.
-	 */
-	private static GameService game;
-
-	/**
-	 * Starts the server as {@link Server} does, without its ports or clock.
+	 * Starts the server.
 	 * @throws Exception if it does not start.
 	 */
 	@BeforeAll
 	public static void start() throws Exception {
-		Assumptions.assumeTrue(CACHE.isDirectory(), "the 377 cache is not in data/fs/377");
-		game = new GameService();
-		LoginService login = new LoginService(new BinaryPlayerLoader(saves), new BinaryPlayerSaver(saves));
-		context = new ServerContext(new Release317(), new ServerConfig(317, 377, 1, 2, 3, 0, null), new ServiceManager(game, login));
-
-		PluginManager plugins = new PluginManager(new PluginContext(context));
-		plugins.start();
-		World.getWorld().init(377, new IndexedFileSystem(CACHE, true), plugins);
+		EmbeddedServer.start(saves);
 	}
 
 	/**
@@ -162,37 +129,9 @@ public final class TestServer {
 	 */
 	@AfterAll
 	public static void stop() {
-		if (context != null) {
-			context.getServiceManager().stopAll();
+		if (EmbeddedServer.stop()) {
 			assertTrue(Files.exists(saves.resolve("banker.dat")));
 		}
-	}
-
-	/**
-	 * Runs some pulses.
-	 * @param pulses How many.
-	 */
-	private static void pulse(int pulses) {
-		for (int i = 0; i < pulses; i++) {
-			game.pulse();
-		}
-	}
-
-	/**
-	 * Logs a player in and puts them somewhere.
-	 * @param name Their name.
-	 * @param x Their x coordinate.
-	 * @param y Their y coordinate.
-	 * @return Their client.
-	 * @throws InterruptedException if the thread is interrupted.
-	 */
-	private static EmbeddedClient logIn(String name, int x, int y) throws InterruptedException {
-		EmbeddedClient client = new EmbeddedClient(context, name);
-		Player player = client.enter();
-		pulse(1);
-		player.teleport(new Position(x, y));
-		pulse(1);
-		return client;
 	}
 
 	/**
@@ -637,12 +576,12 @@ public final class TestServer {
 		};
 		World world = World.getWorld();
 		Player hopeless = new Player(new PlayerCredentials("hopeless", "pw", 0, 0), new Position(3222, 3222));
-		ServerContext context = new ServerContext(mute, TestServer.context.getConfig(), new ServiceManager(new Service[0]));
+		ServerContext context = new ServerContext(mute, EmbeddedServer.context.getConfig(), new ServiceManager(new Service[0]));
 		hopeless.setSession(new GameSession(broken, context, hopeless), false);
 		assertEquals(RegistrationStatus.OK, game.registerPlayer(hopeless, () -> { }));
 		List<String> welcomed = new ArrayList<>();
 		world.addLoginListener(welcome -> welcomed.add(welcome.getName()));
-		EmbeddedClient client = new EmbeddedClient(TestServer.context, "luckier");
+		EmbeddedClient client = new EmbeddedClient(EmbeddedServer.context, "luckier");
 		Player player = client.enter();
 		try {
 			assertTrue(hopeless.getIndex() < player.getIndex(), "the hopeless one is first");
@@ -966,23 +905,6 @@ public final class TestServer {
 		assertSame(player, client.player(), "still dying");
 		pulse(10);
 		assertNull(client.player());
-	}
-
-	/**
-	 * Logs a player who has just left back in, once their save is written.
-	 * @param name Their name.
-	 * @return Their client, let in but not in the world yet.
-	 * @throws InterruptedException if the thread is interrupted.
-	 */
-	private static EmbeddedClient comeBack(String name) throws InterruptedException {
-		EmbeddedClient client;
-		do {
-			client = new EmbeddedClient(context, name);
-			while (client.player() == null && !client.isAnswered()) {
-				Thread.sleep(1);
-			}
-		} while (client.player() == null);
-		return client;
 	}
 
 	/**

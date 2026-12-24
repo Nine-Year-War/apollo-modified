@@ -37,8 +37,9 @@ public final class PluginContext {
 
 	/**
 	 * Adds a command listener.
-	 * @param name The name of the listener.
+	 * @param name The command's name.
 	 * @param listener The listener.
+	 * @throws IllegalArgumentException if there is a command of that name.
 	 */
 	public void addCommandListener(String name, CommandListener listener) {
 		World.getWorld().getCommandDispatcher().register(name, listener); // TODO best way?

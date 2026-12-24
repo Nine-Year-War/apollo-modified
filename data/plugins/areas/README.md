@@ -114,7 +114,8 @@ it, 1 ms.
 `TestAreaMap` tests the engine side; `TestMultiCombat` the levels and zones,
 arenas, safe spots, and what the client is sent; `TestWilderness` the edge and
 the warning; `TestPluginEvents` the two `on` events. `TestServer` walks a
-client through the warning on the whole server.
+client through the warning on the whole server, and `TestServerPlugins` uses
+every hook of the plugin there, `::area` among them.
 
 ## Limits
 

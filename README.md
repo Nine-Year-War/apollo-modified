@@ -107,6 +107,7 @@ Type these in the chat box:
 | `::item 4151` | Gives you an item by its number (4151 is an abyssal whip) |
 | `::item 995 1000` | Gives you an amount of an item (1,000 coins) |
 | `::bank` | Opens your bank |
+| `::maxbank` | Puts 1,000,000 of every item listed in `data/maxbank.txt` in your bank |
 | `::combat` | Shows the numbers behind your attacks |
 
 To try a fight, log in as two players, type `::max` on both and walk north from Edgeville into the Wilderness. Near its edge you can only attack players of almost the same combat level; the difference allowed grows as you go deeper. **Dying costs you items.**
@@ -140,6 +141,8 @@ It speaks the 317 protocol. The code for the 377 protocol (the `r377` package) i
 ### Tests
 
 `./mvnw test` runs them all. They cover the engine, combat tick by tick, saving, the network packets, plugins that fail, clients that misbehave, and the whole server with simulated clients. Tests that need the 377 cache are skipped if it isn't in `data/fs/377`.
+
+If you give a plugin a new command, or anything else that starts with `on`, `TestServerPlugins` fails and names the line until a test there uses it as a player would. Two commands can't share a name: the server won't start, and tells you where both are.
 
 ### What the server reads from the cache
 
