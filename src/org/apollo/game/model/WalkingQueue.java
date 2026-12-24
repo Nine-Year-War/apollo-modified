@@ -3,7 +3,9 @@ package org.apollo.game.model;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Queue;
+import java.util.function.Predicate;
 
 /**
  * A queue of {@link Direction}s which a {@link Character} will follow.
@@ -296,6 +298,30 @@ public final class WalkingQueue {
 		while (points.size() > keep) {
 			points.removeLast();
 		}
+	}
+
+	/**
+	 * Ends the path before the first of its tiles that matches, so the
+	 * character stops short of it.
+	 * @param tile The tiles to stop short of.
+	 * @return The steps taken off the path, from that tile on; none if no tile
+	 * matches.
+	 */
+	public List<Position> cutBefore(Predicate<Position> tile) {
+		int keep = 0;
+		for (Point point : points) {
+			if (tile.test(point.position)) {
+				break;
+			}
+			keep++;
+		}
+
+		Deque<Position> cut = new ArrayDeque<>();
+		while (points.size() > keep) {
+			cut.addFirst(points.removeLast().position);
+			oldPoints.removeLast(); // it ends with the same steps
+		}
+		return List.copyOf(cut);
 	}
 
 	/**

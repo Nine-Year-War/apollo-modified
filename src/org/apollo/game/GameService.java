@@ -152,7 +152,9 @@ public final class GameService extends Service {
 	}
 
 	/**
-	 * Called every pulse.
+	 * Called every pulse. Each part of it is on its own: were one to fail, and
+	 * to fail again on every pulse, the rest would never be reached, the
+	 * world's clock among them, and the game would stand still for everyone.
 	 */
 	public void pulse() {
 		synchronized (this) {
@@ -160,33 +162,61 @@ public final class GameService extends Service {
 
 			// first, so that nothing a player sent before leaving is handled
 			// once they have been saved
-			unregisterOldPlayers(world);
+			attempt("letting players leave", () -> unregisterOldPlayers(world));
+			attempt("welcoming players", world::welcomeNewPlayers);
+			attempt("handling what players sent", () -> handleEvents(world));
 
-			// players' packets are handled in PID order (see PidOrder); the
-			// order cannot change whilst the pulse holds the lock
-			PidOrder pidOrder = world.getPidOrder();
-			for (int pid = 0; pid < pidOrder.size(); pid++) {
-				GameSession session = pidOrder.get(pid).getSession();
-				if (session != null) {
-					session.handlePendingEvents(chainGroup);
-				}
+			attempt("the world's pulse", world::pulse);
+
+			attempt("synchronizing clients", synchronizer::synchronize);
+			attempt("forgetting ground item changes", world.getGroundItems()::endTick); // every player has been sent them
+			attempt("updating areas", () -> world.getAreaMap().update(world.getPlayerRepository())); // everyone has moved
+
+			attempt("sending", () -> flush(world));
+			attempt("saving", () -> save(world, world.getTick() % SAVE_TICKS == 0)); // last: nobody waits for it
+		}
+	}
+
+	/**
+	 * Does something that must not stop what comes after it. Whatever goes
+	 * wrong is logged, even an {@link Error}: a plugin that recurses for ever,
+	 * or memory running out, is no reason to stop the game.
+	 * @param what What it is, for the log.
+	 * @param part Does it.
+	 */
+	private static void attempt(String what, Runnable part) {
+		try {
+			part.run();
+		} catch (Throwable t) {
+			logger.log(Level.SEVERE, "Error whilst " + what + ".", t);
+		}
+	}
+
+	/**
+	 * Handles what players have sent, in PID order (see {@link PidOrder}),
+	 * which cannot change whilst the pulse holds the lock.
+	 * @param world The world.
+	 */
+	private void handleEvents(World world) {
+		PidOrder pidOrder = world.getPidOrder();
+		for (int pid = 0; pid < pidOrder.size(); pid++) {
+			GameSession session = pidOrder.get(pid).getSession();
+			if (session != null) {
+				attempt("handling what a player sent", () -> session.handlePendingEvents(chainGroup));
 			}
+		}
+	}
 
-			world.pulse();
-
-			synchronizer.synchronize();
-			world.getGroundItems().endTick(); // every player has been sent this tick's changes
-			world.getAreaMap().update(world.getPlayerRepository()); // everyone has moved
-
-			// send everything written this pulse in one write per client
-			for (Player p : world.getPlayerRepository()) {
-				GameSession session = p.getSession();
-				if (session != null) {
-					session.flush();
-				}
+	/**
+	 * Sends everything written this pulse, in one write per client.
+	 * @param world The world.
+	 */
+	private void flush(World world) {
+		for (Player player : world.getPlayerRepository()) {
+			GameSession session = player.getSession();
+			if (session != null) {
+				attempt("sending to a player", session::flush);
 			}
-
-			save(world, world.getTick() % SAVE_TICKS == 0); // last: nobody waits for it
 		}
 	}
 
@@ -207,7 +237,7 @@ public final class GameService extends Service {
 			int maximum = MAXIMUM_LOGOUT_TICKS + (player.isDead() ? MAXIMUM_DYING_TICKS : 0);
 			if (world.getTick() - departure.since() >= maximum || world.mayLogOut(player)) {
 				it.remove();
-				unregister(world, player);
+				attempt("logging a player out", () -> unregister(world, player));
 			}
 		}
 	}
@@ -222,15 +252,11 @@ public final class GameService extends Service {
 			return; // they have left already
 		}
 
-		try {
-			player.stopAction();
-			player.getInterfaceSet().close(); // whoever opened it may have items to give back
-			world.getAreaMap().leave(player); // so may whoever runs the area they are in
-		} catch (Throwable t) {
-			logger.log(Level.SEVERE, "Error whilst logging " + player + " out.", t);
-		}
+		attempt("ending what a player was doing", player::stopAction);
+		attempt("closing a player's windows", player.getInterfaceSet()::close); // whoever opened them may have items to give back
+		attempt("taking a player out of their area", () -> world.getAreaMap().leave(player)); // so may whoever runs it
 
-		getContext().getService(LoginService.class).submitSaveRequest(player, true);
+		attempt("saving a player", () -> getContext().getService(LoginService.class).submitSaveRequest(player, true));
 		world.unregister(player);
 	}
 

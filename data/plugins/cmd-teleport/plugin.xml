@@ -12,6 +12,7 @@
     <script>home.rb</script>
   </scripts>
   <dependencies>
+    <dependency>areas</dependency>
     <dependency>combat</dependency>
     <dependency>magic</dependency>
   </dependencies>

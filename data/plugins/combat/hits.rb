@@ -43,7 +43,7 @@ module Combat
       end
 
       def execute
-        Hits.land
+        safely('landing hits') { Hits.land } # a task that raises never runs again
       end
 
       def getOrder
@@ -75,18 +75,19 @@ module Combat
 
     # Lands every hit due by a tick (by default this one), then shows the
     # impacts of the spells landing on the next. There are only ever a few
-    # ticks queued, one per tick of the longest flight.
+    # ticks queued, one per tick of the longest flight. (Hits due earlier are
+    # those of a tick that went wrong before it got to them.)
     def land(tick = Combat.tick)
       @due.keys.select { |due| due <= tick }.sort.each { |due| land_all(@due.delete(due)) }
       show_impacts(@due[tick + 1])
     end
 
     # Lands hits, each on its own: one that fails is logged and the rest
-    # still land (see Combat.safely).
+    # still land (see safely).
     def land_all(hits)
       hits.each do |pending|
         victim = pending.victim
-        Combat.safely('landing a hit', victim) do
+        safely('landing a hit', victim) do
           if pending.cast
             Magic.land(pending) if victim.active? and not Combat.dying?(victim)
           else
@@ -98,7 +99,7 @@ module Combat
             end
           end
         end
-        Combat.safely('dropping ammo', victim) { drop_ammo(pending) } if pending.ammo
+        safely('dropping ammo', victim) { drop_ammo(pending) } if pending.ammo
       end
     end
 
@@ -119,7 +120,7 @@ module Combat
       hits&.each do |pending|
         next unless pending.cast
 
-        Combat.safely('showing a spell landing', pending.victim) { Magic.show_impact(pending) }
+        safely('showing a spell landing', pending.victim) { Magic.show_impact(pending) }
       end
     end
 

@@ -3,6 +3,9 @@ package org.apollo.game.model;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import org.apollo.game.model.def.ItemDefinition;
 import org.apollo.game.model.inv.InventoryListener;
@@ -12,6 +15,11 @@ import org.apollo.game.model.inv.InventoryListener;
  * @author Graham
  */
 public final class Inventory implements Cloneable {
+
+	/**
+	 * The logger for this class.
+	 */
+	private static final Logger logger = Logger.getLogger(Inventory.class.getName());
 
 	/**
 	 * An enumeration containing the different 'stacking modes' of an
@@ -535,22 +543,14 @@ public final class Inventory implements Cloneable {
 	 * exceeded.
 	 */
 	private void notifyCapacityExceeded() {
-		if (firingEvents) {
-			for (InventoryListener listener : listeners) {
-				listener.capacityExceeded(this);
-			}
-		}
+		notifyListeners(listener -> listener.capacityExceeded(this));
 	}
 
 	/**
 	 * Notifies listeners that all the items have been updated.
 	 */
 	private void notifyItemsUpdated() {
-		if (firingEvents) {
-			for (InventoryListener listener : listeners) {
-				listener.itemsUpdated(this);
-			}
-		}
+		notifyListeners(listener -> listener.itemsUpdated(this));
 	}
 
 	/**
@@ -558,10 +558,24 @@ public final class Inventory implements Cloneable {
 	 * @param slot The slot.
 	 */
 	private void notifyItemUpdated(int slot) {
+		Item item = items[slot];
+		notifyListeners(listener -> listener.itemUpdated(this, slot, item));
+	}
+
+	/**
+	 * Notifies listeners, if events are being fired. One that fails is logged
+	 * and goes no further: whoever is changing this inventory may be halfway
+	 * through moving an item, which must not be lost.
+	 * @param notification Notifies a listener.
+	 */
+	private void notifyListeners(Consumer<InventoryListener> notification) {
 		if (firingEvents) {
-			Item item = items[slot];
 			for (InventoryListener listener : listeners) {
-				listener.itemUpdated(this, slot, item);
+				try {
+					notification.accept(listener);
+				} catch (Throwable t) {
+					logger.log(Level.SEVERE, "Error in inventory listener " + listener.getClass().getName() + ".", t);
+				}
 			}
 		}
 	}

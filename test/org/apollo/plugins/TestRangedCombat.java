@@ -7,6 +7,8 @@ import java.io.IOException;
 import java.util.List;
 
 import org.apollo.game.model.Position;
+import org.apollo.game.model.Skill;
+import org.apollo.game.model.SkillSet;
 import org.apollo.game.model.World;
 import org.apollo.game.model.def.ItemDefinition;
 import org.apollo.game.model.region.GroundItem;
@@ -100,13 +102,7 @@ public class TestRangedCombat {
 	@Test
 	public void testArrowsLandUnderTheTarget() throws IOException {
 		fight(5, SHORTBOW, BRONZE_ARROW);
-		ItemDefinition[] definitions = new ItemDefinition[8000];
-		for (int id = 0; id < definitions.length; id++) {
-			definitions[id] = new ItemDefinition(id);
-		}
-		definitions[BRONZE_ARROW].setStackable(true);
-		ItemDefinition.init(definitions);
-		World.getWorld().getRegionRepository().createSquare(50, 50);
+		makeGround();
 		GroundItems ground = World.getWorld().getGroundItems();
 		Position under = new Position(3227, 3222);
 		fight.ruby.runScriptlet("Combat::Hits.random = Object.new.tap { |r| def r.rand(*) = 0.5 }"); // never breaks
@@ -134,6 +130,19 @@ public class TestRangedCombat {
 		} finally {
 			fight.ruby.runScriptlet("Combat::Hits.random = Random");
 		}
+	}
+
+	/**
+	 * Makes the ground under the fight, for arrows to land on.
+	 */
+	private static void makeGround() {
+		ItemDefinition[] definitions = new ItemDefinition[8000];
+		for (int id = 0; id < definitions.length; id++) {
+			definitions[id] = new ItemDefinition(id);
+		}
+		definitions[BRONZE_ARROW].setStackable(true);
+		ItemDefinition.init(definitions);
+		World.getWorld().getRegionRepository().createSquare(50, 50);
 	}
 
 	/**
@@ -356,6 +365,63 @@ public class TestRangedCombat {
 		assertEquals(clicked + 3, integer("Combat::State.get($target, Combat::State::LAST_HIT_TICK)"));
 		assertNull(fight.target.getAction(), "no retaliation against someone gone");
 		assertEquals(0, integer("$attacker.skill_set.get_skill(Java::OrgApolloGameModel::Skill::RANGED).experience.to_i"));
+	}
+
+	/**
+	 * Tests hits that fail, as badly as they can: only they are lost. One task
+	 * lands every hit on the server, and the scheduler stops a task that
+	 * fails for good.
+	 * @throws IOException if a script cannot be read.
+	 */
+	@Test
+	public void testFailingHits() throws IOException {
+		fight(5, SHORTBOW, BRONZE_ARROW);
+		String[] failures = { "raise 'for this test'", "raise java.lang.NoSuchMethodError.new('for this test')", "rand", "exit" };
+		try {
+			for (String failure : failures) {
+				fight.target.getSkillSet().setSkill(Skill.HITPOINTS, new Skill(SkillSet.MAXIMUM_EXP, 99, 99));
+				wield(fight.attacker, ARROWS, BRONZE_ARROW, 10);
+				fight.ruby.runScriptlet("$failing = Object.new; $failed = 0; "
+						+ "def $failing.rand(*) = ($failed += 1; " + (failure.equals("rand") ? "rand + 1" : failure) + "); "
+						+ "Combat::Hits.random = $failing");
+				fight.tick(true);
+				fight.ticks(8);
+				assertTrue(integer("$failed") > 0, failure);
+				fight.ruby.runScriptlet("Combat::Hits.random = Random");
+				fight.ticks(8);
+				fight.attacker.stopAction();
+				fight.ticks(8);
+				assertEquals(0, fight.pending(), "hits land again after: " + failure);
+			}
+		} finally {
+			fight.ruby.runScriptlet("Combat::Hits.random = Random");
+		}
+	}
+
+	/**
+	 * Tests three shots landing on one tick, of which the first fails as it
+	 * leaves its ammo: that arrow is lost, and nothing of the others is.
+	 * @throws IOException if a script cannot be read.
+	 */
+	@Test
+	public void testFailingAmmo() throws IOException {
+		fight(5, SHORTBOW, BRONZE_ARROW);
+		makeGround();
+		fight.target.getSkillSet().setSkill(Skill.HITPOINTS, new Skill(SkillSet.MAXIMUM_EXP, 99, 99));
+		try {
+			fight.ruby.runScriptlet("$failing = Object.new; $drops = 0; "
+					+ "def $failing.rand(*) = ($drops += 1) == 1 ? raise(java.lang.NoSuchMethodError.new('for this test')) : 1; "
+					+ "Combat::Hits.random = $failing; "
+					+ "3.times { Combat::Hits.queue(1, $attacker, $target, [2], Combat::Weapons.stance_for($attacker).style, ammo: "
+					+ BRONZE_ARROW + ") }");
+			fight.tick(false);
+			assertEquals(3, integer("$drops"));
+			assertEquals(93, fight.target.getSkillSet().getSkill(Skill.HITPOINTS).getCurrentLevel());
+			assertEquals(2, World.getWorld().getGroundItems().getItems(fight.target.getPosition()).stream()
+					.filter(item -> item.getId() == BRONZE_ARROW).mapToInt(GroundItem::getAmount).sum());
+		} finally {
+			fight.ruby.runScriptlet("Combat::Hits.random = Random");
+		}
 	}
 
 }

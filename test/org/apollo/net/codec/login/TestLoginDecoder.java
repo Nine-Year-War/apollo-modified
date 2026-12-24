@@ -55,6 +55,47 @@ public class TestLoginDecoder {
 	 */
 	private static LoginRequest login(int type, RsaKey serverKey, BigInteger clientModulus, BigInteger clientExponent) {
 		EmbeddedChannel channel = new EmbeddedChannel(new LoginDecoder(serverKey));
+		LoginRequest request = login(channel, type, clientModulus, clientExponent);
+		channel.finishAndReleaseAll();
+		return request;
+	}
+
+	/**
+	 * Tests a client that goes on sending while its login is dealt with: a
+	 * little is kept, for the game, and a client that sends more is cut off
+	 * instead of having all of it kept.
+	 */
+	@Test
+	public void testSendingWhilstLoggingIn() {
+		EmbeddedChannel channel = new EmbeddedChannel(new LoginDecoder(null));
+		login(channel, LoginConstants.TYPE_STANDARD, null, null);
+		channel.writeInbound(Unpooled.wrappedBuffer(new byte[] { 1, 2, 3 }));
+		channel.pipeline().remove(LoginDecoder.class);
+		ByteBuf kept = channel.readInbound();
+		assertEquals(3, kept.readableBytes(), "what came early is for the next decoder");
+		kept.release();
+
+		EmbeddedChannel flood = new EmbeddedChannel(new LoginDecoder(null));
+		login(flood, LoginConstants.TYPE_STANDARD, null, null);
+		int[] sent = { 0 };
+		assertThrows(DecoderException.class, () -> {
+			for (; sent[0] < 1_000_000; sent[0] += 100) {
+				flood.writeInbound(Unpooled.buffer().writeZero(100));
+			}
+		});
+		assertTrue(sent[0] <= 1000, sent[0] + " bytes were kept");
+		flood.finishAndReleaseAll();
+	}
+
+	/**
+	 * Sends a login through a channel.
+	 * @param channel The channel.
+	 * @param type The type of login.
+	 * @param clientModulus The modulus the client encrypts with, or {@code null}.
+	 * @param clientExponent The exponent the client encrypts with, or {@code null}.
+	 * @return The request it was decoded to.
+	 */
+	private static LoginRequest login(EmbeddedChannel channel, int type, BigInteger clientModulus, BigInteger clientExponent) {
 		channel.writeInbound(Unpooled.wrappedBuffer(new byte[] { 3 })); // username hash
 		ByteBuf exchange = channel.readOutbound();
 		exchange.skipBytes(9);
@@ -78,9 +119,7 @@ public class TestLoginDecoder {
 		login.writeBytes(secure);
 		channel.writeInbound(login);
 
-		LoginRequest request = channel.readInbound();
-		channel.finishAndReleaseAll();
-		return request;
+		return channel.readInbound();
 	}
 
 	/**

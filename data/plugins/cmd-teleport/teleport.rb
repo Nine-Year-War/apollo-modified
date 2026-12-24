@@ -12,7 +12,8 @@ on :command, :tele, RIGHTS_ADMIN do |player, command|
     y = args[1].to_i
     z = args.length == 3 ? args[2].to_i : 0
 
-    player.teleport Position.new(x, y, z)
+    destination = Position.new(x, y, z)
+    Wilderness::Warning.before_teleport(player, destination) { player.teleport destination }
   else
     player.send_message "Syntax: ::tele [x] [y] [z=0]"
   end

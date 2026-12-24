@@ -476,4 +476,121 @@ public class TestDeath {
 		return ItemDefinition.forId(id).getValue();
 	}
 
+	/**
+	 * Tests deaths of which one part or another goes wrong, as badly as it
+	 * can: the player comes back to life all the same, and what they had is
+	 * not doubled.
+	 */
+	@Test
+	public void testAFailureLeavesNobodyDead() {
+		String[][] parts = { { "Combat::Credit", "winner" }, { "Combat::Drops", "kept_count" }, { "Combat::Drops", "lose_items" },
+				{ "Prayer", "retribution" }, { "Prayer", "deactivate_all" }, { "Combat", "strike_back" }, { "Combat::Hits", "forget" },
+				{ "Combat::Specials", "set_energy" }, { "Combat::Specials", "set_active" }, { "Combat::Skulls", "died" } };
+		for (String[] part : parts) {
+			String what = part[0] + "." + part[1];
+			target.teleport(HERE);
+			target.getInventory().clear();
+			target.getInventory().set(0, new Item(SWORD));
+			fight.ruby.runScriptlet("Prayer.activate($target, Prayer::BY_KEY.fetch(:retribution)); $failed = 0; "
+					+ "class << " + part[0] + "; alias_method :unbroken, :" + part[1] + "; "
+					+ "def " + part[1] + "(*) = ($failed += 1; raise(java.lang.NoSuchMethodError.new('for this test'))); end");
+			try {
+				fight.ruby.runScriptlet("Combat.kill($target, $attacker)");
+				assertTrue(is("Combat.dying?($target)"), what);
+				fight.ticks(DEATH_TICKS + 1);
+				assertTrue(is("$failed.positive?"), what);
+			} finally {
+				fight.ruby.runScriptlet("class << " + part[0] + "; alias_method :" + part[1] + ", :unbroken; remove_method :unbroken; end; "
+						+ "Prayer.deactivate_all($target)");
+			}
+			assertFalse(is("Combat.dying?($target)"), what);
+			assertTrue(is("$target.position == Combat::RESPAWN_POSITION"), what);
+			long lost = ground.getItems(HERE).stream().filter(item -> item.getId() == SWORD).count();
+			assertTrue(target.getInventory().getAmount(SWORD) + lost <= 1, what);
+			ground.clear();
+		}
+	}
+
+	/**
+	 * Tests blows whose damage kills whilst everything else about them goes
+	 * wrong, one thing at a time: the death starts then and there, whatever
+	 * the blow was, and its killer gets the items.
+	 */
+	@Test
+	public void testAFailureDoesNotPutOffADeath() {
+		String[] blows = { "Combat.resolve_hit($attacker, $target, 99, Combat::Weapons.stance_for($attacker).style)",
+				"Combat::Poison.hurt($target, 99, 'harness1')" };
+		String[][] parts = { { "Combat::Credit", "add" }, { "Combat", "mark_hit" }, { "Prayer", "on_hit" }, { "Prayer", "redeem" },
+				{ "Combat", "block_animation" }, { "Combat", "award_experience" }, { "Combat", "fighting?" } };
+		for (String blow : blows) {
+			for (String[] part : parts) {
+				String what = part[0] + "." + part[1] + " in " + blow;
+				target.teleport(HERE);
+				target.getInventory().clear();
+				target.getInventory().set(0, new Item(SWORD));
+				fight.ruby.runScriptlet("Combat::Skulls.skull($target); class << " + part[0] + "; alias_method :unbroken, :" + part[1] + "; "
+						+ "def " + part[1] + "(*) = raise(java.lang.NoSuchMethodError.new('for this test')); end");
+				try {
+					fight.ruby.runScriptlet(blow);
+					assertTrue(is("$target.dead? and Combat.dying?($target)"), what);
+				} finally {
+					fight.ruby.runScriptlet("class << " + part[0] + "; alias_method :" + part[1] + ", :unbroken; remove_method :unbroken; end");
+				}
+				fight.ticks(DEATH_TICKS);
+				assertFalse(is("$target.dead? or Combat.dying?($target)"), what);
+				assertEquals(1L, lying(attacker, HERE).get(SWORD), what);
+				World.getWorld().getRegionRepository().clear();
+				World.getWorld().getRegionRepository().createSquare(50, 50);
+				ground.clear();
+			}
+		}
+	}
+
+	/**
+	 * Tests a player who is dying as they should: nothing thinks they were
+	 * left dead, and has them die, and come back, once more.
+	 */
+	@Test
+	public void testNotLeftDead() {
+		fight.ruby.runScriptlet("Combat.kill($target, $attacker)");
+		target.damage(99);
+		for (int tick = 0; tick < DEATH_TICKS; tick++) {
+			fight.ruby.runScriptlet("Combat.notice_death($target)");
+			fight.tick(false);
+		}
+		assertTrue(is("$target.position == Combat::RESPAWN_POSITION"));
+		target.teleport(HERE);
+		fight.ticks(2 * DEATH_TICKS);
+		assertEquals(HERE, target.getPosition());
+	}
+
+	/**
+	 * Tests a player who was somehow left without Hitpoints, yet not dying,
+	 * and could do nothing about it: before long they come back to life, with
+	 * everything they had.
+	 */
+	@Test
+	public void testLeftDead() {
+		outfit();
+		Map<Integer, Long> before = count(target.getInventory(), target.getEquipment());
+		target.damage(99);
+		fight.ticks(DEATH_TICKS);
+		assertTrue(is("$target.dead? and not Combat.dying?($target)"), "nothing has noticed yet");
+
+		int ticks = 0;
+		while (!is("Combat.dying?($target)")) {
+			assertTrue(ticks++ < 10, "noticed in time");
+			fight.tick(false);
+			fight.ruby.runScriptlet("Combat::Recovery.pulse");
+		}
+		for (int tick = 0; tick <= 10; tick++) { // and not noticed again whilst they are dying
+			fight.tick(false);
+			fight.ruby.runScriptlet("Combat::Recovery.pulse");
+		}
+		assertFalse(is("$target.dead? or Combat.dying?($target)"));
+		assertTrue(is("$target.position == Combat::RESPAWN_POSITION"));
+		assertEquals(before, count(target.getInventory(), target.getEquipment()));
+		assertEquals(0, ground.size());
+	}
+
 }

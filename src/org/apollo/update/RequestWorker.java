@@ -73,13 +73,19 @@ public abstract class RequestWorker<T, P> implements Runnable {
 			if (!channel.isActive()) {
 				continue; // the client went away whilst its request waited
 			}
+			if (!channel.isWritable()) {
+				// too much waits to be sent to it already (see SlowClientHandler,
+				// which can only cut it off once the channel's thread is free)
+				channel.close();
+				continue;
+			}
 
 			try {
 				service(provider, channel, request.getRequest());
-			} catch (Exception e) {
-				// catch everything: an uncaught exception would end this worker
+			} catch (Throwable t) {
+				// catch everything, even an Error: it would end this worker
 				// thread and permanently reduce the update server's capacity
-				logger.log(Level.WARNING, "Error servicing update request: " + request.getRequest(), e);
+				logger.log(Level.WARNING, "Error servicing update request: " + request.getRequest(), t);
 				channel.close();
 			}
 		}

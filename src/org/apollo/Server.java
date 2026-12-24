@@ -6,9 +6,11 @@ import java.util.logging.Logger;
 
 import org.apollo.fs.IndexedFileSystem;
 import org.apollo.game.model.World;
+import org.apollo.net.AddressLimitHandler;
 import org.apollo.net.ApolloHandler;
 import org.apollo.net.HttpChannelInitializer;
 import org.apollo.net.JagGrabChannelInitializer;
+import org.apollo.net.NetworkConstants;
 import org.apollo.net.ServiceChannelInitializer;
 import org.apollo.net.release.Release;
 import org.apollo.util.plugin.PluginContext;
@@ -119,19 +121,19 @@ public final class Server {
 
 		InetSocketAddress service = new InetSocketAddress(config.servicePort());
 		logger.info("Binding service listener to address: " + service + "...");
-		bind(service, new ServiceChannelInitializer(handler, config.rsaKey()));
+		bind(service, new ServiceChannelInitializer(handler, config.rsaKey(), NetworkConstants.LOGIN_TIME));
 
 		InetSocketAddress http = new InetSocketAddress(config.httpPort());
 		logger.info("Binding HTTP listener to address: " + http + "...");
 		try {
-			bind(http, new HttpChannelInitializer(handler));
+			bind(http, new HttpChannelInitializer(handler, NetworkConstants.FILE_TIME));
 		} catch (Exception e) {
 			logger.log(Level.WARNING, "Binding to HTTP failed: client will use JAGGRAB as a fallback (not recommended)!", e);
 		}
 
 		InetSocketAddress jagGrab = new InetSocketAddress(config.jagGrabPort());
 		logger.info("Binding JAGGRAB listener to address: " + jagGrab + "...");
-		bind(jagGrab, new JagGrabChannelInitializer(handler));
+		bind(jagGrab, new JagGrabChannelInitializer(handler, NetworkConstants.FILE_TIME));
 
 		logger.info("Ready for connections.");
 	}
@@ -145,6 +147,7 @@ public final class Server {
 		ServerBootstrap bootstrap = new ServerBootstrap()
 				.group(acceptorGroup, ioGroup)
 				.channel(NioServerSocketChannel.class)
+				.handler(new AddressLimitHandler(context.getAddressLimits()))
 				.childOption(ChannelOption.TCP_NODELAY, true)
 				.childHandler(initializer);
 

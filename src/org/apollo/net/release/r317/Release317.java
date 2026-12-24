@@ -7,6 +7,7 @@ import org.apollo.game.event.impl.EnterAmountEvent;
 import org.apollo.game.event.impl.IdAssignmentEvent;
 import org.apollo.game.event.impl.LogoutEvent;
 import org.apollo.game.event.impl.MultiCombatEvent;
+import org.apollo.game.event.impl.OpenDialogueEvent;
 import org.apollo.game.event.impl.OpenInterfaceEvent;
 import org.apollo.game.event.impl.OpenInterfaceSidebarEvent;
 import org.apollo.game.event.impl.OpenOverlayEvent;
@@ -135,6 +136,7 @@ public final class Release317 extends Release {
 		register(OpenInterfaceSidebarEvent.class, new OpenInterfaceSidebarEventEncoder());
 		register(EnterAmountEvent.class, new EnterAmountEventEncoder());
 		register(SetPlayerActionEvent.class, new SetPlayerActionEventEncoder());
+		register(OpenDialogueEvent.class, new OpenDialogueEventEncoder());
 		register(ConfigEvent.class, new ConfigEventEncoder());
 		register(SetInterfaceTextEvent.class, new SetInterfaceTextEventEncoder());
 		register(SetInterfaceItemModelEvent.class, new SetInterfaceItemModelEventEncoder());

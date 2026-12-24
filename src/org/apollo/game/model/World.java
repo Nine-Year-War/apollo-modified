@@ -39,6 +39,7 @@ import org.apollo.game.model.region.PathFinder;
 import org.apollo.game.model.region.RegionRepository;
 import org.apollo.game.scheduling.ScheduledTask;
 import org.apollo.game.scheduling.Scheduler;
+import org.apollo.game.scheduling.impl.SkillNormalizationTask;
 import org.apollo.io.EquipmentDefinitionParser;
 import org.apollo.util.CharacterRepository;
 import org.apollo.util.NameUtil;
@@ -235,6 +236,10 @@ public final class World {
 			}
 		}
 
+		// plugins have scheduled their tasks by now, so a hit that lands on
+		// the tick a player heals has landed first
+		schedule(new SkillNormalizationTask(playerRepository, this::getTick));
+
 		this.pluginManager = mgr; // TODO move!!
 	}
 
@@ -321,18 +326,32 @@ public final class World {
 	}
 
 	/**
-	 * Calls the {@link Scheduler#pulse()} method.
+	 * Welcomes the players who have logged in since the last pulse: sends them
+	 * what every player is sent first, and notifies the login listeners.
+	 * Called every pulse before any packet is handled, so that nothing a
+	 * player does can come before content has set them up.
 	 */
-	public void pulse() {
-		tick++;
-
+	public void welcomeNewPlayers() {
 		Player player;
 		while ((player = newPlayers.poll()) != null) {
 			if (player.isActive()) {
-				player.sendInitialEventsIfPending();
+				try {
+					player.sendInitialEventsIfPending();
+				} catch (Throwable t) {
+					// even an Error: there may be others to welcome
+					logger.log(Level.SEVERE, "Error welcoming " + player + ".", t);
+				}
 				notifyLoginListeners(player);
 			}
 		}
+	}
+
+	/**
+	 * Moves the world on by a tick: the items on the ground, scheduled tasks
+	 * and PIDs.
+	 */
+	public void pulse() {
+		tick++;
 
 		groundItems.pulse(); // before tasks: an item gone this tick is gone to them
 		scheduler.pulse();
@@ -498,8 +517,9 @@ public final class World {
 		for (LoginListener listener : loginListeners) {
 			try {
 				listener.playerLoggedIn(player);
-			} catch (Exception e) {
-				logger.log(Level.SEVERE, "Error in login listener " + listener + " for " + player + ".", e);
+			} catch (Throwable t) {
+				// even an Error: a plugin's mistake must not cost anyone else
+				logger.log(Level.SEVERE, "Error in login listener " + listener.getClass().getName() + " for " + player + ".", t);
 			}
 		}
 	}
@@ -515,7 +535,7 @@ public final class World {
 
 	/**
 	 * Gets whether a player may log out now: whether every logout listener
-	 * lets them.
+	 * lets them. One that fails has no say, or nobody could ever leave.
 	 * @param player The player.
 	 * @return {@code true} if they may.
 	 */
@@ -525,8 +545,8 @@ public final class World {
 				if (!listener.mayLogOut(player)) {
 					return false;
 				}
-			} catch (Exception e) {
-				logger.log(Level.SEVERE, "Error in logout listener " + listener + " for " + player + ".", e);
+			} catch (Throwable t) {
+				logger.log(Level.SEVERE, "Error in logout listener " + listener.getClass().getName() + " for " + player + ".", t);
 			}
 		}
 		return true;

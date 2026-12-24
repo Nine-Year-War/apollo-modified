@@ -253,8 +253,9 @@ public final class AreaMap {
 		for (AreaListener listener : listeners) {
 			try {
 				listener.areasChanged(player, left, entered);
-			} catch (Exception e) {
-				logger.log(Level.SEVERE, "Error in area listener " + listener + " for " + player + ".", e);
+			} catch (Throwable t) {
+				// even an Error: a plugin's mistake must not cost anyone else
+				logger.log(Level.SEVERE, "Error in area listener " + listener.getClass().getName() + " for " + player + ".", t);
 			}
 		}
 	}

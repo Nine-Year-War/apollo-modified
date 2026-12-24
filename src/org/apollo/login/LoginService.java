@@ -3,11 +3,13 @@ package org.apollo.login;
 import java.io.FileInputStream;
 import java.io.InputStream;
 import java.util.Optional;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -33,10 +35,10 @@ import org.apollo.util.xml.XmlParser;
  * The {@link LoginService} manages {@link LoginRequest}s, and saves players'
  * games.
  * <p>
- * A player's name is <em>claimed</em> from before their save is read until
+ * A player's name is <em>claimed</em> from before they enter the world until
  * after the save of their logout is written. Whilst it is, nobody can log in
- * with it, so a save is never read whilst a newer one is on its way, and a
- * player is never in the world twice.
+ * with it, so nobody enters with a save whilst a newer one is on its way, and
+ * a player is never in the world twice.
  * @author Graham
  */
 public final class LoginService extends Service {
@@ -53,6 +55,12 @@ public final class LoginService extends Service {
 	private static final int LOADER_THREADS = 8;
 
 	/**
+	 * How many logins may wait for one of them, about as many as they deal
+	 * with in ten seconds: a client waits for thirty.
+	 */
+	private static final int MAXIMUM_WAITING = 1000;
+
+	/**
 	 * The number of threads that save players.
 	 */
 	private static final int SAVER_THREADS = 4;
@@ -66,7 +74,8 @@ public final class LoginService extends Service {
 	 * The {@link ExecutorService} to which {@link PlayerLoaderWorker}s are
 	 * submitted.
 	 */
-	private final ExecutorService loaders = Executors.newFixedThreadPool(LOADER_THREADS, new NamedThreadFactory("PlayerLoader"));
+	private final ExecutorService loaders = new ThreadPoolExecutor(LOADER_THREADS, LOADER_THREADS, 0, TimeUnit.SECONDS,
+			new LinkedBlockingQueue<>(MAXIMUM_WAITING), new NamedThreadFactory("PlayerLoader"));
 
 	/**
 	 * The {@link ExecutorService}s to which {@link PlayerSaverWorker}s are
@@ -76,9 +85,9 @@ public final class LoginService extends Service {
 	private final ExecutorService[] savers = new ExecutorService[SAVER_THREADS];
 
 	/**
-	 * The encoded names that are claimed: see the class description.
+	 * The names of the players who are playing.
 	 */
-	private final Set<Long> claimedNames = ConcurrentHashMap.newKeySet();
+	private final NameClaims claims = new NameClaims();
 
 	/**
 	 * The current {@link PlayerLoader}.
@@ -172,14 +181,18 @@ public final class LoginService extends Service {
 		}
 
 		long name = request.getCredentials().getEncodedUsername();
-		if (!claimedNames.add(name)) {
-			// a client that lost its connection logs in again by itself, and
-			// keeps trying when told to wait, until the old one is noticed
-			int status = request.isReconnecting() ? LoginConstants.STATUS_DELAY : LoginConstants.STATUS_ACCOUNT_ONLINE;
-			session.handlePlayerLoaderResponse(request, new PlayerLoaderResponse(status));
+		if (claims.isClaimed(name)) {
+			session.handlePlayerLoaderResponse(request, PlayerLoaderWorker.refuseClaimed(request));
 			return;
 		}
-		loaders.execute(new PlayerLoaderWorker(loader, session, request, () -> claimedNames.remove(name)));
+
+		try {
+			loaders.execute(new PlayerLoaderWorker(loader, session, request, claims));
+		} catch (RejectedExecutionException e) {
+			// more than can be dealt with in the time a client waits: this has
+			// it try again by itself in a moment
+			session.handlePlayerLoaderResponse(request, new PlayerLoaderResponse(LoginConstants.STATUS_DELAY));
+		}
 	}
 
 	/**
@@ -192,17 +205,17 @@ public final class LoginService extends Service {
 	 */
 	public void submitSaveRequest(Player player, boolean leaving) {
 		long name = player.getEncodedName();
-		Runnable finished = leaving ? () -> claimedNames.remove(name) : () -> { };
+		Runnable finished = leaving ? () -> claims.release(name) : () -> { };
 
-		PlayerSave save;
 		try {
-			save = saver.capture(player);
-		} catch (Exception e) {
-			logger.log(Level.SEVERE, "Unable to save " + player.getName() + "'s game.", e);
+			PlayerSave save = saver.capture(player);
+			savers[(int) Long.remainderUnsigned(name, savers.length)].execute(new PlayerSaverWorker(player.getName(), save, finished));
+		} catch (Throwable t) {
+			// even an Error: the players after this one must be saved too, and
+			// this one must be able to come back
+			logger.log(Level.SEVERE, "Unable to save " + player.getName() + "'s game.", t);
 			finished.run();
-			return;
 		}
-		savers[(int) Long.remainderUnsigned(name, savers.length)].execute(new PlayerSaverWorker(player.getName(), save, finished));
 	}
 
 	/**
@@ -216,7 +229,11 @@ public final class LoginService extends Service {
 	 * on the game thread.
 	 */
 	Future<Optional<PasswordHash>> changePassword(PasswordHash hash, String current, String replacement) {
-		return loaders.submit(() -> hash.matches(current) ? Optional.of(PasswordHash.of(replacement)) : Optional.empty());
+		try {
+			return loaders.submit(() -> hash.matches(current) ? Optional.of(PasswordHash.of(replacement)) : Optional.empty());
+		} catch (RejectedExecutionException e) { // too many are logging in
+			return CompletableFuture.failedFuture(e);
+		}
 	}
 
 	/**

@@ -22,6 +22,11 @@ public abstract class ScheduledTask {
 	private int pulses;
 
 	/**
+	 * Where this task runs within the current pulse.
+	 */
+	private int currentOrder;
+
+	/**
 	 * Creates a new scheduled task.
 	 * @param delay The delay between executions of the task, in pulses.
 	 * @param immediate A flag indicating if this task should (for the first
@@ -79,6 +84,22 @@ public abstract class ScheduledTask {
 		}
 		execute();
 		pulses = delay - 1;
+	}
+
+	/**
+	 * Asks this task where it runs within the current pulse.
+	 */
+	final void updateCurrentOrder() {
+		currentOrder = getOrder();
+	}
+
+	/**
+	 * Gets where this task runs within the current pulse: what
+	 * {@link #getOrder()} said when the pulse began.
+	 * @return The order.
+	 */
+	final int getCurrentOrder() {
+		return currentOrder;
 	}
 
 	/**

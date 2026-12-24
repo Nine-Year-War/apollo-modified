@@ -9,6 +9,7 @@ import org.apollo.game.model.Player;
 import org.apollo.game.model.Position;
 import org.apollo.game.model.Skill;
 import org.apollo.game.model.SkillSet;
+import org.apollo.game.model.World;
 import org.apollo.security.PlayerCredentials;
 import org.jruby.embed.ScriptingContainer;
 import org.junit.jupiter.api.BeforeAll;
@@ -270,30 +271,65 @@ public class TestPrayer {
 	}
 
 	/**
-	 * Tests Rapid Restore and Rapid Heal on a recovery visit that is not a
-	 * full one: only drained stats (not boosts) and Hitpoints respectively
-	 * move.
+	 * Tests Rapid Restore and Rapid Heal: they give drained stats and
+	 * Hitpoints respectively the extra turn the engine gives skills that
+	 * recover rapidly, for as long as they are on.
 	 */
 	@Test
 	public void testRapidRecovery() {
+		SkillSet skills = player.getSkillSet();
 		setLevel(Skill.ATTACK, 90, 99);
 		setLevel(Skill.STRENGTH, 110, 99);
 		setLevel(Skill.HITPOINTS, 50, 99);
-		ruby.runScriptlet("Combat::Recovery.restore_stats($player, false)");
+		skills.normalizeRapid();
 		assertEquals(90, level(Skill.ATTACK), "nothing without the prayers");
 
 		click("rapid_restore");
-		ruby.runScriptlet("Combat::Recovery.restore_stats($player, false)");
+		skills.normalizeRapid();
 		assertEquals(91, level(Skill.ATTACK));
 		assertEquals(110, level(Skill.STRENGTH), "boosts wear off at the usual rate");
 		assertEquals(50, level(Skill.HITPOINTS));
 
 		click("rapid_heal");
-		ruby.runScriptlet("Combat::Recovery.restore_stats($player, false)");
+		skills.normalizeRapid();
 		assertEquals(51, level(Skill.HITPOINTS));
+		assertEquals(92, level(Skill.ATTACK), "both at once");
 
-		ruby.runScriptlet("Combat::Recovery.restore_stats($player, true)");
-		assertEquals(109, level(Skill.STRENGTH), "a full visit");
+		click("rapid_heal");
+		skills.normalizeRapid();
+		assertEquals(51, level(Skill.HITPOINTS), "switched off");
+		click("rapid_heal");
+		ruby.runScriptlet("Prayer.deactivate_all($player)");
+		skills.normalizeRapid();
+		assertEquals(51, level(Skill.HITPOINTS), "all put out, as by dying");
+	}
+
+	/**
+	 * Tests a drain that fails, as badly as it can: the others' prayers still
+	 * drain, and the task goes on.
+	 */
+	@Test
+	public void testFailingDrain() {
+		Player other = new Player(new PlayerCredentials("devout", "pw", 0, 0), new Position(3222, 3222));
+		other.getSkillSet().setSkill(Skill.PRAYER, new Skill(SkillSet.getExperienceForLevel(99), 99, 99));
+		var players = World.getWorld().getPlayerRepository();
+		assertTrue(players.add(player));
+		assertTrue(players.add(other));
+		ruby.put("$other", other);
+		try {
+			click("protect_from_melee");
+			ruby.runScriptlet("Prayer.activate($other, Prayer::BY_KEY.fetch(:protect_from_melee)); "
+					+ "class << Prayer; alias_method :drain_unbroken, :drain; "
+					+ "def drain(player) = player == $player ? raise(java.lang.NoSuchMethodError.new('for this test')) : drain_unbroken(player); end; "
+					+ "60.times { Prayer.drain_all }");
+			assertEquals(99, level(Skill.PRAYER));
+			assertTrue(other.getSkillSet().getSkill(Skill.PRAYER).getCurrentLevel() < 99);
+		} finally {
+			ruby.runScriptlet("class << Prayer; alias_method :drain, :drain_unbroken; end; "
+					+ "Prayer.deactivate_all($player); Prayer.deactivate_all($other)");
+			players.remove(player);
+			players.remove(other);
+		}
 	}
 
 	/**

@@ -66,8 +66,7 @@ module Combat
     end
 
     # Empties an inventory and fills it with other items, telling the client
-    # once. It is told even if nothing changed: whilst its player was dying it
-    # may have moved items about that the server left where they were.
+    # once.
     def replace(inventory, items)
       inventory.stop_firing_events
       begin

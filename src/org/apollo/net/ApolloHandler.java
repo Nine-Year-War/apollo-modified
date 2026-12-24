@@ -93,9 +93,9 @@ public final class ApolloHandler extends SimpleChannelInboundHandler<Object> {
 		}
 
 		if (msg instanceof HttpRequest || msg instanceof JagGrabRequest) {
-			// not stored as the session: the connection is closed once the
-			// request has been served
-			new UpdateSession(channel, serverContext).messageReceived(msg);
+			Session update = new UpdateSession(channel, serverContext);
+			channel.attr(SESSION_KEY).set(update);
+			update.messageReceived(msg);
 		} else if (msg instanceof HandshakeMessage handshake) {
 			switch (handshake.getServiceId()) {
 			case HandshakeConstants.SERVICE_GAME:

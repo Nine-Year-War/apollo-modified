@@ -94,9 +94,14 @@ minigames included:
 ```ruby
 Magic::Teleports.teleport(player, Position.new(3222, 3218))          # looks modern
 Magic::Teleports.teleport(player, position, Magic::Teleports::ANCIENT)
+Magic::Teleports.teleport(player, position) { take_a_charge(player) } # what it costs
 ```
 
-It returns whether it began, having told the player why if not. They are held
+A player who may not teleport is told why. One going into the Wilderness from
+outside is warned first, and may stay (see the areas plugin): so take what a
+teleport costs in the block, which is called only as it starts, and which
+stops it by returning `false`. Everything that stops a teleport is checked
+again by then. They are held
 still and busy for 4 ticks, then land up to two steps from the spot, never
 through a wall. They can be hit meanwhile, and dying ends it. Landing breaks
 a freeze.
@@ -155,8 +160,8 @@ modern book). Switching books forgets the spell chosen to autocast.
 
 - `Magic::Utility.find(key)`, `.cast(player, spell, *target)` and
   `.effect(name) { ... }`.
-- `Magic::Teleports.teleport(player, position, style)`, `.refusal(player)`,
-  `.refuse { ... }` and `.arrived { ... }`.
+- `Magic::Teleports.teleport(player, position, style) { cost }`,
+  `.refusal(player)`, `.refuse { ... }` and `.arrived { ... }`.
 - `Magic::CastFromAfar`: an action that walks up to something and casts.
 
 ## Testing

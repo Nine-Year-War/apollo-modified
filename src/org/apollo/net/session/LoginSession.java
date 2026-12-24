@@ -1,5 +1,8 @@
 package org.apollo.net.session;
 
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+
 import org.apollo.ServerContext;
 import org.apollo.game.GameService;
 import org.apollo.game.model.Player;
@@ -33,6 +36,11 @@ public final class LoginSession extends Session {
 	private final ServerContext serverContext;
 
 	/**
+	 * The client's address, or {@code null} if it had gone already.
+	 */
+	private final InetAddress address;
+
+	/**
 	 * Creates a login session for the specified channel.
 	 * @param channel The channel.
 	 * @param serverContext The server context.
@@ -40,6 +48,7 @@ public final class LoginSession extends Session {
 	public LoginSession(Channel channel, ServerContext serverContext) {
 		super(channel);
 		this.serverContext = serverContext;
+		this.address = channel.remoteAddress() instanceof InetSocketAddress remote ? remote.getAddress() : null;
 	}
 
 	@Override
@@ -62,6 +71,10 @@ public final class LoginSession extends Session {
 	 * @param request The login request.
 	 */
 	private void handleLoginRequest(LoginRequest request) {
+		if (address != null && !serverContext.getAddressLimits().mayLogIn(address)) {
+			handlePlayerLoaderResponse(request, new PlayerLoaderResponse(LoginConstants.STATUS_TOO_MANY_LOGINS));
+			return;
+		}
 		LoginService loginService = serverContext.getService(LoginService.class);
 		loginService.submitLoadRequest(this, request);
 	}
@@ -85,6 +98,10 @@ public final class LoginSession extends Session {
 		int status = response.getStatus();
 		Player player = response.getPlayer();
 		boolean log = false;
+
+		if (status == LoginConstants.STATUS_INVALID_CREDENTIALS && address != null) {
+			serverContext.getAddressLimits().loginFailed(address);
+		}
 
 		if (player != null) {
 			if (!channel.isActive()) {

@@ -4,6 +4,9 @@
 #
 #   Magic::Teleports.teleport(player, Position.new(3222, 3218))
 #
+# Into the Wilderness, they are warned first and may stay (see the areas
+# plugin's wilderness_warning.rb).
+#
 # A player who teleports stops what they were doing and is held still and
 # busy (Character#setBusyUntil) for a few ticks while it plays, then arrives.
 # They can still be hit in that time, and dying ends it. They land on the
@@ -77,18 +80,25 @@ module Magic
       refusal
     end
 
-    # Teleports a player, if they may: they are told why not. Returns whether
-    # it started.
-    def teleport(player, destination, style = MODERN)
+    # Teleports a player, if they may: they are told why not. One who has to
+    # be warned of the Wilderness first goes once they agree, if they still
+    # may. What it costs is for the block to take: it is called as the
+    # teleport starts, which it stops by returning false.
+    def teleport(player, destination, style = MODERN, &pay)
+      return unless may_leave?(player)
+
+      Wilderness::Warning.before_teleport(player, destination) do
+        start(player, destination, style) if may_leave?(player) and (pay.nil? or pay.call)
+      end
+    end
+
+    # Whether a player may teleport now. They are told why not.
+    def may_leave?(player)
       return false if player.dead? or player.busy?
 
       refusal = refusal(player)
-      if refusal
-        player.send_message refusal
-        return false
-      end
-      start(player, destination, style)
-      true
+      player.send_message refusal if refusal
+      refusal.nil?
     end
 
     # Starts a teleport that nothing stops.
@@ -142,11 +152,18 @@ module Magic
   end
 
   Utility.effect(:teleport) do |player, spell|
-    refusal = Teleports.refusal(player)
-    next player.send_message(refusal) if refusal
+    Teleports.teleport(player, spell.effect[1], Teleports::BOOK_STYLES.fetch(spell.book)) do
+      next false unless Utility.free?(player)
 
-    Utility.pay(player, spell)
-    Utility.finish(player, spell)
-    Teleports.start(player, spell.effect[1], Teleports::BOOK_STYLES.fetch(spell.book))
+      # asked again: if they were warned first, the runes may have gone since
+      refusal = Utility.refusal(player, spell)
+      if refusal
+        player.send_message refusal
+        next false
+      end
+      Utility.pay(player, spell)
+      Utility.finish(player, spell)
+      true
+    end
   end
 end

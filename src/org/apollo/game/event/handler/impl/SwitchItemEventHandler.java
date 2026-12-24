@@ -15,6 +15,11 @@ import org.apollo.game.model.inv.SynchronizationInventoryListener;
  * slots cannot be dragged between in the client, so an event for them is
  * forged (it would wear a sword as a cape, and another sword besides) and is
  * ignored.
+ * <p>
+ * The client moves the item before it asks. A player who cannot act (one who
+ * is dying or teleporting) is not allowed to, so the client is sent the items
+ * as they are: it would show them in the wrong slots otherwise, and clicks on
+ * them would do nothing.
  * @author Graham
  */
 public final class SwitchItemEventHandler extends EventHandler<SwitchItemEvent> {
@@ -40,6 +45,12 @@ public final class SwitchItemEventHandler extends EventHandler<SwitchItemEvent> 
 			break;
 		default:
 			return; // not a known inventory, ignore
+		}
+
+		if (player.isDead() || player.isBusy()) {
+			inventory.forceRefresh();
+			ctx.breakHandlerChain();
+			return;
 		}
 
 		if (event.getOldSlot() >= 0 && event.getNewSlot() >= 0 && event.getOldSlot() < inventory.capacity() && event.getNewSlot() < inventory.capacity()) {

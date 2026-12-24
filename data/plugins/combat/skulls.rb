@@ -81,7 +81,7 @@ module Combat
     # out. Players who have logged out are forgotten: theirs is saved.
     def count_down(ticks)
       @skulled.keys.each do |player|
-        Combat.safely('counting down a skull', player) do
+        safely('counting down a skull', player) do
           left = State.get(player, State::SKULL_TICKS_LEFT, 0) - ticks
           if not player.active?
             @skulled.delete(player)
@@ -122,5 +122,7 @@ on :login do |player|
   Combat::Skulls.resume(player)
 end
 
-schedule(Combat::SKULL_COUNT_TICKS) { |task| Combat::Skulls.count_down(Combat::SKULL_COUNT_TICKS) }
-schedule(Combat::SKULL_TICKS / 4) { |task| Combat::Skulls.forget_old_attacks }
+schedule(Combat::SKULL_COUNT_TICKS) do |task|
+  safely('counting down skulls') { Combat::Skulls.count_down(Combat::SKULL_COUNT_TICKS) }
+end
+schedule(Combat::SKULL_TICKS / 4) { |task| safely('forgetting old attacks') { Combat::Skulls.forget_old_attacks } }

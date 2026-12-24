@@ -6,7 +6,9 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.apollo.SentEvents;
 import org.apollo.game.action.DistancedAction;
@@ -61,9 +63,10 @@ import org.junit.jupiter.api.Test;
 public final class TestEventHandlers {
 
 	/**
-	 * Item ids: a coin, a bow, a shield, arrows and a sword.
+	 * Item ids: a coin, a bow, a shield, arrows, a sword, bolts, and a club
+	 * and a buckler that anyone can use.
 	 */
-	private static final int COINS = 1, BOW = 2, SHIELD = 3, ARROWS = 4, SWORD = 5;
+	private static final int COINS = 1, BOW = 2, SHIELD = 3, ARROWS = 4, SWORD = 5, BOLTS = 6, CLUB = 7, BUCKLER = 8;
 
 	/**
 	 * A bank booth's id.
@@ -91,18 +94,22 @@ public final class TestEventHandlers {
 	 */
 	@BeforeEach
 	public void start() throws Exception {
-		ItemDefinition[] items = new ItemDefinition[6];
+		ItemDefinition[] items = new ItemDefinition[9];
 		EquipmentDefinition[] equipment = new EquipmentDefinition[items.length];
 		for (int id = 0; id < items.length; id++) {
 			items[id] = new ItemDefinition(id);
 		}
 		items[COINS].setStackable(true);
 		items[ARROWS].setStackable(true);
+		items[BOLTS].setStackable(true);
 		equip(equipment, BOW, EquipmentConstants.WEAPON, true);
 		equip(equipment, SHIELD, EquipmentConstants.SHIELD, false);
 		equip(equipment, ARROWS, EquipmentConstants.ARROWS, false);
 		equip(equipment, SWORD, EquipmentConstants.WEAPON, false);
 		equipment[SWORD].setLevels(40, 1, 1, 1, 1);
+		equip(equipment, BOLTS, EquipmentConstants.ARROWS, false);
+		equip(equipment, CLUB, EquipmentConstants.WEAPON, false);
+		equip(equipment, BUCKLER, EquipmentConstants.SHIELD, false);
 		ItemDefinition.init(items);
 		EquipmentDefinition.init(equipment);
 
@@ -221,25 +228,170 @@ public final class TestEventHandlers {
 	}
 
 	/**
-	 * Tests that a bow takes the shield off and a shield the bow, and that
-	 * neither is lost when there is no room.
+	 * Tests that what is taken off goes to the slot of what is put on, as in
+	 * the game, wherever else there is room: players switch their gear by
+	 * clicking the same slots again.
+	 */
+	@Test
+	public void testSwappingGoesToTheSameSlot() {
+		Inventory inventory = player.getInventory();
+		player.getEquipment().set(EquipmentConstants.WEAPON, new Item(SWORD));
+		inventory.set(5, new Item(CLUB));
+		wear(CLUB, 5);
+		assertWorn(EquipmentConstants.WEAPON, CLUB, 1);
+		assertHeld(Map.of(5, new Item(SWORD)));
+
+		player.getEquipment().set(EquipmentConstants.SHIELD, new Item(SHIELD));
+		inventory.set(9, new Item(BUCKLER));
+		wear(BUCKLER, 9);
+		assertWorn(EquipmentConstants.SHIELD, BUCKLER, 1);
+		assertHeld(Map.of(5, new Item(SWORD), 9, new Item(SHIELD)));
+
+		fill();
+		wear(SHIELD, 9);
+		assertWorn(EquipmentConstants.SHIELD, SHIELD, 1);
+		assertEquals(BUCKLER, inventory.get(9).getId(), "with no other room");
+	}
+
+	/**
+	 * Tests weapons that take both hands: a bow takes the shield off with the
+	 * weapon, and a shield takes the bow off. The first thing off goes to the
+	 * slot clicked, and only a second needs room of its own.
 	 */
 	@Test
 	public void testTwoHanded() {
-		player.getInventory().set(0, new Item(BOW));
-		player.getEquipment().set(EquipmentConstants.SHIELD, new Item(SHIELD));
+		Inventory inventory = player.getInventory();
 		player.getEquipment().set(EquipmentConstants.WEAPON, new Item(SWORD));
-		wear(BOW, 0);
-		assertEquals(BOW, player.getEquipment().get(EquipmentConstants.WEAPON).getId());
+		player.getEquipment().set(EquipmentConstants.SHIELD, new Item(SHIELD));
+		inventory.set(5, new Item(BOW));
+		wear(BOW, 5);
+		assertWorn(EquipmentConstants.WEAPON, BOW, 1);
 		assertNull(player.getEquipment().get(EquipmentConstants.SHIELD));
-		assertEquals(1, player.getInventory().getAmount(SHIELD));
-		assertEquals(1, player.getInventory().getAmount(SWORD));
+		assertHeld(Map.of(5, new Item(SWORD), 0, new Item(SHIELD)));
 
-		int slot = player.getInventory().get(0).getId() == SHIELD ? 0 : 1;
+		wear(SHIELD, 0);
+		assertWorn(EquipmentConstants.SHIELD, SHIELD, 1);
+		assertNull(player.getEquipment().get(EquipmentConstants.WEAPON));
+		assertHeld(Map.of(5, new Item(SWORD), 0, new Item(BOW)));
+
 		fill();
-		wear(SHIELD, slot);
-		assertEquals(BOW, player.getEquipment().get(EquipmentConstants.WEAPON).getId(), "no room for the bow");
-		assertEquals(SHIELD, player.getInventory().get(slot).getId());
+		wear(BOW, 0);
+		assertWorn(EquipmentConstants.WEAPON, BOW, 1);
+		assertEquals(SHIELD, inventory.get(0).getId(), "the shield fits where the bow was");
+		wear(SHIELD, 0);
+		assertWorn(EquipmentConstants.SHIELD, SHIELD, 1);
+		assertEquals(BOW, inventory.get(0).getId(), "and the bow where the shield was");
+
+		player.getEquipment().set(EquipmentConstants.WEAPON, new Item(CLUB));
+		wear(BOW, 0);
+		assertWorn(EquipmentConstants.WEAPON, CLUB, 1);
+		assertWorn(EquipmentConstants.SHIELD, SHIELD, 1);
+		assertEquals(BOW, inventory.get(0).getId(), "no room for both the club and the shield");
+	}
+
+	/**
+	 * Tests ammo: more of the same joins what is worn, and another kind takes
+	 * its place. What comes off joins its stack in the inventory if there is
+	 * one, so that there are never two.
+	 */
+	@Test
+	public void testSwappingStacks() {
+		player.getEquipment().set(EquipmentConstants.ARROWS, new Item(ARROWS, 10));
+		player.getInventory().set(5, new Item(ARROWS, 7));
+		wear(ARROWS, 5);
+		assertWorn(EquipmentConstants.ARROWS, ARROWS, 17);
+		assertHeld(Map.of());
+
+		player.getInventory().set(5, new Item(BOLTS, 3));
+		wear(BOLTS, 5);
+		assertWorn(EquipmentConstants.ARROWS, BOLTS, 3);
+		assertHeld(Map.of(5, new Item(ARROWS, 17)));
+
+		player.getInventory().set(8, new Item(BOLTS, 4));
+		player.getEquipment().set(EquipmentConstants.ARROWS, new Item(ARROWS, 2));
+		wear(BOLTS, 8);
+		assertWorn(EquipmentConstants.ARROWS, BOLTS, 4);
+		assertHeld(Map.of(5, new Item(ARROWS, 19)));
+	}
+
+	/**
+	 * Tests every way of putting on any of four things over any mix of what
+	 * is worn, with room and without: nothing is ever lost or doubled, and
+	 * nothing is worn with a bow.
+	 */
+	@Test
+	public void testWearingNeverLosesAnything() {
+		int[] weapons = { -1, CLUB, SWORD, BOW }, shields = { -1, SHIELD, BUCKLER };
+		for (int weapon : weapons) {
+			for (int shield : shields) {
+				if (weapon == BOW && shield != -1) {
+					continue; // cannot be worn together
+				}
+				for (int put : new int[] { CLUB, BOW, SHIELD, BUCKLER }) {
+					for (boolean full : new boolean[] { false, true }) {
+						Inventory inventory = player.getInventory(), equipment = player.getEquipment();
+						inventory.clear();
+						equipment.clear();
+						equipment.set(EquipmentConstants.WEAPON, weapon == -1 ? null : new Item(weapon));
+						equipment.set(EquipmentConstants.SHIELD, shield == -1 ? null : new Item(shield));
+						inventory.set(13, new Item(put));
+						if (full) {
+							fill();
+						}
+						Map<Integer, Integer> before = everything();
+						wear(put, 13);
+						String what = "putting " + put + " on over " + weapon + " and " + shield + (full ? ", full" : "");
+						assertEquals(before, everything(), what);
+						Item held = equipment.get(EquipmentConstants.WEAPON);
+						if (held != null && held.getId() == BOW) {
+							assertNull(equipment.get(EquipmentConstants.SHIELD), what);
+						}
+					}
+				}
+			}
+		}
+	}
+
+	/**
+	 * Counts what the player has, worn and carried.
+	 * @return The amount of each item, by its id.
+	 */
+	private Map<Integer, Integer> everything() {
+		Map<Integer, Integer> amounts = new HashMap<>();
+		for (Inventory inventory : List.of(player.getInventory(), player.getEquipment())) {
+			for (Item item : inventory.getItems()) {
+				if (item != null) {
+					amounts.merge(item.getId(), item.getAmount(), Integer::sum);
+				}
+			}
+		}
+		return amounts;
+	}
+
+	/**
+	 * Checks what is worn in a slot.
+	 * @param slot The equipment slot.
+	 * @param id The item's id.
+	 * @param amount The amount.
+	 */
+	private void assertWorn(int slot, int id, int amount) {
+		Item item = player.getEquipment().get(slot);
+		assertNotNull(item);
+		assertEquals(id, item.getId());
+		assertEquals(amount, item.getAmount());
+	}
+
+	/**
+	 * Checks what is in the inventory.
+	 * @param items The items, by their slots. The other slots must be empty.
+	 */
+	private void assertHeld(Map<Integer, Item> items) {
+		for (int slot = 0; slot < player.getInventory().capacity(); slot++) {
+			Item expected = items.get(slot), item = player.getInventory().get(slot);
+			assertEquals(expected == null ? "nothing" : expected.getId() + " x " + expected.getAmount(),
+					item == null ? "nothing" : item.getId() + " x " + item.getAmount(), "slot " + slot);
+		}
+		assertEquals(items.size(), player.getInventory().size());
 	}
 
 	/**
@@ -262,6 +414,11 @@ public final class TestEventHandlers {
 		remove(ARROWS, EquipmentConstants.ARROWS);
 		assertEquals(most, inventory.getAmount(ARROWS));
 		assertEquals(15, equipment.get(EquipmentConstants.ARROWS).getAmount(), "what did not fit is still worn");
+
+		inventory.set(1, new Item(BOLTS, 5));
+		wear(BOLTS, 1);
+		assertWorn(EquipmentConstants.ARROWS, ARROWS, 15);
+		assertHeld(Map.of(0, new Item(ARROWS, most), 1, new Item(BOLTS, 5)));
 	}
 
 	/**

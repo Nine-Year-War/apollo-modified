@@ -90,16 +90,4 @@ module Combat
   end
 
   LOGGER = java.util.logging.Logger.get_logger('org.apollo.plugins.combat')
-
-  # Runs a block, logging rather than raising whatever it raises. A task
-  # that serves every player (landing hits, recovery) guards each player's
-  # part with it: the scheduler stops a task that raises for good, so one bad
-  # hit would otherwise stop every hit in flight for the whole server.
-  def self.safely(what, subject = nil)
-    yield
-  rescue StandardError, Java::JavaLang::Exception => e
-    trace = (e.backtrace || []).first(8).join("\n  ")
-    LOGGER.severe("#{what}#{subject ? " (#{subject})" : ''} failed: #{e.message}\n  #{trace}")
-    nil
-  end
 end

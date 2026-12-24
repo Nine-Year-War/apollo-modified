@@ -42,7 +42,7 @@ module Combat
       end
 
       def execute
-        Poison.pulse
+        safely('poison') { Poison.pulse } # a task that raises never runs again
       end
     end
 
@@ -135,37 +135,38 @@ module Combat
         # again, to be hurt on another tick)
         next unless character.active? and State.get(character, State::POISON_TICK) == tick
 
-        Combat.safely('poison', character) { act(character) }
+        safely('poison', character) { act(character) }
       end
     end
 
-    # Does what a character's poison, or immunity, does once a period.
+    # Does what a character's poison, or immunity, does once a period. When it
+    # is next due is settled first: whatever goes wrong with this time, there
+    # is a next one.
     def act(character)
       return if Combat.dying?(character) # respawning cures it
 
       level = level(character)
-      poisoned = level.positive?
-      hurt(character, (level + POISON_HITS_PER_DAMAGE - 1) / POISON_HITS_PER_DAMAGE) if poisoned
-      return if Combat.dying?(character)
-
       left = level - (level <=> 0)
+      name = State.get(character, State::POISONER)
       if left.zero?
         clear(character)
-        character.send_message poisoned ? WORN_OFF : IMMUNITY_OVER
       else
         State.set(character, State::POISON, left)
         wait(character)
       end
+
+      if level.positive?
+        hurt(character, (level + POISON_HITS_PER_DAMAGE - 1) / POISON_HITS_PER_DAMAGE, name)
+        return if Combat.dying?(character)
+      end
+      character.send_message level.positive? ? WORN_OFF : IMMUNITY_OVER if left.zero?
     end
 
-    # Deals poison's damage, to the credit of whoever poisoned the character.
-    def hurt(character, damage)
-      name = State.get(character, State::POISONER)
+    # Deals poison's damage, to the credit of whoever poisoned the character:
+    # the player with a name, if they are still about.
+    def hurt(character, damage, name)
       poisoner = name && World.world.get_player(name)
-      dealt = character.damage(damage, HitBlock::TYPE_POISON)
-      Credit.add(character, poisoner, dealt) if poisoner
-      Prayer.redeem(character)
-      Combat.kill(character, poisoner) if character.dead?
+      Combat.hurt(character, poisoner, damage, HitBlock::TYPE_POISON) { Prayer.redeem(character) }
     end
 
     # How poisoned a character is: above 0 poisoned, below 0 immune.

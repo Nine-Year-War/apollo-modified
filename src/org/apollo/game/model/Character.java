@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import org.apollo.game.action.Action;
 import org.apollo.game.event.Event;
@@ -23,6 +25,11 @@ import org.apollo.util.CharacterRepository;
  * @author Graham
  */
 public abstract class Character {
+
+	/**
+	 * The logger for this class.
+	 */
+	private static final Logger logger = Logger.getLogger(Character.class.getName());
 
 	/**
 	 * The index of this character in the {@link CharacterRepository} it
@@ -453,9 +460,14 @@ public abstract class Character {
 	 * Stops the current action.
 	 */
 	public void stopAction() {
-		if (action != null) {
-			action.stop();
-			action = null;
+		Action<?> stopped = action;
+		action = null; // first: the character is free whatever stopping it does
+		if (stopped != null) {
+			try {
+				stopped.stop();
+			} catch (Throwable t) {
+				logger.log(Level.SEVERE, "Error stopping " + stopped.getClass().getName() + " of " + this + ".", t);
+			}
 		}
 	}
 

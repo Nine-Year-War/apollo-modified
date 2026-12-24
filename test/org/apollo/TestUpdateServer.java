@@ -90,7 +90,7 @@ public final class TestUpdateServer {
 		Assumptions.assumeTrue(CACHE.isDirectory(), "the 377 cache is not in data/fs/377");
 		fs = new IndexedFileSystem(CACHE, true);
 		service = new UpdateService();
-		new ServerContext(new Release317(), new ServerConfig(317, 377, 1, 2, 3, null), new ServiceManager(service));
+		new ServerContext(new Release317(), new ServerConfig(317, 377, 1, 2, 3, 0, null), new ServiceManager(service));
 		service.start();
 	}
 

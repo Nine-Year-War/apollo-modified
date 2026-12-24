@@ -3,7 +3,9 @@ package org.apollo.game.sync;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Phaser;
-import java.util.concurrent.ThreadFactory;
+import java.util.function.Function;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import org.apollo.game.GameService;
 import org.apollo.game.model.Player;
@@ -28,6 +30,11 @@ import org.apollo.util.NamedThreadFactory;
 public final class ParallelClientSynchronizer extends ClientSynchronizer {
 
 	/**
+	 * The logger for this class.
+	 */
+	private static final Logger logger = Logger.getLogger(ParallelClientSynchronizer.class.getName());
+
+	/**
 	 * The executor service.
 	 */
 	private final ExecutorService executor;
@@ -43,34 +50,42 @@ public final class ParallelClientSynchronizer extends ClientSynchronizer {
 	 * (this is found by the {@link Runtime#availableProcessors()} method.
 	 */
 	public ParallelClientSynchronizer() {
-		int processors = Runtime.getRuntime().availableProcessors();
-		ThreadFactory factory = new NamedThreadFactory("ClientSynchronizer");
-		executor = Executors.newFixedThreadPool(processors, factory);
+		this(Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors(), new NamedThreadFactory("ClientSynchronizer")));
+	}
+
+	/**
+	 * Creates the parallel client synchronizer backed by an executor.
+	 * @param executor The executor.
+	 */
+	ParallelClientSynchronizer(ExecutorService executor) {
+		this.executor = executor;
 	}
 
 	@Override
 	public void synchronize() {
 		CharacterRepository<Player> players = World.getWorld().getPlayerRepository();
-		int playerCount = players.size();
+		synchronize(players, PrePlayerSynchronizationTask::new);
+		synchronize(players, PlayerSynchronizationTask::new);
+		synchronize(players, PostPlayerSynchronizationTask::new);
+	}
 
-		phaser.bulkRegister(playerCount);
+	/**
+	 * Does one phase of the synchronization for every player, and waits for
+	 * all of it to be done.
+	 * @param players The players.
+	 * @param phase Makes the phase's task for a player.
+	 */
+	private void synchronize(CharacterRepository<Player> players, Function<Player, SynchronizationTask> phase) {
 		for (Player player : players) {
-			SynchronizationTask task = new PrePlayerSynchronizationTask(player);
-			executor.submit(new PhasedSynchronizationTask(phaser, task));
-		}
-		phaser.arriveAndAwaitAdvance();
-
-		phaser.bulkRegister(playerCount);
-		for (Player player : players) {
-			SynchronizationTask task = new PlayerSynchronizationTask(player);
-			executor.submit(new PhasedSynchronizationTask(phaser, task));
-		}
-		phaser.arriveAndAwaitAdvance();
-
-		phaser.bulkRegister(playerCount);
-		for (Player player : players) {
-			SynchronizationTask task = new PostPlayerSynchronizationTask(player);
-			executor.submit(new PhasedSynchronizationTask(phaser, task));
+			// only what has been handed out may be waited for: waiting for
+			// anything else would never end, with the game's lock held
+			phaser.register();
+			try {
+				executor.execute(new PhasedSynchronizationTask(phaser, phase.apply(player)));
+			} catch (Throwable t) { // there may be no memory left for it, or for a thread
+				phaser.arriveAndDeregister();
+				logger.log(Level.SEVERE, "Unable to synchronize " + player + ".", t);
+			}
 		}
 		phaser.arriveAndAwaitAdvance();
 	}

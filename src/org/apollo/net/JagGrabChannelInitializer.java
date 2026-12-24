@@ -41,11 +41,19 @@ public final class JagGrabChannelInitializer extends ChannelInitializer<SocketCh
 	private final ApolloHandler handler;
 
 	/**
+	 * How long a client has to ask for its file and get it, in seconds.
+	 */
+	private final int fileTime;
+
+	/**
 	 * Creates a {@code JAGGRAB} channel initializer.
 	 * @param handler The file server event handler.
+	 * @param fileTime How long a client has to ask for its file and get it, in
+	 * seconds.
 	 */
-	public JagGrabChannelInitializer(ApolloHandler handler) {
+	public JagGrabChannelInitializer(ApolloHandler handler, int fileTime) {
 		this.handler = handler;
+		this.fileTime = fileTime;
 	}
 
 	@Override
@@ -62,6 +70,7 @@ public final class JagGrabChannelInitializer extends ChannelInitializer<SocketCh
 
 		// handler
 		pipeline.addLast("timeout", new IdleStateHandler(NetworkConstants.IDLE_TIME, 0, 0));
+		pipeline.addLast("deadline", new DeadlineHandler(fileTime, served -> false)); // it is one file, and that is all
 		pipeline.addLast("handler", handler);
 	}
 

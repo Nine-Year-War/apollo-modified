@@ -10,54 +10,58 @@ It is a modified version of [Apollo](https://github.com/apollo-rsps/apollo), an 
 
 ## Progress
 
-Finished:
+**Complete**: built, with nothing about it left on the plan.
 
 ```
-Player combat         [████████████████████] 100%
-Group fights          [████████████████████] 100%
-Magic                 [████████████████████] 100%
-Prayer                [████████████████████] 100%
-Skulls and death      [████████████████████] 100%
-Items on the ground   [████████████████████] 100%
-Map, walls and paths  [████████████████████] 100%
-Running               [████████████████████] 100%
-Accounts and saving   [████████████████████] 100%
+Group fights (Wilderness) [████████████████████] 100%
+Prayer                    [████████████████████] 100%
+Map, walls and paths      [████████████████████] 100%
+Running                   [████████████████████] 100%
 ```
 
-Under way:
+**In progress**: works today, with something still to come. The percentages are estimates.
 
 ```
-Poison                [██████████████████░░]  90%   you can't poison your own weapons yet
-Mining                [██████████░░░░░░░░░░]  50%   you can mine, but rocks never run out
-Doors and scenery     [█████░░░░░░░░░░░░░░░]  25%   banks, deposit boxes and altars work; doors don't open
+Player combat             [██████████████████░░]  90%   five special attacks, the Barrows sets, a last check of animations
+Magic                     [███████████████████░]  95%   two teleports land downstairs; a freeze ends if you log out
+Poison                    [██████████████████░░]  90%   you can't poison your own weapons yet
+Skulls and death          [██████████████████░░]  90%   closing the game in a long fight can still save you
+Items on the ground       [██████████████████░░]  90%   a crash at the wrong moment can copy a dropped item
+Accounts and saving       [██████████████░░░░░░]  70%   friends and most settings aren't saved
+Scenery                   [█████░░░░░░░░░░░░░░░]  25%   banks, deposit boxes and altars work, and little else
 ```
 
-Not started:
+**Planned**: on the plan, and not started.
 
-```
-Monsters, townsfolk   [░░░░░░░░░░░░░░░░░░░░]   0%
-Trading               [░░░░░░░░░░░░░░░░░░░░]   0%
-Quests                [░░░░░░░░░░░░░░░░░░░░]   0%
-Other trade skills    [░░░░░░░░░░░░░░░░░░░░]   0%
-```
+- Choosing your own levels
+- Using one item on another, and enchanted jewellery
+- Doors, ladders, and the Wilderness's levers, webs and obelisks
+- Friends, private messages, following and emotes
+- Food and potions
+- Trading and dueling
+- Music and sound
+- Townsfolk, shops and monsters
+- One quest: Cook's Assistant
 
-"Finished" means the planned feature is complete. The percentages for the rest are estimates.
+Mining is half built (rocks never run out) and has been set aside. It isn't on the plan, and neither are the other trade skills.
 
 ## What you can do in the game
 
-- **Fight other players** with melee weapons, bows, crossbows, thrown weapons and magic. Weapons have their real speeds, animations, bonuses and attack styles.
+- **Fight other players in the Wilderness**, with melee weapons, bows, crossbows, thrown weapons and magic. Each weapon has its own speed, animations, bonuses and attack styles.
 - **Use special attacks**, such as the dragon dagger's double stab or the granite maul's instant smash.
 - **Cast every spell** in the modern and Ancient spellbooks. Fight with them (a staff can cast one for you automatically), teleport around the world, turn items into gold, enchant jewellery, smelt ore, charge orbs, or grab an item from across the room.
 - **Fight in groups.** Parts of the Wilderness let any number of players fight at once, marked by crossed swords on your screen. There, one Ice Barrage can freeze a whole crowd.
+- **Know where the danger starts.** The Wilderness begins just north of Edgeville. When you walk or teleport in, the game stops you first, warns you and asks if you're sure, until you tell it not to ask again.
 - **Poison people.** Poisoned weapons, arrows and smoke spells do lasting damage. An antipoison potion cures it.
 - **Pray.** All 18 prayers work. You can bury bones for experience and recharge at altars.
 - **Risk your items.** When you die you keep your three most valuable items and drop the rest. Attack someone who hasn't attacked you and you get a skull, which means you keep none. The Protect Item prayer saves one more.
 - **Drop and pick up items.** Only you can see what you drop for the first minute. After that, anyone can take it.
 - **Use the terrain.** Walls block you, fences stop you but not arrows, and a chasing player can get stuck behind a tree, just as in the original.
 - **Call Edgeville home.** New players start beside its bank, you come back there when you die, and `::home` teleports you there from almost anywhere.
+- **Switch gear quickly.** What you take off goes to the slot you clicked, so clicking the same slots again switches back.
 - **Run, bank and mine**, and pick up where you left off next time you log in.
 
-Outside those parts of the Wilderness, fights are one against one.
+In the rest of the Wilderness, fights are one against one. Outside it, nobody can attack you.
 
 ## Getting started
 
@@ -89,7 +93,7 @@ Outside those parts of the Wilderness, fights are one against one.
 
    Passwords are scrambled before they are saved, so nobody can read them, not even you. That also means a forgotten one can't be looked up. An account from before 1.0.6 is converted the next time its player logs in.
 
-Settings are in `data/server.properties`, with a note on each. If logging in fails, check that the login key (`rsa`) there matches your client's. The web port, 80, may need administrator rights; the client can manage without it.
+Settings are in `data/server.properties`, with a note on each. One of them limits how many connections a single address can have, so raise it if many people play from the same place. If logging in fails, check that the login key (`rsa`) there matches your client's. The web port, 80, may need administrator rights; the client can manage without it.
 
 ### Commands to try
 
@@ -105,7 +109,9 @@ Type these in the chat box:
 | `::bank` | Opens your bank |
 | `::combat` | Shows the numbers behind your attacks |
 
-Players can fight anywhere, not only in the Wilderness, so that combat is easy to test. **Dying costs you items anywhere, too.** To limit fighting to the Wilderness, set `@pvp_everywhere = false` in `data/plugins/combat/config.rb` and restart.
+To try a fight, log in as two players, type `::max` on both and walk north from Edgeville into the Wilderness. Near its edge you can only attack players of almost the same combat level; the difference allowed grows as you go deeper. **Dying costs you items.**
+
+To let players fight anywhere, set `@pvp_everywhere = true` in `data/plugins/combat/config.rb` and restart. An administrator can also switch it while the server runs, with `::pvp`.
 
 ## Version numbers
 
@@ -129,9 +135,11 @@ The engine is written in Java and the game content in Ruby plugins, in `data/plu
 
 The server is designed for 2,000 players online at once. Networking uses Netty 4.2.22.
 
+It speaks the 317 protocol. The code for the 377 protocol (the `r377` package) is **frozen**: it stays as it is, unfinished, and nothing new is built or tested for it. This is about the client's protocol only. The game files are still those of version 377.
+
 ### Tests
 
-`./mvnw test` runs them all. They cover the engine, combat tick by tick, saving, the network packets, and the whole server with simulated clients. Tests that need the 377 cache are skipped if it isn't in `data/fs/377`.
+`./mvnw test` runs them all. They cover the engine, combat tick by tick, saving, the network packets, plugins that fail, clients that misbehave, and the whole server with simulated clients. Tests that need the 377 cache are skipped if it isn't in `data/fs/377`.
 
 ### What the server reads from the cache
 

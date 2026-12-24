@@ -255,4 +255,41 @@ public class TestInventory {
 		assertEquals(2, counter.updates, "events go on afterwards");
 	}
 
+	/**
+	 * Tests a listener that fails, however badly: the change is made, the
+	 * other listeners hear of it, and whoever made it carries on. Otherwise
+	 * the rest of a change of several steps is lost, and the items with it.
+	 */
+	@Test
+	public void testFailingListener() {
+		Inventory inventory = new Inventory(1);
+		inventory.addListener(new InventoryAdapter() {
+
+			@Override
+			public void itemUpdated(Inventory inventory, int slot, Item item) {
+				throw new NoSuchMethodError("for this test");
+			}
+
+			@Override
+			public void itemsUpdated(Inventory inventory) {
+				throw new IllegalStateException("for this test");
+			}
+
+			@Override
+			public void capacityExceeded(Inventory inventory) {
+				throw new NoSuchMethodError("for this test");
+			}
+
+		});
+		EventCounter counter = new EventCounter();
+		inventory.addListener(counter);
+		inventory.set(0, new Item(1));
+		assertEquals(1, inventory.reset(0).getId());
+		assertEquals(2, counter.updates);
+		inventory.forceRefresh();
+		assertEquals(3, counter.updates);
+		inventory.forceCapacityExceeded();
+		assertEquals(1, counter.exceeded);
+	}
+
 }

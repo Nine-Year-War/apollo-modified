@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 
 import org.apollo.game.event.impl.ConfigEvent;
 import org.apollo.game.event.impl.MultiCombatEvent;
+import org.apollo.game.event.impl.OpenDialogueEvent;
 import org.apollo.game.event.impl.OpenOverlayEvent;
 import org.apollo.game.event.impl.SelectTabEvent;
 import org.apollo.game.event.impl.SetInterfaceHiddenEvent;
@@ -135,6 +136,17 @@ public class TestInterfaceEncoders {
 		assertArrayEquals(new byte[] { (byte) (12000 & 0xFF), 12000 >> 8 }, payload(packet));
 		assertArrayEquals(new byte[] { -1, -1 },
 				payload(new OpenOverlayEventEncoder().encode(new OpenOverlayEvent(OpenOverlayEvent.NONE))));
+	}
+
+	/**
+	 * Tests the dialogue packet (164): an unsigned little endian short.
+	 */
+	@Test
+	public void testDialogue() {
+		GamePacket packet = new OpenDialogueEventEncoder().encode(new OpenDialogueEvent(2469));
+		assertEquals(164, packet.getOpcode());
+		assertEquals(PacketType.FIXED, packet.getType());
+		assertArrayEquals(new byte[] { (byte) (2469 & 0xFF), 2469 >> 8 }, payload(packet));
 	}
 
 	/**

@@ -25,11 +25,19 @@ public final class HttpChannelInitializer extends ChannelInitializer<SocketChann
 	private final ApolloHandler handler;
 
 	/**
+	 * How long a client has to ask for its file and get it, in seconds.
+	 */
+	private final int fileTime;
+
+	/**
 	 * Creates the HTTP channel initializer.
 	 * @param handler The file server event handler.
+	 * @param fileTime How long a client has to ask for its file and get it, in
+	 * seconds.
 	 */
-	public HttpChannelInitializer(ApolloHandler handler) {
+	public HttpChannelInitializer(ApolloHandler handler, int fileTime) {
 		this.handler = handler;
+		this.fileTime = fileTime;
 	}
 
 	@Override
@@ -45,6 +53,7 @@ public final class HttpChannelInitializer extends ChannelInitializer<SocketChann
 
 		// handler
 		pipeline.addLast("timeout", new IdleStateHandler(NetworkConstants.IDLE_TIME, 0, 0));
+		pipeline.addLast("deadline", new DeadlineHandler(fileTime, served -> false)); // it is one file, and that is all
 		pipeline.addLast("handler", handler);
 	}
 

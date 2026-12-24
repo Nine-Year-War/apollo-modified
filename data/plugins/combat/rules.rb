@@ -18,14 +18,15 @@ module Combat
 
     # Whether where two players stand lets one attack the other: nil if so,
     # or the message. Areas decide first: an arena (pvp: true) lets anyone
-    # fight inside it, a safe spot (pvp: false) nobody.
-    def place_refusal(attacker, victim)
-      here, there = Areas.pvp(attacker.position), Areas.pvp(victim.position)
+    # fight inside it, a safe spot (pvp: false) nobody. An attack asks about
+    # the tiles it is made between, which this tick's steps may lead to.
+    def place_refusal(attacker, victim, from = attacker.position, to = victim.position)
+      here, there = Areas.pvp(from), Areas.pvp(to)
       return NOT_HERE if here == false or there == false
       return nil if Combat.pvp_everywhere or (here and there)
 
-      attacker_level = Wilderness.level(attacker.position)
-      victim_level = Wilderness.level(victim.position)
+      attacker_level = Wilderness.level(from)
+      victim_level = Wilderness.level(to)
       return "You can't attack players outside the Wilderness." if attacker_level.zero?
       return 'That player is not in the Wilderness.' if victim_level.zero?
 
@@ -34,6 +35,14 @@ module Combat
         return 'Your level difference is too great! You need to move deeper into the Wilderness.'
       end
       nil
+    end
+
+    # Whether players may fight each other on a tile at all, levels aside.
+    def fighting_ground?(position)
+      area = Areas.pvp(position)
+      return area unless area.nil?
+
+      Combat.pvp_everywhere or Wilderness.level(position).positive?
     end
 
     # Single-way combat: whilst two players are fighting, nobody else can

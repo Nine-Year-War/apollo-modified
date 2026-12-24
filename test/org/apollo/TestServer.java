@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -14,16 +16,20 @@ import java.util.Set;
 import org.apollo.fs.IndexedFileSystem;
 import org.apollo.game.model.def.ItemDefinition;
 import org.apollo.game.model.area.Area;
+import org.apollo.game.event.Event;
 import org.apollo.game.event.impl.MagicOnObjectEvent;
 import org.apollo.game.event.impl.MagicOnItemEvent;
 import org.apollo.game.GameConstants;
+import org.apollo.game.action.Action;
 import org.apollo.game.GameService;
 import org.apollo.game.event.handler.impl.DropItemEventHandler;
 import org.apollo.game.event.impl.ButtonEvent;
+import org.apollo.game.event.impl.ClosedInterfaceEvent;
 import org.apollo.game.event.impl.CommandEvent;
 import org.apollo.game.event.impl.FirstObjectActionEvent;
 import org.apollo.game.event.impl.FourthItemActionEvent;
 import org.apollo.game.event.impl.ItemOptionEvent;
+import org.apollo.game.event.impl.KeepAliveEvent;
 import org.apollo.game.event.impl.PickupItemEvent;
 import org.apollo.game.event.impl.PlayerActionEvent;
 import org.apollo.game.event.impl.SecondObjectActionEvent;
@@ -31,11 +37,14 @@ import org.apollo.game.event.impl.WalkEvent;
 import org.apollo.game.model.EquipmentConstants;
 import org.apollo.game.model.Inventory;
 import org.apollo.game.model.Item;
+import org.apollo.game.model.LoginListener;
+import org.apollo.game.model.LogoutListener;
 import org.apollo.game.model.Player;
 import org.apollo.game.model.Position;
 import org.apollo.game.model.Skill;
 import org.apollo.game.model.SkillSet;
 import org.apollo.game.model.World;
+import org.apollo.game.model.World.RegistrationStatus;
 import org.apollo.game.model.inter.bank.BankConstants;
 import org.apollo.game.model.inv.SynchronizationInventoryListener;
 import org.apollo.game.model.obj.StaticObject;
@@ -44,7 +53,11 @@ import org.apollo.game.model.region.Region;
 import org.apollo.io.player.impl.BinaryPlayerLoader;
 import org.apollo.io.player.impl.BinaryPlayerSaver;
 import org.apollo.login.LoginService;
+import org.apollo.net.meta.PacketMetaDataGroup;
+import org.apollo.net.release.EventEncoder;
+import org.apollo.net.release.Release;
 import org.apollo.net.release.r317.Release317;
+import org.apollo.net.session.GameSession;
 import org.apollo.security.PlayerCredentials;
 import org.apollo.util.plugin.PluginContext;
 import org.apollo.util.plugin.PluginManager;
@@ -54,6 +67,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
+
+import io.netty.channel.Channel;
+import io.netty.channel.embedded.EmbeddedChannel;
 
 /**
  * Plays on the whole server: the 377 cache, every plugin as it is installed,
@@ -134,7 +150,7 @@ public final class TestServer {
 		Assumptions.assumeTrue(CACHE.isDirectory(), "the 377 cache is not in data/fs/377");
 		game = new GameService();
 		LoginService login = new LoginService(new BinaryPlayerLoader(saves), new BinaryPlayerSaver(saves));
-		context = new ServerContext(new Release317(), new ServerConfig(317, 377, 1, 2, 3, null), new ServiceManager(game, login));
+		context = new ServerContext(new Release317(), new ServerConfig(317, 377, 1, 2, 3, 0, null), new ServiceManager(game, login));
 
 		PluginManager plugins = new PluginManager(new PluginContext(context));
 		plugins.start();
@@ -432,6 +448,256 @@ public final class TestServer {
 	}
 
 	/**
+	 * Tests dragging items when the server will not have it: whilst
+	 * teleporting, and past the events it takes in a pulse. The client has
+	 * moved them on its own screen by then, so it must be put right, or it
+	 * goes on showing items in slots they are not in.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	@Test
+	public void testDraggingRefused() throws InterruptedException {
+		int items = SynchronizationInventoryListener.INVENTORY_ID;
+		EmbeddedClient client = logIn("dragger", 3222, 3222);
+		Player player = client.player();
+		Inventory inventory = player.getInventory();
+		inventory.set(0, new Item(BONES));
+		inventory.set(1, new Item(WHIP));
+		client.drag(items, 0, 1);
+		pulse(1);
+		assertEquals(WHIP, inventory.get(0).getId());
+		assertTrue(client.shows(items, inventory), "an ordinary drag");
+
+		client.send(new CommandEvent("home"));
+		pulse(1);
+		assertTrue(player.isBusy());
+		client.drag(items, 0, 1);
+		assertFalse(client.shows(items, inventory), "the client has moved them");
+		pulse(1);
+		assertEquals(WHIP, inventory.get(0).getId(), "nothing moves during a teleport");
+		assertTrue(client.shows(items, inventory), "whilst teleporting");
+		pulse(6);
+
+		player.getBank().set(0, new Item(BONES));
+		client.send(new CommandEvent("bank"));
+		pulse(1);
+		int bank = BankConstants.BANK_INVENTORY_ID;
+		for (int i = 0; i < GameConstants.EVENTS_PER_PULSE; i++) {
+			client.send(new KeepAliveEvent());
+		}
+		client.drag(items, 0, 1);
+		client.drag(bank, 0, 5);
+		pulse(1);
+		assertEquals(WHIP, inventory.get(0).getId(), "more than a pulse's worth of events");
+		assertTrue(client.shows(items, inventory), "after too many events");
+		assertTrue(client.shows(bank, player.getBank()), "the bank, after too many events");
+	}
+
+	/**
+	 * Tests that a player's login hooks run before anything they send is
+	 * handled, however soon they send it.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	@Test
+	public void testLoginHooksComeFirst() throws InterruptedException {
+		int[] coins = { -1 };
+		World.getWorld().addLoginListener(player -> {
+			if (player.getName().equals("eager")) {
+				coins[0] = player.getInventory().getAmount(COINS);
+			}
+		});
+		EmbeddedClient client = new EmbeddedClient(context, "eager");
+		Player player = client.enter();
+		client.send(new CommandEvent("item " + COINS + " 5"));
+		pulse(1);
+		assertEquals(0, coins[0], "the hook ran first");
+		assertEquals(5, player.getInventory().getAmount(COINS), "and the command after it, on the same pulse");
+	}
+
+	/**
+	 * Tests plugins that fail as badly as they can, with an {@link Error}, at
+	 * every step of one player's visit: nobody else notices, and the player
+	 * still arrives, leaves, and gets back what a window was holding.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	@Test
+	public void testFailingPlugins() throws InterruptedException {
+		World world = World.getWorld();
+		List<String> heard = new ArrayList<>();
+		world.addLoginListener(player -> fail(player, "login"));
+		world.addLoginListener(player -> hear(player, heard, "login"));
+		world.addLogoutListener(player -> {
+			fail(player, "logout");
+			return true;
+		});
+		world.addLogoutListener(player -> hear(player, heard, "logout"));
+		world.getAreaMap().addListener((player, left, entered) -> fail(player, "area"));
+		world.getAreaMap().addListener((player, left, entered) -> hear(player, heard, "area"));
+
+		EmbeddedClient bystander = logIn("bystander", 3222, 3222);
+		EmbeddedClient client = new EmbeddedClient(context, "unlucky");
+		Player player = client.enter();
+		pulse(1);
+		player.teleport(new Position(3100, 3600)); // the Wilderness is an area
+		pulse(1);
+		assertEquals(List.of("login", "area"), heard);
+
+		player.startAction(new Action<Player>(1, false, player) {
+
+			@Override
+			public void execute() {
+
+			}
+
+			@Override
+			public void stop() {
+				throw new NoSuchMethodError("stopping, for this test");
+			}
+
+		});
+		player.getInterfaceSet().openWindow(() -> hear(player, heard, "window"), 1908);
+		client.disconnect();
+		bystander.send(new CommandEvent("item " + COINS + " 5"));
+		pulse(1);
+		assertNull(client.player(), "they have left");
+		assertEquals(List.of("login", "area", "logout", "window", "area"), heard);
+		assertEquals(5, bystander.player().getInventory().getAmount(COINS), "the game goes on");
+	}
+
+	/**
+	 * Tests plugins whose listeners not only fail but cannot even be described
+	 * in the log: the game's clock runs on, and the player leaves.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	@Test
+	public void testFailingBeyondDescription() throws InterruptedException {
+		World world = World.getWorld();
+		world.addLoginListener(new LoginListener() {
+
+			@Override
+			public void playerLoggedIn(Player player) {
+				fail(player, "login");
+			}
+
+			@Override
+			public String toString() {
+				throw new NoSuchMethodError("description, for this test");
+			}
+
+		});
+		world.addLogoutListener(new LogoutListener() {
+
+			@Override
+			public boolean mayLogOut(Player player) {
+				fail(player, "logout");
+				return true;
+			}
+
+			@Override
+			public String toString() {
+				throw new NoSuchMethodError("description, for this test");
+			}
+
+		});
+
+		EmbeddedClient client = new EmbeddedClient(context, "unlucky2");
+		client.enter();
+		long tick = world.getTick();
+		pulse(1);
+		client.disconnect();
+		pulse(3);
+		assertEquals(tick + 4, world.getTick(), "the clock runs on");
+		assertNull(client.player(), "they have left");
+	}
+
+	/**
+	 * Tests a player whose client nothing can be sent to, which fails at every
+	 * part of a tick that has to do with it. It is first in every list there
+	 * is. Nobody else notices: what they send is handled, what they are sent
+	 * arrives, and they are saved, tick after tick.
+	 * @throws Exception if the bystander's save cannot be read.
+	 */
+	@Test
+	public void testHopelessClient() throws Exception {
+		Release mute = new Release(317, PacketMetaDataGroup.createFromArray(new int[256])) {
+
+			@Override
+			@SuppressWarnings("unchecked")
+			public <E extends Event> EventEncoder<E> getEventEncoder(Class<E> type) {
+				throw new NoSuchMethodError("encoding, for this test");
+			}
+
+		};
+		EmbeddedChannel broken = new EmbeddedChannel() {
+
+			@Override
+			public Channel flush() {
+				throw new NoSuchMethodError("flushing, for this test");
+			}
+
+		};
+		World world = World.getWorld();
+		Player hopeless = new Player(new PlayerCredentials("hopeless", "pw", 0, 0), new Position(3222, 3222));
+		ServerContext context = new ServerContext(mute, TestServer.context.getConfig(), new ServiceManager(new Service[0]));
+		hopeless.setSession(new GameSession(broken, context, hopeless), false);
+		assertEquals(RegistrationStatus.OK, game.registerPlayer(hopeless, () -> { }));
+		List<String> welcomed = new ArrayList<>();
+		world.addLoginListener(welcome -> welcomed.add(welcome.getName()));
+		EmbeddedClient client = new EmbeddedClient(TestServer.context, "luckier");
+		Player player = client.enter();
+		try {
+			assertTrue(hopeless.getIndex() < player.getIndex(), "the hopeless one is first");
+			long tick = world.getTick();
+			pulse(1);
+			assertEquals(List.of("hopeless", "luckier"), welcomed, "the login hooks are called for both");
+			for (int i = 1; i <= 3; i++) {
+				int flushes = client.flushes();
+				client.send(new CommandEvent("item " + COINS + " 5"));
+				pulse(1);
+				assertEquals(5 * i, player.getInventory().getAmount(COINS), "on tick " + i);
+				assertEquals(flushes + 1, client.flushes(), "what they are sent goes out, on tick " + i);
+			}
+			assertEquals(tick + 4, world.getTick(), "the clock runs on");
+
+			player.requestSave();
+			pulse(1);
+			assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
+				while (!Files.exists(saves.resolve("luckier.dat"))) {
+					Thread.sleep(10);
+				}
+			}, "saved");
+		} finally {
+			game.unregisterPlayer(hopeless);
+			pulse(1);
+		}
+		assertFalse(hopeless.isActive(), "the hopeless one can leave");
+	}
+
+	/**
+	 * Fails, if it is for an unlucky player.
+	 * @param player The player.
+	 * @param where What is failing.
+	 */
+	private static void fail(Player player, String where) {
+		if (player.getName().startsWith("unlucky")) {
+			throw new NoSuchMethodError(where + ", for this test");
+		}
+	}
+
+	/**
+	 * Notes something heard about an unlucky player.
+	 * @param player The player.
+	 * @param heard The notes.
+	 * @param what What was heard.
+	 * @return {@code true}.
+	 */
+	private static boolean hear(Player player, List<String> heard, String what) {
+		if (player.getName().startsWith("unlucky")) {
+			heard.add(what);
+		}
+		return true;
+	}
+
+	/**
 	 * Tests that drained stats recover one level a minute, and that Prayer
 	 * points do not come back without an altar.
 	 * @throws InterruptedException if the thread is interrupted.
@@ -448,14 +714,117 @@ public final class TestServer {
 	}
 
 	/**
+	 * Tests that players can only fight in the Wilderness, as the server is
+	 * installed: "Attack" is on the menu only there, choosing it anywhere else
+	 * is refused, and a fight is over when one of them runs out.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	@Test
+	public void testFightsOnlyInTheWilderness() throws InterruptedException {
+		EmbeddedClient attacker = logIn("hunter", 3100, 3515);
+		EmbeddedClient victim = logIn("hunted", 3101, 3515);
+		assertEquals(Map.of(), attacker.options());
+		attacker.send(new PlayerActionEvent(1, victim.player().getIndex())); // a client that has it anyway
+		pulse(1);
+		assertNull(attacker.player().getAction());
+		assertTrue(attacker.messages().contains("You can't attack players outside the Wilderness."), attacker.messages().toString());
+
+		attacker.player().teleport(new Position(3100, 3520));
+		victim.player().teleport(new Position(3101, 3520));
+		pulse(1);
+		assertEquals(Map.of(1, "Attack"), attacker.options());
+		attacker.send(new PlayerActionEvent(1, victim.player().getIndex()));
+		pulse(3);
+		assertNotNull(attacker.player().getAction());
+
+		victim.send(new WalkEvent(new Position[] { new Position(3101, 3517) }, false));
+		pulse(3);
+		assertEquals(Map.of(), victim.options());
+		assertNull(attacker.player().getAction());
+		assertTrue(attacker.messages().contains("That player is not in the Wilderness."), attacker.messages().toString());
+		pulse(3);
+		assertNull(victim.player().getAction(), "nor do they fight back from outside");
+	}
+
+	/**
+	 * Tests the warning on the way into the Wilderness, from Edgeville's bank:
+	 * walking in stops at the edge until its window is closed and its question
+	 * answered, and "don't warn me again" is remembered.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	@Test
+	public void testWildernessWarning() throws InterruptedException {
+		EmbeddedClient client = logIn("wanderer", 3087, 3517);
+		Player player = client.player();
+		WalkEvent north = new WalkEvent(new Position[] { new Position(3087, 3518), new Position(3087, 3522) }, false);
+		client.send(north);
+		pulse(5);
+		assertEquals(new Position(3087, 3519), player.getPosition());
+		assertTrue(player.getInterfaceSet().contains(1908));
+		client.send(new ClosedInterfaceEvent());
+		pulse(1);
+		assertTrue(player.getInterfaceSet().contains(2469));
+		client.send(new ButtonEvent(2473)); // no
+		pulse(2);
+		assertFalse(player.getInterfaceSet().isOpen());
+		assertEquals(new Position(3087, 3519), player.getPosition());
+
+		client.send(new WalkEvent(new Position[] { new Position(3087, 3522) }, false));
+		pulse(1);
+		client.send(new ClosedInterfaceEvent());
+		pulse(1);
+		client.send(new ButtonEvent(2472)); // yes, and don't warn me again
+		pulse(4);
+		assertEquals(new Position(3087, 3522), player.getPosition());
+
+		player.teleport(new Position(3087, 3517));
+		pulse(1);
+		client.disconnect();
+		pulse(1);
+		client = comeBack("wanderer");
+		player = client.enter();
+		client.send(north);
+		pulse(7);
+		assertEquals(new Position(3087, 3522), player.getPosition(), "not warned again");
+		client.disconnect();
+		pulse(1);
+	}
+
+	/**
+	 * Tests that an administrator's {@code ::tele} into the Wilderness is
+	 * warned about too.
+	 * @throws InterruptedException if the thread is interrupted.
+	 */
+	@Test
+	public void testTeleCommandWarning() throws InterruptedException {
+		EmbeddedClient client = logIn("overseer", 3087, 3500);
+		Player player = client.player();
+		player.setPrivilegeLevel(Player.PrivilegeLevel.ADMINISTRATOR);
+		client.send(new CommandEvent("tele 3100 3600"));
+		pulse(1);
+		assertEquals(new Position(3087, 3500), player.getPosition());
+		assertTrue(player.getInterfaceSet().contains(1908));
+		client.send(new ClosedInterfaceEvent());
+		pulse(1);
+		client.send(new ButtonEvent(2471)); // yes
+		pulse(1);
+		assertEquals(new Position(3100, 3600), player.getPosition());
+		client.send(new CommandEvent("tele 3087 3500"));
+		pulse(1);
+		assertEquals(new Position(3087, 3500), player.getPosition());
+		client.disconnect();
+		pulse(1);
+	}
+
+	/**
 	 * Tests that neither the logout button nor closing the client is a way
 	 * out of a fight, and that both work once it is over.
 	 * @throws InterruptedException if the thread is interrupted.
 	 */
 	@Test
 	public void testNoLoggingOutOfFights() throws InterruptedException {
-		EmbeddedClient attacker = logIn("attacker", 3100, 3500);
-		EmbeddedClient victim = logIn("victim", 3101, 3500);
+		EmbeddedClient attacker = logIn("attacker", 3100, 3520);
+		EmbeddedClient victim = logIn("victim", 3101, 3520);
 		Player prey = victim.player();
 		for (Player fighter : new Player[] { attacker.player(), prey }) {
 			fighter.getSkillSet().setSkill(Skill.HITPOINTS, new Skill(SkillSet.getExperienceForLevel(99), 99, 99));
@@ -499,7 +868,8 @@ public final class TestServer {
 		EmbeddedClient killerClient = logIn("slayer", 3100, 3520);
 		EmbeddedClient victimClient = logIn("prey", 3101, 3520);
 		Player killer = killerClient.player(), victim = victimClient.player();
-		killer.getSkillSet().setSkill(Skill.HITPOINTS, new Skill(SkillSet.getExperienceForLevel(99), 99, 99));
+		// boosted, not a higher level: the Wilderness's edge is for equals
+		killer.getSkillSet().setSkill(Skill.HITPOINTS, new Skill(SkillSet.getExperienceForLevel(10), 99, 10));
 		victim.getInventory().add(COINS, 1000);
 		victim.getInventory().add(KITESHIELD, 1);
 		victim.getInventory().add(PLATEBODY, 1);

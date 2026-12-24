@@ -127,15 +127,17 @@ public class TestClientIds {
 	}
 
 	/**
-	 * Tests the interfaces that are opened: the Wilderness's level overlays,
-	 * and Teleother's window with its texts and buttons.
+	 * Tests the interfaces that are opened: the Wilderness's level overlays and
+	 * warning, with its question's texts and buttons, and Teleother's window
+	 * with its own.
 	 * @throws Exception if the cache cannot be read.
 	 */
 	@Test
 	public void testInterfaces() throws Exception {
 		Map<Integer, Component> components = InterfaceDumper.load(CACHE).stream().filter(Objects::nonNull)
 				.collect(Collectors.toMap(Component::id, component -> component, (a, b) -> a));
-		for (long id : ids("[Wilderness::SURFACE_OVERLAY, Wilderness::DUNGEONS_OVERLAY, Magic::Teleother::WINDOW]")) {
+		for (long id : ids("[Wilderness::SURFACE_OVERLAY, Wilderness::DUNGEONS_OVERLAY, Wilderness::Warning::WINDOW, "
+				+ "Wilderness::Warning::QUESTION, Magic::Teleother::WINDOW]")) {
 			assertNotNull(components.get((int) id), "interface " + id);
 		}
 		for (long id : ids("[Magic::Teleother::CASTER_TEXT, Magic::Teleother::PLACE_TEXT, Magic::Teleother::ACCEPT_BUTTON, "
@@ -143,6 +145,68 @@ public class TestClientIds {
 			assertNotNull(components.get((int) id), "component " + id);
 			assertEquals(12468, components.get((int) id).parent(), "component " + id);
 		}
+		long window = ids("[Wilderness::Warning::WINDOW]").get(0), question = ids("[Wilderness::Warning::QUESTION]").get(0);
+		assertTrue(components.values().stream().anyMatch(component -> component.parent() == window
+				&& component.text().contains("you will enter the") && component.text().contains("wilderness")));
+		assertEquals("Select an Option", components.get(ids("[Wilderness::Warning::TITLE]").get(0).intValue()).text());
+		for (long id : ids("Wilderness::Warning::ANSWERS.keys")) {
+			assertEquals(question, components.get((int) id).parent(), "component " + id);
+			assertEquals(1, components.get((int) id).optionType(), "a button: " + id);
+		}
+	}
+
+	/**
+	 * Tests that the title of the Wilderness's question fits between the
+	 * swords shown either side of it, measured in the widest of the client's
+	 * fonts.
+	 * @throws Exception if the cache cannot be read.
+	 */
+	@Test
+	public void testQuestionTitleFits() throws Exception {
+		String title = (String) ruby.runScriptlet("Wilderness::Warning::TITLE_TEXT");
+		int textWidth = 0, swordWidth;
+		try (IndexedFileSystem fs = new IndexedFileSystem(CACHE, true)) {
+			Archive fonts = Archive.decode(fs.getFile(0, 1));
+			for (String font : List.of("p11_full", "p12_full", "b12_full", "q8_full")) {
+				ByteBuffer index = images(fonts, font);
+				int[] widths = new int[256];
+				for (int i = 0; i < widths.length; i++) {
+					index.getShort(); // offsets
+					widths[i] = index.getShort() + 2; // and at most two between letters
+					index.getShort(); // height
+					index.get(); // order
+				}
+				widths[' '] = Math.max(widths['i'], widths['I']);
+				textWidth = Math.max(textWidth, title.chars().map(letter -> widths[letter]).sum());
+			}
+			ByteBuffer swords = images(Archive.decode(fs.getFile(0, 4)), "sworddecor");
+			swords.getShort();
+			swordWidth = swords.getShort();
+		}
+		List<Component> components = InterfaceDumper.load(CACHE);
+		Component question = components.get(ids("[Wilderness::Warning::QUESTION]").get(0).intValue());
+		int shown = ids("[Wilderness::Warning::WIDE_SWORDS]").get(0).intValue();
+		int narrow = ids("[Wilderness::Warning::NARROW_SWORDS]").get(0).intValue();
+		assertTrue(components.get(shown).hidden() && !components.get(narrow).hidden(), "as the client starts out");
+		assertTrue(List.of(question.id()).containsAll(List.of(components.get(shown).parent(), components.get(narrow).parent())));
+		int[][] swords = components.get(shown).positions();
+		int space = swords[1][0] - swords[0][0] - swordWidth;
+		assertTrue(textWidth < space, title + ": " + textWidth + " of " + space);
+	}
+
+	/**
+	 * Finds the sizes of a file's images in an archive.
+	 * @param archive The archive.
+	 * @param name The file's name.
+	 * @return The archive's index, at the file's first image.
+	 * @throws Exception if there is no such file.
+	 */
+	private static ByteBuffer images(Archive archive, String name) throws Exception {
+		ByteBuffer index = archive.getEntry("index.dat").getBuffer().duplicate();
+		index.position((archive.getEntry(name + ".dat").getBuffer().duplicate().getShort() & 0xFFFF) + 4);
+		int colours = index.get() & 0xFF;
+		index.position(index.position() + 3 * Math.max(colours - 1, 0));
+		return index;
 	}
 
 	/**

@@ -90,6 +90,11 @@ public final class TestPlayerSaving {
 		private volatile int failures;
 
 		/**
+		 * The name of a player who cannot be copied, or {@code null}.
+		 */
+		private volatile String broken;
+
+		/**
 		 * The names whose saves were written, in order.
 		 */
 		private final List<String> written = new CopyOnWriteArrayList<>();
@@ -98,6 +103,9 @@ public final class TestPlayerSaving {
 		public PlayerSave capture(Player player) throws Exception {
 			PlayerSave save = new BinaryPlayerSaver(saves).capture(player);
 			String name = player.getName();
+			if (name.equals(broken)) {
+				throw new NoSuchMethodError("for this test");
+			}
 			return () -> {
 				gate.await();
 				if (failures > 0) {
@@ -125,7 +133,7 @@ public final class TestPlayerSaving {
 
 		game = new GameService();
 		login = new LoginService(new BinaryPlayerLoader(saves), saver);
-		context = new ServerContext(new Release317(), new ServerConfig(317, 377, 1, 2, 3, null), new ServiceManager(game, login));
+		context = new ServerContext(new Release317(), new ServerConfig(317, 377, 1, 2, 3, 0, null), new ServiceManager(game, login));
 		login.start();
 	}
 
@@ -391,6 +399,25 @@ public final class TestPlayerSaving {
 		game.pulse();
 		logIn("unlucky");
 		assertEquals(AMOUNT, online("unlucky").getInventory().getAmount(COINS));
+	}
+
+	/**
+	 * A player who cannot be saved, however badly it fails, costs nobody else
+	 * their save, and can log in again.
+	 */
+	@Test
+	public void testFailingCopy() throws Exception {
+		saver.broken = "broken";
+		EmbeddedClient client = logIn("broken"), other = logIn("other");
+		online("other").getInventory().set(0, new Item(COINS, AMOUNT));
+		client.disconnect();
+		other.disconnect();
+		game.pulse();
+		waitUntilWritten(1);
+		assertEquals(List.of("other"), saver.written);
+		logIn("broken");
+		logIn("other");
+		assertEquals(AMOUNT, online("other").getInventory().getAmount(COINS));
 	}
 
 	/**

@@ -239,8 +239,8 @@ module Prayer
     set_bits(character, 0)
   end
 
-  # Records the active prayers, keeps the drain list and the head icon in
-  # step.
+  # Records the active prayers, keeps the drain list, the head icon and what
+  # recovers rapidly in step.
   def set_bits(character, bits)
     character.set_attribute(ACTIVE, bits)
     if bits.zero?
@@ -251,6 +251,16 @@ module Prayer
     end
     icon = BOOK.find { |prayer| bits & prayer.bit != 0 and prayer.icon }&.icon
     character.prayer_icon = icon || Player::NO_PRAYER_ICON if character.is_a?(Player)
+    set_rapid_recovery(character, bits)
+  end
+
+  # Tells the engine, which heals players and restores their skills, what
+  # recovers rapidly: Hitpoints under Rapid Heal, and every other skill under
+  # Rapid Restore.
+  def set_rapid_recovery(character, bits)
+    heal, restore = %i[rapid_heal rapid_restore].map { |key| bits & BY_KEY.fetch(key).bit != 0 }
+    skills = character.skill_set
+    (0...skills.size).each { |id| skills.set_rapid_recovery(id, id == Skill::HITPOINTS ? heal : restore) }
   end
 
   # The total drain rate of a set of prayers.
@@ -293,25 +303,15 @@ module Prayer
   end
 
   # Drains every praying player, and forgets those who have logged out. Each
-  # player's drain is guarded: the scheduler stops a task that raises for
-  # good, which would stop the drain for everyone.
+  # player's drain is guarded, so that one going wrong is not everyone's.
   def drain_all
     @praying.keys.each do |player|
       if player.active?
-        safely(player) { drain(player) }
+        safely('draining prayer', player) { drain(player) }
       else
         @praying.delete(player)
       end
     end
-  end
-
-  LOGGER = java.util.logging.Logger.get_logger('org.apollo.plugins.prayer')
-
-  # Runs a block, logging rather than raising whatever it raises.
-  def safely(player)
-    yield
-  rescue StandardError, Java::JavaLang::Exception => e
-    LOGGER.severe("draining #{player.name}'s prayer failed: #{e.message}\n  #{(e.backtrace || []).first(8).join("\n  ")}")
   end
 
   # The number of players praying.
@@ -330,4 +330,4 @@ on :event, :button do |ctx, player, event|
   Prayer.clicked(player, prayer) if prayer
 end
 
-schedule(1) { |task| Prayer.drain_all }
+schedule(1) { |task| safely('draining prayer') { Prayer.drain_all } }

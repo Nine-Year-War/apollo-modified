@@ -21,6 +21,13 @@ public final class UpdateSession extends Session {
 	private final ServerContext context;
 
 	/**
+	 * Whether a file has been asked for by JAGGRAB or HTTP. The connection
+	 * closes once it has been sent, so nothing asked for after it is served.
+	 * Only used on the channel's event loop.
+	 */
+	private boolean closing;
+
+	/**
 	 * Creates an update session for the specified channel.
 	 * @param channel The channel.
 	 * @param context The server context.
@@ -32,6 +39,11 @@ public final class UpdateSession extends Session {
 
 	@Override
 	public void messageReceived(Object message) throws Exception {
+		if (closing) {
+			return;
+		}
+		closing = !(message instanceof OnDemandRequest);
+
 		UpdateDispatcher dispatcher = context.getService(UpdateService.class).getDispatcher();
 		if (message instanceof OnDemandRequest) {
 			dispatcher.dispatch(getChannel(), (OnDemandRequest) message);

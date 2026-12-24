@@ -10,10 +10,12 @@ import org.apollo.net.codec.login.LoginRequest;
 import org.apollo.net.session.LoginSession;
 
 /**
- * A class which processes a single login request.
+ * A class which processes a single login request. The player's name is claimed
+ * once their password turns out to be right, not before: otherwise anyone
+ * could keep them out by trying wrong ones.
  * @author Graham
  */
-public final class PlayerLoaderWorker implements Runnable {
+final class PlayerLoaderWorker implements Runnable {
 
 	/**
 	 * The logger for this class.
@@ -36,9 +38,9 @@ public final class PlayerLoaderWorker implements Runnable {
 	private final LoginRequest request;
 
 	/**
-	 * What to do if the login fails.
+	 * The names of the players who are playing.
 	 */
-	private final Runnable failed;
+	private final NameClaims claims;
 
 	/**
 	 * Creates a {@link PlayerLoaderWorker} which will do the work for a single
@@ -46,26 +48,66 @@ public final class PlayerLoaderWorker implements Runnable {
 	 * @param loader The current player loader.
 	 * @param session The {@link LoginSession} which initiated the request.
 	 * @param request The {@link LoginRequest} object.
-	 * @param failed What to do if the player does not enter the world.
+	 * @param claims The names of the players who are playing.
 	 */
-	public PlayerLoaderWorker(PlayerLoader loader, LoginSession session, LoginRequest request, Runnable failed) {
+	PlayerLoaderWorker(PlayerLoader loader, LoginSession session, LoginRequest request, NameClaims claims) {
 		this.loader = loader;
 		this.session = session;
 		this.request = request;
-		this.failed = failed;
+		this.claims = claims;
 	}
 
 	@Override
 	public void run() {
+		long name = request.getCredentials().getEncodedUsername();
+		long releases = claims.getReleases();
+		PlayerLoaderResponse response = load();
+		if (response.getPlayer() == null) {
+			answer(response); // whose name it is says nothing about who is asking
+			return;
+		}
+		if (!claims.claim(name)) {
+			answer(refuseClaimed(request));
+			return;
+		}
+
 		boolean entered = false;
 		try {
-			entered = session.handlePlayerLoaderResponse(request, load());
-		} catch (Exception e) {
-			logger.log(Level.SEVERE, "Unable to log a player in.", e);
+			if (claims.getReleases() != releases) {
+				// somebody's game was saved meanwhile, perhaps this very one:
+				// read it again, now that it cannot change any more
+				response = load();
+			}
+			entered = answer(response);
 		} finally {
 			if (!entered) {
-				failed.run();
+				claims.release(name);
 			}
+		}
+	}
+
+	/**
+	 * Refuses a login with the name of a player who is playing. A client that
+	 * lost its connection logs in again by itself, and keeps trying when told
+	 * to wait, until the old one is noticed.
+	 * @param request The request.
+	 * @return The answer.
+	 */
+	static PlayerLoaderResponse refuseClaimed(LoginRequest request) {
+		return new PlayerLoaderResponse(request.isReconnecting() ? LoginConstants.STATUS_DELAY : LoginConstants.STATUS_ACCOUNT_ONLINE);
+	}
+
+	/**
+	 * Answers the request.
+	 * @param response The answer.
+	 * @return {@code true} if the player is now in the world.
+	 */
+	private boolean answer(PlayerLoaderResponse response) {
+		try {
+			return session.handlePlayerLoaderResponse(request, response);
+		} catch (Exception e) {
+			logger.log(Level.SEVERE, "Unable to log a player in.", e);
+			return false;
 		}
 	}
 

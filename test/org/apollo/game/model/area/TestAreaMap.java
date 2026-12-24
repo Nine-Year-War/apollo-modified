@@ -208,7 +208,7 @@ public class TestAreaMap {
 		AreaMap failing = new AreaMap();
 		List<String> told = new ArrayList<>();
 		AreaListener bad = (who, left, entered) -> {
-			throw new IllegalStateException("a plugin's mistake");
+			throw new NoSuchMethodError("a plugin's mistake");
 		};
 		failing.addListener(bad);
 		failing.addListener((who, left, entered) -> told.add("told"));

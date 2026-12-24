@@ -1,5 +1,6 @@
 package org.apollo;
 
+import org.apollo.net.AddressLimits;
 import org.apollo.net.release.Release;
 
 import io.netty.channel.group.ChannelGroup;
@@ -38,6 +39,11 @@ public final class ServerContext {
 	private final ServerConfig config;
 
 	/**
+	 * What each address may do.
+	 */
+	private final AddressLimits addressLimits;
+
+	/**
 	 * Creates a new server context.
 	 * @param release The current release.
 	 * @param config The server configuration.
@@ -46,6 +52,7 @@ public final class ServerContext {
 	ServerContext(Release release, ServerConfig config, ServiceManager serviceManager) {
 		this.release = release;
 		this.config = config;
+		this.addressLimits = new AddressLimits(config.connectionsPerAddress());
 		this.serviceManager = serviceManager;
 		this.serviceManager.setContext(this);
 	}
@@ -64,6 +71,15 @@ public final class ServerContext {
 	 */
 	public ServerConfig getConfig() {
 		return config;
+	}
+
+	/**
+	 * Gets what each address may do: how many connections it may have, and
+	 * how many wrong passwords it may try.
+	 * @return The limits.
+	 */
+	public AddressLimits getAddressLimits() {
+		return addressLimits;
 	}
 
 	/**

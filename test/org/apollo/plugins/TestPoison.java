@@ -117,6 +117,40 @@ public class TestPoison {
 	}
 
 	/**
+	 * Tests a hit of poison that goes wrong: the next one comes all the same.
+	 */
+	@Test
+	public void testAFailureIsNotTheEnd() {
+		ruby("Combat::Poison.inflict($target, 3, $attacker)");
+		ruby("class << Combat; alias_method :unbroken, :hurt; def hurt(*) = raise(java.lang.NoSuchMethodError.new('for this test')); end");
+		try {
+			fight.ticks(PERIOD);
+		} finally {
+			ruby("class << Combat; alias_method :hurt, :unbroken; remove_method :unbroken; end");
+		}
+		assertEquals(99, hitpoints());
+		fight.ticks(PERIOD);
+		assertEquals(96, hitpoints());
+		assertEquals(1L, ruby("Combat::Poison.waiting"));
+	}
+
+	/**
+	 * Tests the last hit of poison, which wears off with it: it still counts
+	 * for whoever's poison it was.
+	 */
+	@Test
+	public void testTheLastHit() {
+		ruby("Combat::Poison.inflict($target, 1, $attacker); Combat::State.set($target, Combat::State::POISON, 1)");
+		target.getSkillSet().setSkill(Skill.HITPOINTS, new Skill(13034431, 1, 99));
+		messages(target);
+		messages(attacker);
+		fight.ticks(PERIOD);
+		assertTrue(is("Combat.dying?($target)"));
+		assertEquals(List.of("You have defeated harness2!"), messages(attacker));
+		assertFalse(messages(target).contains("The poison has worn off."), "death is what it was to them");
+	}
+
+	/**
 	 * Tests poison on poison: stronger takes over, when the next hit was due;
 	 * weaker, or as strong, does nothing.
 	 */

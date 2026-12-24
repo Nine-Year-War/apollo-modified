@@ -34,6 +34,23 @@ and Edgeville as home.
 - Single-way combat is asked about before every attack, not only when a
   fight starts: a crowd cannot follow its victim out of a multi-way area.
 
+### Fighting only in the Wilderness
+
+- **Players can only fight in the Wilderness**, and in arenas. It was allowed
+  everywhere for testing: `@pvp_everywhere` in the combat plugin's
+  `config.rb`, or `::pvp`, still allows that.
+- **"Attack" is on the right-click menu only where players can fight.**
+- **A fight ends when either player steps out.** Whoever's turn comes first
+  on a tick has already moved, as in the rest of combat: a target who gets
+  out before their attacker's turn is not hit. What is already in the air
+  still lands, but the one it hits does not turn back to fight. Retribution
+  does not reach over the edge either.
+- **Walking in stops at the edge with a warning**, the game's own, and then
+  asks: go in, go in and never be warned again (saved), or stay. Going in
+  carries on to where the player had clicked.
+- **Teleporting in warns the same way**, before anything happens. A spell uses
+  its runes only once the player has agreed to go. Admin `::tele` asks too.
+
 ### The save file
 
 - **Passwords cannot be read back from the files.** Only a salted hash
@@ -54,6 +71,63 @@ and Edgeville as home.
 - Fixed: a file cut short in the middle of its last text loaded with half of
   it. It is refused now, as any other damaged file is.
 
+### Keeping the server running
+
+- **A plugin's mistake costs one player one action.** Whatever goes wrong is
+  caught and logged wherever the engine calls a plugin, a Java `Error` (endless
+  recursion, a missing method) as well as an exception: login, logout and area
+  hooks, windows closing, actions stopping, changes to items and skills, tasks
+  and saves. An `Error` in a logout hook used to stop the game for everyone, on
+  every tick. One in a hit stopped every later hit on the server from landing.
+- **Nothing that serves everyone stops for one of them.** Each step of a tick,
+  and each player's part in it, stands on its own: packets, updates, leaving,
+  saving. So do the tasks behind hits, poison, skulls, prayer drain and special
+  energy, which run again on the next tick whatever happens on this one.
+- Fixed: if the work of updating players could not be shared out among the
+  threads, the game waited for it for ever.
+- **`safely('what', player) { ... }`** is there for every plugin: use it where
+  one task serves many players, round each player's part and round the whole.
+  It replaces `Combat.safely` and the prayer plugin's own, which let an `Error`
+  through.
+- **Every death ends in a respawn**, whatever goes wrong with it on the way. A
+  hit that takes a player's last hitpoint always starts their death: a mistake
+  between the two left them standing there, dead and unable to do anything.
+- **One address can only take its share** (`AddressLimits`): 30 connections at
+  once and 120 a minute, set by `connections.per.address` in
+  `data/server.properties`. After ten wrong passwords it cannot log in for the
+  rest of the minute. One computer could slow logins down for everyone, or use
+  up the server's memory. **The setting must be there**: add it to a file of your
+  own. Set it to 0 if all your players come through one proxy.
+- **Guessing at a player's password no longer keeps them out.** Each guess held
+  their name while it was checked, so with enough of them the player was told
+  they were already logged in.
+- **A connection has 30 seconds to log in**, and two minutes to fetch a file from
+  JAGGRAB or HTTP. Sending a byte now and then kept one open for ever.
+- One client can have 50 files waiting to be sent, and 1000 logins can wait their
+  turn. The real client never has more than 20 files outstanding, and it asks
+  again for any it does not get.
+- **A client that does not read what it is sent is cut off** once 512 KB is
+  waiting for it. It could use up the memory every connection shares, and with
+  it everyone's. The most the real client asks for at once is under 400 KB. A
+  JAGGRAB or HTTP connection serves one file, as it always closed after one.
+- **Login hooks run before the player's first packet.** A command sent quickly
+  enough used to be handled before plugins had set the player up.
+
+### Items and healing
+
+- **Switching gear works as in the game**: what comes off goes to the slot of
+  what is put on, not to the first free one, so clicking the same slots again
+  switches back. A shield and a two-handed weapon change places even with a
+  full inventory. Only taking off both a weapon and a shield needs a free slot.
+- Fixed: **an item dragged whilst teleporting or dying**, or in a burst of more
+  than ten clicks on one tick, stayed where the client had put it and not where
+  the server had it. Clicks on it then did nothing. The client is put right now.
+- **Healing is part of the engine again** (`SkillNormalizationTask`), as it was
+  in the original Apollo. Hitpoints heal, boosts wear off and drained skills
+  come back whatever plugins are loaded, at the same speed as before. Content
+  can make a skill recover rapidly (`SkillSet#setRapidRecovery`), as Rapid Heal
+  and Rapid Restore do.
+
 ### Edgeville
 
 - **New players start in Edgeville**, just west of the bank, **and the dead
@@ -70,8 +144,9 @@ and Edgeville as home.
   both spellbooks, Teleother, Low and High Level Alchemy, Superheat Item, the
   six Enchants, charging orbs, Bones to Bananas and Peaches, and Telekinetic
   Grab. Every button on both spellbooks now does something.
-- **Teleports** can be used by any plugin (`Magic::Teleports.teleport`). Tele
-  Block and the Wilderness above level 20 stop them.
+- **Teleports** can be used by any plugin (`Magic::Teleports.teleport`), with
+  a block to take what they cost. Tele Block and the Wilderness above level 20
+  stop them.
 - Watchtower and Ape Atoll Teleport land on the ground until ladders can be
   climbed.
 
@@ -83,10 +158,12 @@ and Edgeville as home.
   at all.
 - `Character#setBusyUntil`: busy with something that cannot be broken off.
   The server ignores all but buttons and chat meanwhile, as when dying.
+- `WalkingQueue#cutBefore`: ends a path before a tile, and gives back the rest.
+- `InterfaceSet#openDialogue`: an interface in place of the chat box.
 - `World#sendGraphic` (a graphic on a tile) and `World#getPlayersNear`.
 - Packets: spells on items (237), items on the ground (181) and objects (35);
-  the crossed swords (61), overlays (208), choosing a tab (106) and graphics
-  on tiles.
+  the crossed swords (61), overlays (208), choosing a tab (106), chat
+  box interfaces (164) and graphics on tiles.
 
 ### Fixes
 
@@ -109,18 +186,39 @@ Four things the 317 client showed to be wrong:
 
 ### Tests
 
-- 380 tests. New: `TestAreaMap`, `TestMultiCombat`, `TestPoison`,
-  `TestUtilitySpells`, `TestPlacesOnTheMap`, `TestPasswordHash` and
-  `TestBinaryPlayerFiles`, which loads files of every format, and one cut
-  short at every length. Fifty-four of the safeguards were taken out one at a
-  time, and a test failed for all but one, which a second safeguard covers.
+- 470 tests. New: `TestAreaMap`, `TestMultiCombat`, `TestWilderness`,
+  `TestPoison`, `TestUtilitySpells`, `TestPlacesOnTheMap`, `TestSlowClients`,
+  `TestRequestWorker`, `TestSkillNormalizationTask`, `TestPasswordHash`,
+  `TestAction`, `TestLogins`, `TestAddressLimits`, `TestUpdateDispatcher`,
+  `TestServerConfig`, `TestSynchronizers` and `TestParallelClientSynchronizer`.
+- `TestBinaryPlayerFiles` loads files of every format, and one cut short at
+  every length. `TestPluginFaults` has the calls that plugins make in a killing
+  blow go wrong one at a time, about 1,300 of them, by sword, arrow, spell and
+  poison: each time the victim comes back to life, nothing is doubled, and the
+  next hit lands.
+- Two hundred safeguards were taken out one at a time, and a test failed for all
+  but one, which a second safeguard covers.
+
+### The 377 protocol is frozen
+
+- The code for clients that speak the 377 protocol stays as it is, unfinished.
+  Nothing new is built or tested for it. The 377 game files are still the ones
+  the server uses.
 
 ### Under load
 
+- With 20 clients loading files and one that asks without ever reading, on a
+  server given only 160 MB of memory: none of the 20 is cut off, and they are
+  served as fast as without it.
+- With one computer doing its worst (a hundred idle connections or downloads,
+  sixty players logging in over and over, files asked for and never read): nobody
+  else loses a connection or is kept from logging in. The slowest login took two
+  and a half seconds, in the first rush of the sixty.
 - With 2000 players: all of them moving costs the areas about 2 ms a tick;
   250 Ice Barrages hitting nine each on one tick, 28 ms, and their hits
   landing 6 ms; poison hurting all 2000 on one tick, 15 ms; 2000 High Level
-  Alchemies on one tick, 22 ms. A tick has 600 ms.
+  Alchemies on one tick, 22 ms; all 2000 clicking into the Wilderness on one
+  tick, 8 ms, and clicks elsewhere 1 ms. A tick has 600 ms.
 - Checking a password takes about 55 ms, never on the game thread. With 2000
   players crowded into one map square, and logins checking as many as they
   can (about 40 a second), a tick goes from 22 ms to 30 ms.

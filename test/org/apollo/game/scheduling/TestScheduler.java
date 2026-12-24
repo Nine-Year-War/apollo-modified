@@ -88,4 +88,50 @@ public final class TestScheduler {
 		assertEquals(2, attempts[0], "each failing task runs once");
 	}
 
+	/**
+	 * Tests tasks that fail outside of running: one that cannot be stopped
+	 * either, and one that cannot say where it runs. Both are dropped, and
+	 * the others keep their order.
+	 */
+	@Test
+	public void testTasksFailingOtherwise() {
+		Scheduler scheduler = new Scheduler();
+		List<String> notes = new ArrayList<>();
+		int[] attempts = new int[2];
+		scheduler.schedule(new ScheduledTask(1, true) {
+
+			@Override
+			public void execute() {
+				attempts[0]++;
+				throw new IllegalStateException("for this test");
+			}
+
+			@Override
+			public void stop() {
+				throw new NoSuchMethodError("for this test");
+			}
+
+		});
+		scheduler.schedule(new Note("second", 2, notes));
+		scheduler.schedule(new ScheduledTask(1, true) {
+
+			@Override
+			public void execute() {
+				attempts[1]++;
+			}
+
+			@Override
+			public int getOrder() {
+				throw new NoSuchMethodError("for this test");
+			}
+
+		});
+		scheduler.schedule(new Note("first", 1, notes));
+		scheduler.pulse();
+		scheduler.pulse();
+		assertEquals(List.of("first", "second", "first", "second"), notes);
+		assertEquals(1, attempts[0], "it failed, and could not be stopped");
+		assertEquals(0, attempts[1], "it has no place to run in");
+	}
+
 }

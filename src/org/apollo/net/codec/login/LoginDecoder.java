@@ -28,6 +28,12 @@ public final class LoginDecoder extends StatefulFrameDecoder<LoginDecoderState> 
 	private static final SecureRandom random = new SecureRandom();
 
 	/**
+	 * How much a client may send between asking to log in and being answered,
+	 * in bytes: it is all kept. The real client sends nothing.
+	 */
+	private static final int MAXIMUM_EARLY = 512;
+
+	/**
 	 * The username hash.
 	 */
 	private int usernameHash;
@@ -72,6 +78,10 @@ public final class LoginDecoder extends StatefulFrameDecoder<LoginDecoderState> 
 		case LOGIN_COMPLETE -> {
 			// leave further bytes in the buffer: they are passed on to the game
 			// decoder when the login completes and this decoder is removed
+			if (buffer.readableBytes() > MAXIMUM_EARLY) {
+				buffer.skipBytes(buffer.readableBytes()); // or this would find it again as the channel closes
+				throw new Exception("Too much sent before the login was answered");
+			}
 		}
 		}
 	}

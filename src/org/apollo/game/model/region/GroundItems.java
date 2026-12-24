@@ -565,8 +565,8 @@ public final class GroundItems {
 				item.setTimerTick(-1);
 				try {
 					fire(item, now);
-				} catch (RuntimeException e) {
-					logger.log(Level.SEVERE, "A ground item's timer failed: " + item + ".", e);
+				} catch (Throwable t) { // even an Error: the other items' timers are due too
+					logger.log(Level.SEVERE, "A ground item's timer failed: " + item + ".", t);
 				}
 			}
 		}

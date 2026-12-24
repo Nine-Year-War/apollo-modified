@@ -19,6 +19,9 @@ import org.apollo.net.release.Release;
 
 /**
  * An implementation of {@link Release} for the 377 protocol.
+ * <p>
+ * <strong>Frozen:</strong> it stays as it is, unfinished. Features are built
+ * and tested for the 317 protocol only.
  * @author Graham
  */
 public final class Release377 extends Release {

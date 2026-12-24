@@ -22,10 +22,13 @@ import org.apollo.security.RsaKey;
  * @param servicePort The port of the game/update service listener.
  * @param jagGrabPort The port of the JAGGRAB listener.
  * @param httpPort The port of the HTTP listener.
+ * @param connectionsPerAddress How many connections one address may have at
+ * once, or 0 for no limits on what one address does.
  * @param rsaKey The private key used to decrypt login requests, or
  * {@code null} if clients send them unencrypted.
  */
-public record ServerConfig(int release, int cache, int servicePort, int jagGrabPort, int httpPort, RsaKey rsaKey) {
+public record ServerConfig(int release, int cache, int servicePort, int jagGrabPort, int httpPort,
+		int connectionsPerAddress, RsaKey rsaKey) {
 
 	/**
 	 * The default location of the configuration file.
@@ -56,7 +59,11 @@ public record ServerConfig(int release, int cache, int servicePort, int jagGrabP
 		int servicePort = port(properties, "service.port");
 		int jagGrabPort = port(properties, "jaggrab.port");
 		int httpPort = port(properties, "http.port");
-		return new ServerConfig(release, cache, servicePort, jagGrabPort, httpPort, rsaKey(properties));
+		int connectionsPerAddress = integer(properties, "connections.per.address");
+		if (connectionsPerAddress < 0) {
+			throw new IllegalArgumentException("connections.per.address is out of range: " + connectionsPerAddress);
+		}
+		return new ServerConfig(release, cache, servicePort, jagGrabPort, httpPort, connectionsPerAddress, rsaKey(properties));
 	}
 
 	/**

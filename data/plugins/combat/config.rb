@@ -21,6 +21,10 @@ module Combat
   # the first; on the last the player's items land and they respawn.
   DEATH_TICKS = 5
 
+  # How often each player is checked for having been left dead by something
+  # that went wrong (see Combat.notice_death).
+  NOTICE_DEATH_TICKS = 10
+
   # What a player who dies leaves for their killer, whatever else they lose.
   BONES = 526
 
@@ -63,10 +67,6 @@ module Combat
   SPECIAL_ENERGY_MAX = 100
   SPECIAL_RESTORE_AMOUNT = 10
   SPECIAL_RESTORE_TICKS = 50
-
-  # How often stats recover: Hitpoints heal by one, and other boosted or
-  # drained stats move one level back towards normal (Prayer excepted).
-  RECOVERY_TICKS = 100
 
   # The chance an arrow, bolt or thrown weapon breaks rather than landing
   # under its target.
@@ -137,10 +137,10 @@ module Combat
     strength: [1686, 'Strength'], prayer: [1687, 'Prayer'],
   }.freeze
 
-  # Prototype default: players can fight anywhere, so combat can be tried in
-  # Lumbridge. Admins toggle it with ::pvp; when off, only the Wilderness
-  # allows combat, with the usual level-range rule (see rules.rb).
-  @pvp_everywhere = true
+  # Whether players can fight anywhere, for testing. When not, only in the
+  # Wilderness, with its usual limit on levels, and in arenas (see rules.rb).
+  # Admins switch it with ::pvp.
+  @pvp_everywhere = false
 
   class << self
     attr_accessor :pvp_everywhere

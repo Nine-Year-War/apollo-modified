@@ -1,13 +1,21 @@
 package org.apollo;
 
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.SocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.LinkedBlockingQueue;
 
 import org.apollo.game.GameService;
 import org.apollo.game.event.Event;
+import org.apollo.game.event.impl.SwitchItemEvent;
+import org.apollo.game.model.Inventory;
 import org.apollo.game.model.Player;
 import org.apollo.game.model.World;
 import org.apollo.net.ApolloHandler;
@@ -41,6 +49,16 @@ final class EmbeddedClient {
 	private static final int SERVER_MESSAGE = 253;
 
 	/**
+	 * The opcode of a right-click option on other players.
+	 */
+	private static final int PLAYER_OPTION = 104;
+
+	/**
+	 * The opcodes of every item, and of some items, of an inventory.
+	 */
+	private static final int ITEMS = 53, SLOTTED_ITEMS = 34;
+
+	/**
 	 * The services.
 	 */
 	private final ServerContext context;
@@ -61,9 +79,25 @@ final class EmbeddedClient {
 	private final List<String> messages = new CopyOnWriteArrayList<>();
 
 	/**
+	 * The right-click options it shows on other players, by their slots.
+	 */
+	private final Map<Integer, String> options = new ConcurrentHashMap<>();
+
+	/**
+	 * The ids of the items it shows, by the interface of their inventory: -1
+	 * where a slot is empty.
+	 */
+	private final Map<Integer, int[]> items = new ConcurrentHashMap<>();
+
+	/**
+	 * How many times what was written has been sent on its way.
+	 */
+	private int flushes;
+
+	/**
 	 * The channel.
 	 */
-	private final EmbeddedChannel channel = new EmbeddedChannel();
+	private final EmbeddedChannel channel;
 
 	/**
 	 * Connects and asks to log in, with the password "password".
@@ -85,14 +119,33 @@ final class EmbeddedClient {
 	}
 
 	/**
-	 * Connects and asks to log in.
-	 * @param context The services.
-	 * @param name The name.
+	 * Connects from this computer and asks to log in.
+	 * @param context The server's context.
+	 * @param name The player's name.
 	 * @param password The password.
-	 * @param reconnecting Whether it does so by itself, having lost its
-	 * connection.
+	 * @param reconnecting Whether the client says it lost its connection.
 	 */
 	EmbeddedClient(ServerContext context, String name, String password, boolean reconnecting) {
+		this(context, name, password, reconnecting, InetAddress.getLoopbackAddress());
+	}
+
+	/**
+	 * Connects from an address and asks to log in.
+	 * @param context The server's context.
+	 * @param name The player's name.
+	 * @param password The password.
+	 * @param reconnecting Whether the client says it lost its connection.
+	 * @param address The address.
+	 */
+	EmbeddedClient(ServerContext context, String name, String password, boolean reconnecting, InetAddress address) {
+		channel = new EmbeddedChannel() {
+
+			@Override
+			protected SocketAddress remoteAddress0() {
+				return new InetSocketAddress(address, 50000);
+			}
+
+		};
 		this.context = context;
 		this.name = name;
 		channel.pipeline().addLast("loginEncoder", new LoginEncoder());
@@ -104,6 +157,11 @@ final class EmbeddedClient {
 				receive(message);
 				ReferenceCountUtil.release(message);
 				promise.trySuccess();
+			}
+
+			@Override
+			public void flush(ChannelHandlerContext ctx) {
+				flushes++;
 			}
 
 		});
@@ -125,6 +183,53 @@ final class EmbeddedClient {
 		} else if (message instanceof GamePacket packet && packet.getOpcode() == SERVER_MESSAGE) {
 			ByteBuf payload = packet.getPayload();
 			messages.add(payload.toString(payload.readerIndex(), payload.readableBytes() - 1, StandardCharsets.ISO_8859_1));
+		} else if (message instanceof GamePacket packet && packet.getOpcode() == PLAYER_OPTION) {
+			ByteBuf payload = packet.getPayload();
+			String text = payload.toString(payload.readerIndex() + 2, payload.readableBytes() - 3, StandardCharsets.ISO_8859_1);
+			if (text.equalsIgnoreCase("null")) {
+				options.remove(-payload.getByte(payload.readerIndex()));
+			} else {
+				options.put(-payload.getByte(payload.readerIndex()), text);
+			}
+		} else if (message instanceof GamePacket packet && packet.getOpcode() == ITEMS) {
+			receiveItems(packet.getPayload().duplicate());
+		} else if (message instanceof GamePacket packet && packet.getOpcode() == SLOTTED_ITEMS) {
+			receiveSlottedItems(packet.getPayload().duplicate());
+		}
+	}
+
+	/**
+	 * Shows every item of an inventory.
+	 * @param payload The packet's payload.
+	 */
+	private void receiveItems(ByteBuf payload) {
+		int interfaceId = payload.readUnsignedShort();
+		int[] ids = new int[payload.readUnsignedShort()];
+		for (int slot = 0; slot < ids.length; slot++) {
+			if (payload.readUnsignedByte() == 255) {
+				payload.skipBytes(Integer.BYTES); // the amount
+			}
+			int low = payload.readByte() - 128 & 0xFF;
+			ids[slot] = (payload.readUnsignedByte() << 8 | low) - 1;
+		}
+		items.put(interfaceId, ids);
+	}
+
+	/**
+	 * Shows some items of an inventory.
+	 * @param payload The packet's payload.
+	 */
+	private void receiveSlottedItems(ByteBuf payload) {
+		int[] ids = items.get(payload.readUnsignedShort());
+		while (payload.isReadable()) {
+			int slot = payload.getByte(payload.readerIndex()) >= 0 ? payload.readUnsignedByte() : payload.readUnsignedShort() - 32768;
+			int id = payload.readUnsignedShort() - 1;
+			if (payload.readUnsignedByte() == 255) {
+				payload.skipBytes(Integer.BYTES); // the amount
+			}
+			if (ids != null) {
+				ids[slot] = id;
+			}
 		}
 	}
 
@@ -185,11 +290,54 @@ final class EmbeddedClient {
 	}
 
 	/**
+	 * Drags an item onto another slot, as the real client does: it swaps the
+	 * two on its own screen first, and then tells the server.
+	 * @param interfaceId The inventory's interface.
+	 * @param from The slot the item is in.
+	 * @param to The slot it is dropped on.
+	 */
+	void drag(int interfaceId, int from, int to) {
+		int[] ids = items.get(interfaceId);
+		int dragged = ids[from];
+		ids[from] = ids[to];
+		ids[to] = dragged;
+		send(new SwitchItemEvent(interfaceId, false, from, to));
+	}
+
+	/**
+	 * Gets whether this client shows the items the server has.
+	 * @param interfaceId The inventory's interface.
+	 * @param inventory The server's inventory.
+	 * @return {@code true} if every slot is the same.
+	 */
+	boolean shows(int interfaceId, Inventory inventory) {
+		int[] ids = Arrays.stream(inventory.getItems()).mapToInt(item -> item == null ? -1 : item.getId()).toArray();
+		return Arrays.equals(ids, items.get(interfaceId));
+	}
+
+	/**
 	 * Gets the chat box messages it has been sent.
 	 * @return The messages, oldest first.
 	 */
 	List<String> messages() {
 		return messages;
+	}
+
+	/**
+	 * Gets how many times what was written has been sent on its way, which the
+	 * game does once a tick.
+	 * @return The number.
+	 */
+	int flushes() {
+		return flushes;
+	}
+
+	/**
+	 * Gets the right-click options it shows on other players.
+	 * @return The options, by their slots.
+	 */
+	Map<Integer, String> options() {
+		return options;
 	}
 
 	/**

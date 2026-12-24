@@ -9,12 +9,22 @@ import org.jruby.embed.ScriptingContainer;
 
 /**
  * Loads the combat plugin, and the areas, prayer and magic plugins it needs,
- * into a JRuby runtime for tests, without a running game: the game's hooks
- * ({@code on}, {@code schedule}) are replaced by ones that do nothing, so
- * every script but the {@code commands.rb} files loads. The tasks landing hits
- * in flight and hurting the poisoned are scheduled in the world by hand.
+ * into a JRuby runtime for tests, without a running game: the hooks of
+ * {@code bootstrap.rb} ({@code on}, {@code schedule}) are replaced by ones that
+ * do nothing, so every script but the {@code commands.rb} files loads. The
+ * tasks landing hits in flight and hurting the poisoned are scheduled in the
+ * world by hand, and player combat is allowed everywhere: most tests fight in
+ * Lumbridge. (Those of where it is allowed turn that off, and
+ * {@code TestServer} plays with the plugins as they are installed.) The other
+ * tasks the scripts schedule as they load are in {@code $scheduled}, each as
+ * its arguments and its block, for a test that needs them.
  */
 final class CombatScripts {
+
+	/**
+	 * What every plugin is loaded after.
+	 */
+	private static final Path BOOTSTRAP = Path.of("data", "plugins", "bootstrap.rb");
 
 	/**
 	 * The plugin's directory.
@@ -29,7 +39,7 @@ final class CombatScripts {
 	/**
 	 * See {@link #AREAS_PLUGIN}.
 	 */
-	private static final String[] AREAS_SCRIPTS = { "areas.rb", "wilderness.rb" };
+	private static final String[] AREAS_SCRIPTS = { "areas.rb", "wilderness.rb", "wilderness_warning.rb" };
 
 	/**
 	 * The prayer plugin's directory.
@@ -58,7 +68,7 @@ final class CombatScripts {
 	 */
 	private static final String[] SCRIPTS = { "config.rb", "state.rb", "styles.rb", "formulas.rb", "equipment.rb",
 		"ammo.rb", "weapons.rb", "rules.rb", "specials.rb", "chase.rb", "melee.rb", "ranged.rb", "magic.rb", "skulls.rb",
-		"drops.rb", "poison.rb", "death.rb", "hits.rb", "combat.rb", "tabs.rb", "autocast.rb", "antipoison.rb",
+		"drops.rb", "poison.rb", "death.rb", "hits.rb", "combat.rb", "attack_option.rb", "tabs.rb", "autocast.rb", "antipoison.rb",
 		"recovery.rb" };
 
 	/**
@@ -80,7 +90,9 @@ final class CombatScripts {
 		ruby.runScriptlet("java_import 'org.apollo.game.model.EquipmentConstants'");
 		ruby.runScriptlet("java_import 'org.apollo.security.PlayerCredentials'");
 		ruby.runScriptlet("java_import 'org.apollo.game.model.World'");
-		ruby.runScriptlet("def on(*args, &block); end; def schedule(*args, &block); end");
+		run(BOOTSTRAP);
+		ruby.runScriptlet("def on(*args, &block); end; $scheduled = []; "
+				+ "def schedule(*args, &block) = ($scheduled << [args, block] if block)");
 		for (String script : AREAS_SCRIPTS) {
 			run(AREAS_PLUGIN.resolve(script));
 		}
@@ -93,8 +105,10 @@ final class CombatScripts {
 		for (String script : SCRIPTS) {
 			run(PLUGIN.resolve(script));
 		}
+		ruby.runScriptlet("def schedule(*args, &block); end");
 		ruby.runScriptlet("World.world.schedule(Combat::Hits::Lander.new)");
 		ruby.runScriptlet("World.world.schedule(Combat::Poison::Ticker.new)");
+		ruby.runScriptlet("Combat.pvp_everywhere = true");
 		return ruby;
 	}
 

@@ -2,9 +2,12 @@ package org.apollo.game.model;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import org.apollo.game.event.impl.CloseInterfaceEvent;
 import org.apollo.game.event.impl.EnterAmountEvent;
+import org.apollo.game.event.impl.OpenDialogueEvent;
 import org.apollo.game.event.impl.OpenInterfaceEvent;
 import org.apollo.game.event.impl.OpenInterfaceSidebarEvent;
 import org.apollo.game.model.inter.EnterAmountListener;
@@ -35,6 +38,11 @@ import org.apollo.game.model.inter.InterfaceListener;
  * @author Graham
  */
 public final class InterfaceSet {
+
+	/**
+	 * The logger for this class.
+	 */
+	private static final Logger logger = Logger.getLogger(InterfaceSet.class.getName());
 
 	/**
 	 * The player whose interfaces are being managed.
@@ -139,6 +147,29 @@ public final class InterfaceSet {
 	}
 
 	/**
+	 * Opens a dialogue.
+	 * @param dialogueId The dialogue's id.
+	 */
+	public void openDialogue(int dialogueId) {
+		openDialogue(null, dialogueId);
+	}
+
+	/**
+	 * Opens a dialogue with the specified listener. It takes the place of any
+	 * window, as it does in the client.
+	 * @param listener The listener for this interface.
+	 * @param dialogueId The dialogue's id.
+	 */
+	public void openDialogue(InterfaceListener listener, int dialogueId) {
+		closeAndNotify();
+		this.listener = listener;
+
+		interfaces.put(InterfaceType.DIALOGUE, dialogueId);
+
+		player.send(new OpenDialogueEvent(dialogueId));
+	}
+
+	/**
 	 * Checks if any interface is open.
 	 * @return {@code true} if so, {@code false} if not.
 	 */
@@ -166,7 +197,13 @@ public final class InterfaceSet {
 		InterfaceListener closed = listener;
 		listener = null; // first: the listener may open another interface
 		if (closed != null) {
-			closed.interfaceClosed();
+			try {
+				closed.interfaceClosed();
+			} catch (Throwable t) {
+				// what was asked for still happens: a window that fails to
+				// close must not keep another from opening
+				logger.log(Level.SEVERE, "Error in interface listener " + closed.getClass().getName() + " for " + player + ".", t);
+			}
 		}
 	}
 

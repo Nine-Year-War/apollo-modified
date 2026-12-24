@@ -95,6 +95,34 @@ public class TestPluginEvents {
 	}
 
 	/**
+	 * Tests {@code safely}: whatever goes wrong inside is logged and goes no
+	 * further, a script's own mistakes and a Java {@link Error} alike, and
+	 * what goes right is returned.
+	 * @throws IOException if the script cannot be read.
+	 */
+	@Test
+	public void testSafely() throws IOException {
+		ScriptingContainer ruby = new ScriptingContainer(LocalContextScope.SINGLETHREAD, LocalVariableBehavior.PERSISTENT);
+		try {
+			ruby.runScriptlet(Files.readString(Path.of("data", "plugins", "bootstrap.rb")));
+			ruby.runScriptlet("def deeper(n) = deeper(n + 1) + 1");
+			for (String failure : new String[] { "raise 'x'", "raise NotImplementedError", "nobody_home", "deeper(0)", "require 'nowhere'",
+					"exit", "raise java.lang.IllegalStateException.new('x')", "raise java.lang.NoSuchMethodError.new('x')" }) {
+				assertEquals("nil after", ruby.runScriptlet("\"#{safely('a test', 'nobody') { " + failure + " }.inspect} after\""), failure);
+			}
+			ruby.runScriptlet("class Unspeakable < StandardError; def to_s = raise('to_s'); def message = raise('message'); end");
+			assertEquals("nil after", ruby.runScriptlet("\"#{safely('a test', Unspeakable.new) { raise Unspeakable }.inspect} after\""),
+					"what cannot be described");
+			assertEquals(5L, ruby.runScriptlet("safely('a test') { 5 }"));
+			assertEquals(List.of(1L, 3L), ruby.runScriptlet("[1, 2, 3, 4].each_with_object([]) { |n, seen| "
+					+ "break seen if n == 4; safely('a test') { next if n == 2; seen << n } }"));
+			assertEquals("out", ruby.runScriptlet("catch(:done) { safely('a test') { throw :done, 'out' } }"));
+		} finally {
+			ruby.terminate();
+		}
+	}
+
+	/**
 	 * A rock in the mining plugin, and what it turns into when it is empty.
 	 */
 	private static final Pattern ROCK = Pattern.compile("(\\d+)\\s*=>\\s*(\\d+)");

@@ -2,6 +2,9 @@ package org.apollo.game.model;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import org.apollo.game.model.skill.SkillListener;
 
@@ -10,6 +13,11 @@ import org.apollo.game.model.skill.SkillListener;
  * @author Graham
  */
 public final class SkillSet {
+
+	/**
+	 * The logger for this class.
+	 */
+	private static final Logger logger = Logger.getLogger(SkillSet.class.getName());
 
 	/**
 	 * The number of skills.
@@ -50,6 +58,11 @@ public final class SkillSet {
 	 * The skills.
 	 */
 	private final Skill[] skills = new Skill[SKILL_COUNT];
+
+	/**
+	 * Whether each skill recovers rapidly.
+	 */
+	private final boolean[] rapidRecovery = new boolean[SKILL_COUNT];
 
 	/**
 	 * A flag indicating if events are being fired.
@@ -189,6 +202,57 @@ public final class SkillSet {
 	}
 
 	/**
+	 * Normalizes the skills in this set: moves each a level back towards what
+	 * its experience is worth. Hitpoints heal, boosts wear off and drained
+	 * skills recover. Prayer points only come back by praying at an altar, so
+	 * they are left alone.
+	 */
+	public void normalize() {
+		for (int id = 0; id < skills.length; id++) {
+			if (id != Skill.PRAYER) {
+				recover(id, Integer.compare(skills[id].getMaximumLevel(), skills[id].getCurrentLevel()));
+			}
+		}
+	}
+
+	/**
+	 * Gives the skills that recover rapidly the extra turn that makes it so:
+	 * those that are drained move a level up. Boosts wear off at the usual
+	 * rate.
+	 */
+	public void normalizeRapid() {
+		for (int id = 0; id < skills.length; id++) {
+			if (rapidRecovery[id] && id != Skill.PRAYER && skills[id].getCurrentLevel() < skills[id].getMaximumLevel()) {
+				recover(id, 1);
+			}
+		}
+	}
+
+	/**
+	 * Moves a skill's current level.
+	 * @param id The id.
+	 * @param step How many levels to move it by.
+	 */
+	private void recover(int id, int step) {
+		if (step != 0) {
+			Skill skill = skills[id];
+			setSkill(id, new Skill(skill.getExperience(), skill.getCurrentLevel() + step, skill.getMaximumLevel()));
+		}
+	}
+
+	/**
+	 * Sets whether a skill recovers rapidly: twice as fast, whilst it is
+	 * drained. No skill does unless content (a prayer) says so.
+	 * @param id The id.
+	 * @param rapid Whether it does.
+	 * @throws IndexOutOfBoundsException if the id is out of bounds.
+	 */
+	public void setRapidRecovery(int id, boolean rapid) {
+		checkBounds(id);
+		rapidRecovery[id] = rapid;
+	}
+
+	/**
 	 * Sets a skill.
 	 * @param id The id.
 	 * @param skill The skill.
@@ -218,11 +282,7 @@ public final class SkillSet {
 	 */
 	private void notifyLevelledUp(int id) {
 		checkBounds(id);
-		if (firingEvents) {
-			for (SkillListener listener : listeners) {
-				listener.levelledUp(this, id, skills[id]);
-			}
-		}
+		notifyListeners(listener -> listener.levelledUp(this, id, skills[id]));
 	}
 
 	/**
@@ -232,20 +292,29 @@ public final class SkillSet {
 	 */
 	private void notifySkillUpdated(int id) {
 		checkBounds(id);
-		if (firingEvents) {
-			for (SkillListener listener : listeners) {
-				listener.skillUpdated(this, id, skills[id]);
-			}
-		}
+		notifyListeners(listener -> listener.skillUpdated(this, id, skills[id]));
 	}
 
 	/**
 	 * Notifies listeners that the skills in this listener have been updated.
 	 */
 	private void notifySkillsUpdated() {
+		notifyListeners(listener -> listener.skillsUpdated(this));
+	}
+
+	/**
+	 * Notifies listeners, if events are being fired. One that fails is logged
+	 * and goes no further: the skill has changed whatever a listener does.
+	 * @param notification Notifies a listener.
+	 */
+	private void notifyListeners(Consumer<SkillListener> notification) {
 		if (firingEvents) {
 			for (SkillListener listener : listeners) {
-				listener.skillsUpdated(this);
+				try {
+					notification.accept(listener);
+				} catch (Throwable t) {
+					logger.log(Level.SEVERE, "Error in skill listener " + listener.getClass().getName() + ".", t);
+				}
 			}
 		}
 	}

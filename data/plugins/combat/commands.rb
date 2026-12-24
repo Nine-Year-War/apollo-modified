@@ -64,7 +64,10 @@ end
 on :command, :pvp, RIGHTS_ADMIN do |player, command|
   Combat.pvp_everywhere = !Combat.pvp_everywhere
   where = Combat.pvp_everywhere ? 'everywhere' : 'only in the Wilderness'
-  World.world.player_repository.each { |other| other.send_message "Player combat is now allowed #{where}." }
+  World.world.player_repository.each do |other|
+    Combat::AttackOption.update(other)
+    other.send_message "Player combat is now allowed #{where}."
+  end
 end
 
 on :command, :heal, RIGHTS_ADMIN do |player, command|

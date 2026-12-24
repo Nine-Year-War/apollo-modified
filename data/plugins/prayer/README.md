@@ -37,8 +37,8 @@ with no prayer bonus. Switching a prayer on and off within a tick costs
 nothing. At 0 points every prayer goes out.
 
 One task drains every praying player; players not praying cost nothing. Each
-player's drain is guarded, so one that fails is logged and the rest go on
-(the scheduler would otherwise stop the task for everyone).
+player's drain is guarded, so one that fails is logged and the rest go on, and
+so is the task as a whole (the scheduler would otherwise stop it for everyone).
 
 ## In a fight
 
@@ -60,7 +60,9 @@ player's drain is guarded, so one that fails is logged and the rest go on
   for up to a quarter of their Prayer level. In multi-way combat it hits
   everyone next to them.
 - **Rapid Restore** and **Rapid Heal** double how fast drained stats and
-  Hitpoints come back (in the combat plugin's `recovery.rb`).
+  Hitpoints come back. The engine does the healing
+  (`SkillNormalizationTask`); these tell it which skills recover rapidly
+  (`SkillSet#setRapidRecovery`).
 - **Protect Item** keeps its player one more item when they die, with a skull
   or without, if it is on when the killing blow lands (the combat plugin's
   `drops.rb`). Smite can put it out first.

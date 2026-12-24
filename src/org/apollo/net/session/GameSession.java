@@ -16,7 +16,9 @@ import org.apollo.game.event.impl.ChatEvent;
 import org.apollo.game.event.impl.ClosedInterfaceEvent;
 import org.apollo.game.event.impl.KeepAliveEvent;
 import org.apollo.game.event.impl.LogoutEvent;
+import org.apollo.game.event.impl.SwitchItemEvent;
 import org.apollo.game.model.Player;
+import org.apollo.game.model.inter.bank.BankConstants;
 import org.apollo.net.codec.game.GameEventEncoder;
 import org.apollo.net.codec.game.GamePacket;
 
@@ -56,6 +58,13 @@ public final class GameSession extends Session {
 	private boolean droppedEvents;
 
 	/**
+	 * Whether an item the player dragged has been dropped with the event, so
+	 * that the client shows it where the server does not have it. Set on the
+	 * channel's event loop and cleared on the game thread.
+	 */
+	private volatile boolean droppedDrag;
+
+	/**
 	 * Creates a login session for the specified channel.
 	 * @param channel The channel.
 	 * @param context The server context.
@@ -69,7 +78,13 @@ public final class GameSession extends Session {
 
 	@Override
 	public void messageReceived(Object message) throws Exception {
-		if (!eventQueue.offer((Event) message) && !droppedEvents) {
+		if (eventQueue.offer((Event) message)) {
+			return;
+		}
+		if (message instanceof SwitchItemEvent) {
+			droppedDrag = true;
+		}
+		if (!droppedEvents) {
 			droppedEvents = true;
 			logger.warning(player + " is sending more than " + GameConstants.EVENTS_PER_PULSE + " events a pulse, dropping some.");
 		}
@@ -117,15 +132,16 @@ public final class GameSession extends Session {
 	 * Checks if a player who cannot act may still do something. One with no
 	 * hitpoints left may not walk, use items or give commands until they
 	 * respawn: what they have on them is what their death costs them. Nor may
-	 * one who is busy (teleporting: see {@link Player#isBusy()}). Buttons are
-	 * left to their handlers, as the client switches some (prayers) before it
-	 * asks and must be put right.
+	 * one who is busy (teleporting: see {@link Player#isBusy()}). Buttons and
+	 * dragged items are left to their handlers, as the client switches some
+	 * buttons (prayers) and moves the items before it asks, and must be put
+	 * right.
 	 * @param event What they did.
 	 * @return {@code true} if they may.
 	 */
 	private static boolean allowedWhenHelpless(Event event) {
 		return event instanceof ButtonEvent || event instanceof ChatEvent || event instanceof ClosedInterfaceEvent
-				|| event instanceof KeepAliveEvent;
+				|| event instanceof KeepAliveEvent || event instanceof SwitchItemEvent;
 	}
 
 	/**
@@ -164,6 +180,22 @@ public final class GameSession extends Session {
 					// even an Error: it must not end the tick for everyone else
 					logger.log(Level.SEVERE, "Error handling event for " + player + ".", t);
 				}
+			}
+		}
+
+		refreshAfterDroppedDrag();
+	}
+
+	/**
+	 * Shows the player their items as they are, if one they dragged was
+	 * dropped. It costs one refresh a pulse at most, however many were.
+	 */
+	private void refreshAfterDroppedDrag() {
+		if (droppedDrag) {
+			droppedDrag = false; // first: another may be dropped meanwhile
+			player.getInventory().forceRefresh();
+			if (player.getInterfaceSet().contains(BankConstants.BANK_WINDOW_ID)) {
+				player.getBank().forceRefresh();
 			}
 		}
 	}

@@ -3,8 +3,7 @@
 Player-versus-player melee, ranged and magic combat, written as Ruby content
 on top of a small set of engine hooks: the combat tab and its attack styles,
 special attacks, equipment bonuses, ammo and projectiles, casting spells and
-autocasting them, multi-way combat, poison, chasing, auto retaliate, recovery,
-skulls, and death: the items it costs and the respawn.
+autocasting them, multi-way combat, poison, chasing, auto retaliate, skulls, and death: the items it costs and the respawn.
 Prayers come from the `prayer` plugin, spells, runes and spellbooks from the
 `magic` plugin, and the Wilderness and multi-way zones from the `areas`
 plugin; this one depends on all three. Current as of apollo-mod 1.0.6S.
@@ -48,7 +47,7 @@ and `::Magic` the magic plugin.
 | `equipment.rb` | Item bonuses, read from `data/item-bonuses.txt`, and each character's total, cached until the items worn change |
 | `ammo.rb` | Every ammo type (arrows, bolts, thrown weapons): ids, ranged strength, graphics, and how its projectile flies |
 | `weapons.rb` | Weapon classes, their tabs and stances, which items belong to which, their animations, and ranged weapons' range and ammo |
-| `rules.rb` | Who may attack whom, by where they stand: the Wilderness, arenas, single-way and multi-way combat; who else an area attack hits; the logout lock |
+| `rules.rb` | Who may attack whom, by where they stand, and where players may fight at all: the Wilderness, arenas, single-way and multi-way combat; who else an area attack hits; the logout lock |
 | `specials.rb` | Special attack energy and every special attack |
 | `chase.rb` | Moving towards a target: the clicked path, then following |
 | `melee.rb` | The melee combat style: reach and the damage roll; the combat style interface |
@@ -60,10 +59,11 @@ and `::Magic` the magic plugin.
 | `death.rb` | Who gets a kill, the death sequence, Retribution, and respawn |
 | `hits.rb` | Hits in flight, landed by one task each tick, and spells' impact graphics timed to their arrival |
 | `combat.rb` | The per-tick `CombatAction`, attacks, specials in a fight, spells cast once from the spellbook, stuns, hit resolution |
+| `attack_option.rb` | "Attack" on the right-click menu, only where players may fight |
 | `tabs.rb` | The combat tab, auto retaliate and equipment bonuses, and their buttons; weapon stand/walk/run animations |
 | `autocast.rb` | A staff's autocast: the "Attack with" box, "Choose Spell" and its menus of spells, config 108 |
 | `antipoison.rb` | Drinking antipoison potions |
-| `recovery.rb` | Special energy coming back, Hitpoints healing, boosts wearing off (Rapid Restore and Rapid Heal doubling them), spread over the ticks by player index |
+| `recovery.rb` | Special energy coming back, spread over the ticks by player index. (Hitpoints and other skills go back to normal by themselves: that is the engine's `SkillNormalizationTask`) |
 | `commands.rb` | `::style`, `::retaliate`, `::combat`, and admin `::pvp` and `::heal` |
 
 ## How a fight runs
@@ -219,6 +219,28 @@ The magic plugin has the spells, runes and spellbooks; `magic.rb` casts them:
   charge fades away." when it ends.
 - Freezes, Tele Block and Charge end on death.
 
+## Where players may fight
+
+In the Wilderness, against players whose combat level differs by no more than
+the Wilderness level of the shallower of the two; and in arenas, against
+anyone. Nowhere else.
+
+- `Rules.place_refusal(attacker, victim)` says whether two may fight where
+  they stand. It is asked every tick, and before every attack about the tiles
+  the attack is made **between**, after this tick's steps (see PID order
+  above). A target whose turn came first and who has stepped out is safe; an
+  attacker cannot step out and hit from there.
+- **A fight ends** when either steps out. Hits in the air land, but a victim
+  who may not fight back from where it is does not turn round to.
+- **"Attack"** is on the menu where `Rules.fighting_ground?` says so. The
+  client is told at the end of the tick in which that changes. It is only
+  what is shown: the rules are asked whatever the client sends.
+- **For testing**, `@pvp_everywhere = true` in `config.rb` allows fighting
+  everywhere but in safe spots, and so does admin `::pvp` until the server
+  restarts. Skulls and the loss of items then come with it, everywhere.
+
+The warning on the way in is the areas plugin's.
+
 ## Multi-way combat
 
 Where the areas plugin says an area is `multi`, any number may fight one.
@@ -231,7 +253,8 @@ Everywhere else, whilst two players fight, nobody else may attack either.
   one Ice Barrage can freeze nine players. It costs one spell's runes, and
   counts as an attack on each, for skulls too.
 - **Retribution** hits everyone next to the player who dies, not only their
-  killer.
+  killer. In either kind of combat it leaves out anyone the player could not
+  have attacked from there, such as a killer over the Wilderness's edge.
 - `Rules.others_near(attacker, character, limit)` says who those are, for any
   attack that hits several: those the attacker may attack, in multi-way
   combat, not dying. It looks only through the players the character can see,
@@ -337,18 +360,27 @@ What it costs (`drops.rb`):
 - A player who is dying when the server stops comes back respawned with
   their items: they never landed.
 
+Whatever goes wrong, a death ends in a respawn. The blow that takes the last
+hitpoint starts the death whatever else fails (`Combat.hurt`), a tick of it
+that fails is followed by the next, and items are lost once or not at all. Should
+a player be left dead all the same, it is noticed within 6 seconds
+(`Combat.notice_death`): they respawn with everything they had, and it is logged.
+
 ## Under load
 
 Written for 2000 players online at all times:
 
 - One task lands every hit in flight (and shows the impacts of the spells
-  landing next), one drains every praying player, and recovery visits each
-  player at a tick set by their index, spreading the work. Freezes and stuns
+  landing next), one drains every praying player, and special energy (like the
+  engine's healing) comes back on a tick set by each player's index, spreading
+  the work. Freezes and stuns
   are held by the engine, not by a task each, and a frozen fighter does not
   search for a path. The only task magic adds is one per Charge, to say
-  when it fades. These tasks guard each player's part (`Combat.safely`): the
-  scheduler stops a task that raises for good, so one bad hit must not stop
-  every hit on the server. Failures are logged.
+  when it fades. These tasks guard each player's part (`safely`, in
+  `bootstrap.rb`), so one bad hit costs nobody else theirs, and then the whole
+  of what they do on a tick: the scheduler stops a task that raises for good.
+  Failures are logged. A new task that serves more than one player must do
+  both.
 - What only changes when equipment does (bonuses, the combat tab, the
   appearance) is worked out when the item in a slot changes, not on every
   shot.
@@ -380,7 +412,6 @@ The `prayer` plugin owns the prayer book; combat asks it:
   arrow is fired does not help.
 - `Prayer.on_hit` (Smite, Redemption) as each hit lands, and
   `Prayer.retribution` and `Prayer.deactivate_all` when a character dies.
-- `Prayer.active?(player, :rapid_restore)` and `:rapid_heal` for recovery.
 
 ## The combat interfaces
 
@@ -462,6 +493,9 @@ land) and `max_hit`, and return it from `Combat.combat_style_for`. Hits go
 through `Combat.resolve_hit`, so experience, prayers, retaliation and death
 come for free.
 
+**Damage from anything else**, such as a trap: `Combat.hurt`. Never call
+`Character#damage` alone, which leaves whoever it kills without a death.
+
 **A rule.** Add a check to `Rules.refusal`, which returns the message to show
 or nil. It runs when a fight starts and on every tick of it.
 
@@ -489,6 +523,9 @@ Other plugins may call:
 - `Combat.dying?(character)`, `Combat.stunned?(character)`,
   `Combat.stun(character, ticks)`, `Combat.teleblocked?(character)`,
   `Combat.restore_stats(character)`, `Combat.respawn(character)`.
+- `Combat.hurt(victim, source, damage, type = nil)`: damage a character, whoever
+  or whatever by, and start its death if that kills it. Gives back the damage
+  dealt.
 - `Combat.kill(victim, killer)`: start a death, by a player or by nobody
   (nil: the items are then the victim's own to come back for).
 - `Combat::Skulls.skulled?(player)`, `skull(player, ticks)` and
@@ -525,7 +562,7 @@ the events `MagicOnPlayerEvent`, `WalkEvent`, `SetPlayerActionEvent`,
 `SwitchTabInterfaceEvent`, `SetInterfaceTextEvent`,
 `SetInterfaceItemModelEvent`, `SetInterfaceHiddenEvent` and `ConfigEvent`.
 Ruby (`bootstrap.rb`): `on :login`, `on :logout`, `on :player_option`,
-`on :event`, `schedule`.
+`on :event`, `schedule`, `safely`.
 
 ## Testing
 
@@ -536,7 +573,7 @@ that do nothing, so every script but the `commands.rb` files loads):
 - `TestCombatPlugin`: the formulas (including the best-of-two hit chance),
   styles, bonus table, weapon classes, rules and animations, stance buttons,
   specials, their rolls and effects, the bonus cache, which bonus lines are
-  sent, how recovery is spread, and Wilderness levels. When `data/fs/377` is
+  sent, how special energy coming back is spread, and Wilderness levels. When `data/fs/377` is
   present it also checks every interface, button and config id.
 - `TestCombatTiming`, `TestRangedCombat` and `TestChasing` fight two players
   through the real `CombatAction`, scheduler and walking queues, tick by tick
@@ -553,11 +590,13 @@ that do nothing, so every script but the `commands.rb` files loads):
   autocasting and the Ancient altar.
 - `TestDeath`: who is skulled and for how long, what is kept with and without
   a skull and Protect Item, whose the rest is, full tiles, two players
-  killing each other, a death that fails half way, and 200 random deaths
-  after which every item is accounted for.
+  killing each other, deaths that go wrong at every step, and 200 random
+  deaths after which every item is accounted for.
 - `TestMultiCombat`: who may join a fight, leaving a multi-way area in the
   middle of one, bursts and barrages on a crowd and who they leave out,
   Retribution, arenas and safe spots.
+- `TestWilderness`: fights whose players step out, in either order, arrows
+  that land outside, the "Attack" option, and the areas plugin's warning.
 - `TestPoison`: how it wears off, what inflicts it, the potions, credit for a
   kill, and logging out poisoned.
 - `TestClientIds`: every animation and graphic the plugins send (every
@@ -566,8 +605,8 @@ that do nothing, so every script but the `commands.rb` files loads):
 - `TestServer` (in `test/org/apollo`) has two clients fight on the whole
   server, with the plugins as they are installed: the logout lock, closing
   the client in a fight, a fight to the death (what a dying player sends, the
-  drops, the save, and coming back skulled), stats recovering over time, and
-  `::home`, refused after a fight.
+  drops, the save, and coming back skulled), being refused a fight outside the
+  Wilderness, stats recovering over time, and `::home`, refused after a fight.
 
 Run the tests with `./mvnw test`.
 
@@ -581,8 +620,6 @@ Run the tests with `./mvnw test`.
 - The crystal bow does not degrade.
 - There is no screen showing what would be kept on death: the 377 cache has
   none.
-- With PvP on everywhere, so are skulls and the loss of items.
 - Freezes and Tele Block end at logout.
 - The combat interfaces and update blocks are only encoded for 317-protocol
   clients.
-- PvP is on everywhere by default (`Combat.pvp_everywhere`), for testing.

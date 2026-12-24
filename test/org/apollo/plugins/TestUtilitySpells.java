@@ -433,6 +433,38 @@ public class TestUtilitySpells {
 	}
 
 	/**
+	 * Tests a teleport spell into the Wilderness: it costs nothing until its
+	 * caster has agreed to go, and is not cast if they cannot pay by then.
+	 */
+	@Test
+	public void testTeleportIntoTheWilderness() {
+		ruby("Magic::Spellbooks.switch($attacker, :ancient)");
+		for (boolean kept : new boolean[] { false, true }) {
+			caster.getInventory().clear();
+			carry(LAW, 2, WATER, 8);
+			messages(caster);
+			cast("ghorrock_teleport", "");
+			assertFalse(caster.isBusy());
+			assertEquals(2, caster.getInventory().getAmount(LAW));
+			fight.tick(false);
+			caster.getInterfaceSet().interfaceClosed();
+			fight.tick(false);
+			if (!kept) {
+				caster.getInventory().remove(LAW, 1); // dropped it
+			}
+			long experience = (long) caster.getSkillSet().getSkill(Skill.MAGIC).getExperience();
+			ruby("Wilderness::Warning.answered($attacker, true)");
+			assertEquals(kept, caster.isBusy());
+			assertEquals(kept ? 0 : 1, caster.getInventory().getAmount(LAW));
+			assertEquals(kept ? 0 : 8, caster.getInventory().getAmount(WATER));
+			assertEquals(kept ? 106 : 0, (long) caster.getSkillSet().getSkill(Skill.MAGIC).getExperience() - experience);
+			assertEquals(kept ? 0 : 1, messages(caster).size());
+		}
+		fight.ticks(6);
+		assertTrue(Math.abs(caster.getPosition().getY() - 3873) <= 2, caster.getPosition().toString());
+	}
+
+	/**
 	 * Tests a frozen player teleporting: the ice does not come along.
 	 */
 	@Test

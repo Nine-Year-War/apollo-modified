@@ -123,6 +123,40 @@ def schedule(*args, &block)
   end
 end
 
+PLUGIN_LOGGER = java.util.logging.Logger.get_logger('org.apollo.plugins')
+
+# Runs a block, logging whatever goes wrong in it instead of raising it, and
+# returns what the block returns (nil if it went wrong).
+#
+# Use it where one task serves many players, both around each player's part, so
+# that one player's trouble is not everyone's, and around the whole of it: the
+# scheduler stops a task that raises, for good.
+#
+#   schedule(1) { |task| safely('healing') { heal_all } }
+#
+#   def heal_all
+#     players.each { |player| safely('healing', player) { heal(player) } }
+#   end
+#
+# It rescues everything on purpose, not only a StandardError: a script that
+# recurses for ever, or Java code missing a method, raises an Error. (In JRuby
+# an Exception covers Java's Throwables too.)
+def safely(what, subject = nil)
+  yield
+rescue Exception => e
+  log_failure(what, subject, e)
+  nil
+end
+
+# Logs that something failed, whatever that something is: describing it may go
+# wrong as well.
+def log_failure(what, subject, error)
+  trace = (error.backtrace || []).first(8).join("\n  ")
+  PLUGIN_LOGGER.severe("#{what}#{subject ? " (#{subject})" : ''} failed: #{error.class}: #{error.message}\n  #{trace}")
+rescue Exception
+  PLUGIN_LOGGER.severe("#{what} failed, and so did describing how")
+end
+
 # Defines some sort of action to take upon an event. The following 'kinds' of
 # event are currently valid:
 #

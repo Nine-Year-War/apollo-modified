@@ -31,7 +31,6 @@
 
 require 'java'
 java_import 'org.apollo.game.action.Action'
-java_import 'org.apollo.game.event.impl.SetPlayerActionEvent'
 java_import 'org.apollo.game.model.Animation'
 java_import 'org.apollo.game.model.EquipmentConstants'
 java_import 'org.apollo.game.model.Player'
@@ -94,7 +93,8 @@ module Combat
     def attack(attacker, combat_style, from, target_at)
       return unless Combat.ready_to_attack?(attacker)
 
-      refusal = Rules.single_combat_refusal(attacker, @target) || combat_style.refusal(attacker, @target)
+      refusal = Rules.place_refusal(attacker, @target, from, target_at) ||
+                Rules.single_combat_refusal(attacker, @target) || combat_style.refusal(attacker, @target)
       if refusal
         attacker.send_message refusal
         stop
@@ -353,6 +353,23 @@ module Combat
     State.set(victim, State::LAST_COMBAT_TICK, now)
   end
 
+  # Takes Hitpoints from a character on behalf of another (or of nobody: nil)
+  # and gives that one the credit, does whatever else the damage brings (the
+  # block, given the damage dealt), and starts the character's death if those
+  # were its last. All damage is dealt here, because the last two must never
+  # come apart: whatever goes wrong in between, nobody is left without
+  # Hitpoints and yet not dying, which is no way to live. Returns the damage
+  # dealt.
+  def hurt(victim, source, damage, type = nil)
+    dealt = type ? victim.damage(damage, type) : victim.damage(damage)
+    safely('what a hit brings', victim) do
+      Credit.add(victim, source, dealt)
+      yield dealt if block_given?
+    end
+    kill(victim, source) if victim.dead?
+    dealt
+  end
+
   # Lands a hit, whatever combat style dealt it and however long it took:
   # the damage, prayers that act on hits (Smite, Redemption), the special's
   # effect on a hit, the victim's block animation, experience, and then
@@ -360,25 +377,20 @@ module Combat
   # and gets no retaliation, but the hit still counts. Returns the damage
   # dealt.
   def resolve_hit(attacker, victim, damage, style, special = nil)
-    dealt = victim.damage(damage)
-    Credit.add(victim, attacker, dealt)
-    mark_hit(attacker, victim)
-    Prayer.on_hit(attacker, victim, dealt)
-    special&.on_hit&.call(attacker, victim, dealt)
+    dealt = hurt(victim, attacker, damage) do |damage_dealt|
+      mark_hit(attacker, victim)
+      Prayer.on_hit(attacker, victim, damage_dealt)
+      special&.on_hit&.call(attacker, victim, damage_dealt)
 
-    # an attack animation this tick takes priority over blocking
-    unless State.get(victim, State::ATTACK_ANIM_TICK) == Combat.tick
-      victim.play_animation Animation.new(block_animation(victim))
+      # an attack animation this tick takes priority over blocking
+      unless State.get(victim, State::ATTACK_ANIM_TICK) == Combat.tick
+        victim.play_animation Animation.new(block_animation(victim))
+      end
+
+      award_experience(attacker, style, damage_dealt) if attacker.active?
+      attacker.stop_action if victim.dead? and fighting?(attacker, victim)
     end
-
-    award_experience(attacker, style, dealt) if attacker.active?
-
-    if victim.dead?
-      attacker.stop_action if fighting?(attacker, victim)
-      kill(victim, attacker)
-    elsif attacker.active? and not dying?(attacker)
-      retaliate(victim, attacker)
-    end
+    retaliate(victim, attacker) if attacker.active? and not dying?(attacker) and not victim.dead?
     dealt
   end
 
@@ -424,18 +436,18 @@ module Combat
   end
 
   # An idle victim with auto retaliate on fights back, unless it is busy
-  # (teleporting away).
+  # (teleporting away) or may not from where it is (a hit already in the air
+  # when it left the Wilderness).
   def retaliate(victim, attacker)
     return if not auto_retaliate?(victim) or victim.busy?
     return unless victim.action.nil? and victim.walking_queue.size.zero?
+    return if Rules.place_refusal(victim, attacker)
 
     victim.start_action CombatAction.new(victim, attacker)
   end
 end
 
 on :login do |player|
-  player.send SetPlayerActionEvent.new(Combat::ATTACK_OPTION, 'Attack', true)
-
   # a player who was dying when the server stopped comes back respawned, with
   # their items: they never landed
   Combat.respawn(player) if player.dead?
