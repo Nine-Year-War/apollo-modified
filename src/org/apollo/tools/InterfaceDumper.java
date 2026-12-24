@@ -43,7 +43,8 @@ public final class InterfaceDumper {
 	 * @param option The option, if any.
 	 * @param scripts The interface scripts.
 	 * @param comparators How each script's result is compared, as {type, value} pairs: the component is drawn
-	 *     active when every comparison holds (types: 1 value ==, 2 value <, 3 value >, 4 value !=).
+	 *     active when every comparison holds (types: the result is 1 equal to, 2 less than,
+	 *     3 greater than or 4 not equal to the value).
 	 * @param children The ids of its children, if it is a layer.
 	 * @param positions The x and y of each child, relative to this layer.
 	 * @param hidden Whether this layer starts hidden.

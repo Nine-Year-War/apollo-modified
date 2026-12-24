@@ -479,7 +479,7 @@ public final class Inventory implements Cloneable {
 	 * Swaps the two items at the specified slots.
 	 * @param oldSlot The old slot.
 	 * @param newSlot The new slot.
-	 * @throws IndexOutOufBoundsException if the slot is out of bounds.
+	 * @throws IndexOutOfBoundsException if the slot is out of bounds.
 	 */
 	public void swap(int oldSlot, int newSlot) {
 		swap(false, oldSlot, newSlot);

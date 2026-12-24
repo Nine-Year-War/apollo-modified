@@ -3,7 +3,8 @@
 Player-versus-player melee, ranged and magic combat, written as Ruby content
 on top of a small set of engine hooks: the combat tab and its attack styles,
 special attacks, equipment bonuses, ammo and projectiles, casting spells and
-autocasting them, multi-way combat, poison, chasing, auto retaliate, skulls, and death: the items it costs and the respawn.
+autocasting them, multi-way combat, poison, chasing, auto retaliate, skulls,
+and death: the items it costs and the respawn.
 Prayers come from the `prayer` plugin, spells, runes and spellbooks from the
 `magic` plugin, and the Wilderness and multi-way zones from the `areas`
 plugin; this one depends on all three. Current as of apollo-mod 1.0.6S.
@@ -506,10 +507,12 @@ cleared on respawn, or `State::SAVED` if it should be saved with the player).
 Read and write it with `State.get` and `State.set`. Saved values must be
 integers, booleans or strings.
 
-**Removing the plugin.** Delete or move this folder. Nothing else depends on
-it: the prayer plugin checks `defined?(Combat)` before asking for the prayer
-bonus, and the magic plugin before forgetting an autocast spell. Players'
-saved combat settings stay in their save files, unused.
+**Removing the plugin.** Delete or move this folder, and the `cmd-teleport`
+plugin's too: it depends on this one, as `::home` asks whether the player is in
+a fight. Nothing else does: the prayer plugin checks `defined?(Combat)` before
+asking for the prayer bonus or whether a player is dying, and the magic plugin
+before forgetting an autocast spell. Players' saved combat settings stay in
+their save files, unused.
 
 ## Public API
 
@@ -518,10 +521,10 @@ Other plugins may call:
 - `Combat.start(attacker, victim, spell = nil)`: start a fight, if the rules
   allow it, or cast a spell at the victim.
 - `Combat.logout_locked?(player)`: whether the player fought too recently to
-  log out, or is dying. The plugin's `on :logout` hook says so to the engine, which asks
-  before the logout button works, and each tick once a client has closed: a
-  player in a fight stays in the world, for up to a minute, until they could
-  have logged out. `::home` (the cmd-teleport plugin) asks it too.
+  log out, or is dying. The plugin's `on :logout` hook says so to the engine,
+  which asks before the logout button works, and each tick once a client has
+  closed: a player in a fight stays in the world, for up to a minute, until
+  they could have logged out. `::home` (the cmd-teleport plugin) asks it too.
 - `Combat.dying?(character)`, `Combat.stunned?(character)`,
   `Combat.stun(character, ticks)`, `Combat.teleblocked?(character)`,
   `Combat.restore_stats(character)`, `Combat.respawn(character)`.
@@ -603,7 +606,6 @@ that do nothing, so every script but the `commands.rb` files loads):
   kill, and logging out poisoned.
 - `TestClientIds`: every animation and graphic the plugins send (every
   spell's too), and the prayer tab, against the client's (377) cache.
-
 - `TestServer` (in `test/org/apollo`) has two clients fight on the whole
   server, with the plugins as they are installed: the logout lock, closing
   the client in a fight, a fight to the death (what a dying player sends, the
@@ -616,9 +618,11 @@ Run the tests with `./mvnw test`.
 
 ## Limits
 
-- No NPCs. Doors stay as the cache has
-  them (closed doors block), until objects can be interacted with.
-- The rune thrownaxe's Chainhit special is not in.
+- No NPCs. Doors stay as the cache has them (closed doors block): they cannot
+  be opened yet.
+- Five special attacks are not in: those of the rune thrownaxe, rune claws,
+  dragon axe, dragon two-handed sword and Darklight.
+- The Barrows sets do nothing more when worn complete.
 - Players cannot put poison on a weapon themselves (using a weapon poison on
   it): the packet for using one item on another is not read yet.
 - The crystal bow does not degrade.

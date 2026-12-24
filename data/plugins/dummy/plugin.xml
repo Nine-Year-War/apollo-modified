@@ -3,7 +3,7 @@
   <id>dummy</id>
   <version>1</version>
   <name>Dummies</name>
-  <description>Allows low-level players to train on dummies.</description>
+  <description>Lets players train Attack on dummies, up to level 8.</description>
   <authors>
     <author>Graham</author>
   </authors>

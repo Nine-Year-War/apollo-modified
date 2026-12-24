@@ -6,8 +6,14 @@ phase 0, step 5, finished. The newest is first.
 
 ## apollo-mod 1.0.6S — started
 
-The rest of magic, poison, combat with more than two sides, a new save file,
-and Edgeville as home.
+The rest of magic, poison, and combat with more than two sides. Players now
+fight only in the Wilderness, and Edgeville is home. Passwords can no longer be
+read from the save files, and one player's trouble, or one plugin's mistake, no
+longer stops the server for everyone.
+
+**Before you update:** copy `data/savedGames`, as older servers cannot read the
+new files, and add `connections.per.address` to a `data/server.properties` of
+your own. The server does not start without it.
 
 ### Poison
 
@@ -118,18 +124,9 @@ and Edgeville as home.
   that no plugin gets one that was not checked (`EventHandlerChain`).
 - **Login hooks run before the player's first packet.** A command sent quickly
   enough used to be handled before plugins had set the player up.
-- **Two commands cannot have the same name.** The second used to replace the
-  first without a word, even `::credits` or `::changepassword`. Now the server
-  does not start, and says which scripts, and which lines, have the two. Rename
-  one, or remove its plugin. Capitals make no difference, whatever language the
-  computer is set to.
 
-### Items and healing
+### Clicks that get lost
 
-- **Switching gear works as in the game**: what comes off goes to the slot of
-  what is put on, not to the first free one, so clicking the same slots again
-  switches back. A shield and a two-handed weapon change places even with a
-  full inventory. Only taking off both a weapon and a shield needs a free slot.
 - Fixed: **an item dragged whilst teleporting or dying**, or in a burst of more
   than ten clicks on one tick, stayed where the client had put it and not where
   the server had it. Clicks on it then did nothing. The client is put right now.
@@ -144,15 +141,30 @@ and Edgeville as home.
 - Fixed: the bank still showed "Note" after logging in again, and gave items.
 - For plugins: a button that the client lights by itself is always answered with
   a `ConfigEvent`, also when the server agrees.
+
+### Commands
+
+- **`::maxbank`**, for every player: raises each item listed in
+  `data/maxbank.txt` to 1,000,000 in their bank. It takes nothing away, and
+  says so if the bank has no room for some of them. The list is read when the
+  server starts, and a line in it that is not an item stops the start.
+- **Two commands cannot have the same name.** The second used to replace the
+  first without a word, even `::credits` or `::changepassword`. Now the server
+  does not start, and says which scripts, and which lines, have the two. Rename
+  one, or remove its plugin. Capitals make no difference, whatever language the
+  computer is set to.
+
+### Items and healing
+
+- **Switching gear works as in the game**: what comes off goes to the slot of
+  what is put on, not to the first free one, so clicking the same slots again
+  switches back. A shield and a two-handed weapon change places even with a
+  full inventory. Only taking off both a weapon and a shield needs a free slot.
 - **Healing is part of the engine again** (`SkillNormalizationTask`), as it was
   in the original Apollo. Hitpoints heal, boosts wear off and drained skills
   come back whatever plugins are loaded, at the same speed as before. Content
   can make a skill recover rapidly (`SkillSet#setRapidRecovery`), as Rapid Heal
   and Rapid Restore do.
-- **`::maxbank`**, for every player: raises each item listed in
-  `data/maxbank.txt` to 1,000,000 in their bank. It takes nothing away, and
-  says so if the bank has no room for some of them. The list is read when the
-  server starts, and a line in it that is not an item stops the start.
 
 ### Edgeville
 
@@ -244,6 +256,12 @@ real one does:
   next hit lands.
 - Two hundred and ninety safeguards were taken out one at a time, and a test
   failed for all but one, which a second safeguard covers.
+
+### Documentation
+
+- The README lists the useful commands, administrators' too, and says how
+  long dropped items last. The plugins' guides say what depends on what, and
+  which special attacks and armour sets are still missing.
 
 ### The 377 protocol is frozen
 

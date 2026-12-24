@@ -3,8 +3,8 @@ package org.apollo.net.session;
 import io.netty.channel.Channel;
 
 /**
- * A session which is used as the attachment of a {@link ChannelHandlerContext}
- * in Netty.
+ * A session which is used as the attachment of a {@link Channel} in
+ * Netty.
  * @author Graham
  */
 public abstract class Session {

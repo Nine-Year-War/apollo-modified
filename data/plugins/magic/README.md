@@ -157,7 +157,6 @@ modern book). Switching books forgets the spell chosen to autocast.
 - `Magic::Runes.count(player, rune)`, `.missing(player, runes)` and
   `.use(player, runes)`.
 - `Magic::Spellbooks.book(player)` and `.switch(player, book)`.
-
 - `Magic::Utility.find(key)`, `.cast(player, spell, *target)` and
   `.effect(name) { ... }`.
 - `Magic::Teleports.teleport(player, position, style) { cost }`,

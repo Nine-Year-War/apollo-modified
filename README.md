@@ -54,8 +54,8 @@ Mining is half built (rocks never run out) and has been set aside. It isn't on t
 - **Know where the danger starts.** The Wilderness begins just north of Edgeville. When you walk or teleport in, the game stops you first, warns you and asks if you're sure, until you tell it not to ask again.
 - **Poison people.** Poisoned weapons, arrows and smoke spells do lasting damage. An antipoison potion cures it.
 - **Pray.** All 18 prayers work. You can bury bones for experience and recharge at altars.
-- **Risk your items.** When you die you keep your three most valuable items and drop the rest. Attack someone who hasn't attacked you and you get a skull, which means you keep none. The Protect Item prayer saves one more.
-- **Drop and pick up items.** Only you can see what you drop for the first minute. After that, anyone can take it.
+- **Risk your items.** When you die you keep your three most valuable items and drop the rest, which goes to whoever hurt you most. Attack someone who hasn't attacked you and you get a skull, which means you keep none. The Protect Item prayer saves one more.
+- **Drop and pick up items.** Only you can see what you drop for the first minute. After that, anyone can take it for two more minutes, and then it's gone. Items that can't be traded are never shown to anyone else.
 - **Use the terrain.** Walls block you, fences stop you but not arrows, and a chasing player can get stuck behind a tree, just as in the original.
 - **Call Edgeville home.** New players start beside its bank, you come back there when you die, and `::home` teleports you there from almost anywhere.
 - **Switch gear quickly.** What you take off goes to the slot you clicked, so clicking the same slots again switches back.
@@ -109,10 +109,27 @@ Type these in the chat box:
 | `::bank` | Opens your bank |
 | `::maxbank` | Puts 1,000,000 of every item listed in `data/maxbank.txt` in your bank |
 | `::combat` | Shows the numbers behind your attacks |
+| `::style` | Shows your attack style and the others your weapon has. `::style lunge` picks one |
+| `::retaliate` | Switches fighting back automatically on or off |
+| `::interface 5292` | Opens one of the game's windows by its number, for testing |
 
 To try a fight, log in as two players, type `::max` on both and walk north from Edgeville into the Wilderness. Near its edge you can only attack players of almost the same combat level; the difference allowed grows as you go deeper. **Dying costs you items.**
 
 To let players fight anywhere, set `@pvp_everywhere = true` in `data/plugins/combat/config.rb` and restart. An administrator can also switch it while the server runs, with `::pvp`.
+
+Administrators have more commands:
+
+| Command | What it does |
+|---|---|
+| `::pvp` | Lets players fight anywhere, or only in the Wilderness again |
+| `::heal` | Restores your stats, special attack and run energy |
+| `::tele 3222 3218` | Moves you to a place on the map. A third number picks the floor |
+| `::pos` and `::area` | Show where you are, and which areas with rules of their own you're in |
+| `::spellbook ancient` | Switches to the Ancient spellbook, and `::spellbook modern` back |
+| `::destroy 4151` and `::empty` | Remove an item, or everything, from your inventory |
+| `::grounditems` | Counts the items on the ground |
+
+Every new account is an ordinary player, and there is no command or setting yet that makes someone an administrator.
 
 ## Version numbers
 
